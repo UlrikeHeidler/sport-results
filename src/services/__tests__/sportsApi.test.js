@@ -178,6 +178,20 @@ describe('sportsApi.fetchAllGames', () => {
     expect(result.mlb.some((game) => game.id === 'mlb-today-1')).toBe(true);
   });
 
+  it.each(['ncaam', 'ncaaw'])('requests the full Division I scoreboard for %s', async league => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ events: [] })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.fetchGames(league, '20261129');
+
+    const requestUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect(requestUrl.searchParams.get('dates')).toBe('20261129');
+    expect(requestUrl.searchParams.get('groups')).toBe('50');
+  });
+
   it('groups multiple-day games without exposing internal request-date metadata', async () => {
     const fetchMock = vi.fn(url => {
       const date = new URL(url).searchParams.get('dates');

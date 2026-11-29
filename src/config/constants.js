@@ -21,8 +21,8 @@ export const API_ENDPOINTS = {
   ucl: `${ESPN_BASE_URL}/soccer/uefa.champions/scoreboard`,
   fifa_world: `${ESPN_BASE_URL}/soccer/fifa.world/scoreboard`,
   nba: `${ESPN_BASE_URL}/basketball/nba/scoreboard`,
-  ncaaw: `${ESPN_BASE_URL}/basketball/womens-college-basketball/scoreboard`,
-  ncaam: `${ESPN_BASE_URL}/basketball/mens-college-basketball/scoreboard`,
+  ncaaw: `${ESPN_BASE_URL}/basketball/womens-college-basketball/scoreboard?groups=50`,
+  ncaam: `${ESPN_BASE_URL}/basketball/mens-college-basketball/scoreboard?groups=50`,
   mls: `${ESPN_BASE_URL}/soccer/usa.1/scoreboard`
 };
 

@@ -1,6 +1,6 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BasketballCourt } from './BasketballCourt';
+import { BasketballCourt, PlayList } from './BasketballCourt';
 
 describe('BasketballCourt', () => {
   const game = {
@@ -41,5 +41,238 @@ describe('BasketballCourt', () => {
     const missedMarker = container.querySelector('.missed-shot-marker');
     expect(missedMarker.querySelector('line').getAttribute('x1')).toBe('-5');
     expect(missedMarker.querySelector('line').getAttribute('stroke-width')).toBe('2');
+  });
+
+  it.each(['NCAAW', 'NCAAM'])('uses the college perspective court for %s and maps shots to its floor coordinates', (league) => {
+    const plays = [
+      {
+        id: 'ncaaw-shot',
+        team: { id: 'home' },
+        shootingPlay: true,
+        scoringPlay: true,
+        scoreValue: 3,
+        coordinate: { x: 25, y: 47 },
+        type: { text: 'Three Point Jumper' }
+      }
+    ];
+    const { container } = render(
+      <BasketballCourt
+        plays={plays}
+        game={{ ...game, league }}
+      />
+    );
+
+    expect(container.querySelector('.bball-court-bg').getAttribute('src')).toContain('ncaaw-light.svg');
+    expect(container.querySelector('.bball-court-overlay').getAttribute('viewBox')).toBe('0 120 722 130');
+    expect(container.querySelector('.bball-court-container').style.aspectRatio).toBe('722 / 130');
+    expect(container.querySelector('.bball-court-container')).toHaveClass('college-court');
+    const position = container.querySelector('.made-shot-marker').getAttribute('transform');
+    const [x, y] = position.match(/[0-9.]+/g).map(Number);
+    expect(x).toBeCloseTo(361.1, 1);
+    expect(y).toBeCloseTo(181.21, 2);
+  });
+
+  it.each([
+    ['NCAAM', 'college-court'],
+    ['NBA', 'bball-court-container'],
+  ])('maps shot coordinates with the correct vertical orientation for %s', (league, courtClass) => {
+    const plays = [
+      {
+        id: 'lower-half-coordinate',
+        team: { id: 'home' },
+        shootingPlay: true,
+        scoringPlay: false,
+        coordinate: { x: 10, y: 70 },
+        type: { text: 'Jump Shot' }
+      },
+      {
+        id: 'upper-half-coordinate',
+        team: { id: 'home' },
+        shootingPlay: true,
+        scoringPlay: false,
+        coordinate: { x: 40, y: 70 },
+        type: { text: 'Jump Shot' }
+      },
+    ];
+    const { container } = render(
+      <BasketballCourt plays={plays} game={{ ...game, league }} />
+    );
+    const markers = [...container.querySelectorAll('.missed-shot-marker')];
+    const getY = marker => Number(marker.getAttribute('transform').match(/,([\d.]+)\)$/)[1]);
+    const [firstY, secondY] = markers.map(getY);
+
+    expect(container.querySelector('.bball-court-container')).toHaveClass(courtClass);
+    expect(firstY).toBeGreaterThan(secondY);
+  });
+
+  it('maps NBA shot coordinates from each attacking basket toward midcourt', () => {
+    const plays = [
+      {
+        id: 'away-near-basket',
+        team: { id: 'away' },
+        shootingPlay: true,
+        coordinate: { x: 25, y: 1 },
+      },
+      {
+        id: 'home-near-basket',
+        team: { id: 'home' },
+        shootingPlay: true,
+        coordinate: { x: 25, y: 1 },
+      },
+      {
+        id: 'away-midcourt',
+        team: { id: 'away' },
+        shootingPlay: true,
+        coordinate: { x: 25, y: 47 },
+      },
+    ];
+    const { container } = render(
+      <BasketballCourt plays={plays} game={{ ...game, league: 'NBA' }} />
+    );
+    const positions = [...container.querySelectorAll('.missed-shot-marker')]
+      .map(marker => marker.getAttribute('transform').match(/[0-9.]+/g).map(Number));
+
+    expect(container.querySelector('.bball-court-bg').getAttribute('src')).toContain('ncaaw-light.svg');
+    expect(container.querySelector('.bball-court-overlay').getAttribute('viewBox')).toBe('0 120 722 130');
+    expect(container.querySelector('.bball-court-container')).toHaveClass('perspective-court');
+    expect(container.querySelector('.bball-court-container').style.aspectRatio).toBe('722 / 130');
+    expect(positions[0][0]).toBeCloseTo(98.05, 2);
+    expect(positions[1][0]).toBeCloseTo(624.15, 2);
+    expect(positions[2][0]).toBeCloseTo(361.1, 1);
+    expect(positions.every(([, y]) => Number.isFinite(y))).toBe(true);
+  });
+
+  it('uses the same vertical orientation for both teams', () => {
+    const plays = [
+      {
+        id: 'away',
+        team: { id: 'away' },
+        shootingPlay: true,
+        scoringPlay: false,
+        coordinate: { x: 10, y: 20 },
+        type: { text: 'Jump Shot' }
+      },
+      {
+        id: 'home',
+        team: { id: 'home' },
+        shootingPlay: true,
+        scoringPlay: false,
+        coordinate: { x: 10, y: 74 },
+        type: { text: 'Jump Shot' }
+      },
+    ];
+    const { container } = render(
+      <BasketballCourt plays={plays} game={{ ...game, league: 'NCAAM' }} />
+    );
+    const [awayMarker, homeMarker] = container.querySelectorAll('.missed-shot-marker');
+    const getPosition = marker => marker.getAttribute('transform').match(/[0-9.]+/g).map(Number);
+    const [awayX, awayY] = getPosition(awayMarker);
+    const [homeX, homeY] = getPosition(homeMarker);
+
+    expect(awayY).toBeCloseTo(homeY, 2);
+    expect(awayX).toBeLessThan(homeX);
+  });
+
+  it('projects college shot coordinates onto the SVG court perspective corners', () => {
+    const plays = [
+      { id: 'far-top', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 50, y: 0 } },
+      { id: 'far-bottom', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 0, y: 0 } },
+      { id: 'near-bottom', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 0, y: 94 } },
+      { id: 'near-top', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 50, y: 94 } },
+    ];
+    const { container } = render(
+      <BasketballCourt plays={plays} game={{ ...game, league: 'NCAAM' }} />
+    );
+    const positions = [...container.querySelectorAll('.missed-shot-marker')]
+      .map(marker => marker.getAttribute('transform').match(/[0-9.]+/g).map(Number));
+
+    expect(positions[0][0]).toBeCloseTo(105.77, 2);
+    expect(positions[0][1]).toBeCloseTo(124.76, 2);
+    expect(positions[1][0]).toBeCloseTo(77.39, 2);
+    expect(positions[1][1]).toBeCloseTo(243.94, 2);
+    expect(positions[2][0]).toBeCloseTo(644.8, 2);
+    expect(positions[2][1]).toBeCloseTo(243.94, 2);
+    expect(positions[3][0]).toBeCloseTo(616.43, 2);
+    expect(positions[3][1]).toBeCloseTo(124.76, 2);
+  });
+
+  it('labels made and missed free throws consistently in Play by Play', () => {
+    const plays = [
+      {
+        id: 'made-free-throw',
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player makes free throw 1 of 2',
+        team: { id: 'home' },
+      },
+      {
+        id: 'missed-free-throw',
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player misses free throw 2 of 2',
+        team: { id: 'home' },
+      },
+    ];
+    render(<PlayList plays={plays} game={game} />);
+
+    expect(screen.getAllByText('Free Throw')).toHaveLength(2);
+    expect(screen.getByText('Player misses free throw 2 of 2')).toBeInTheDocument();
+  });
+
+  it('shows made and missed free throws at the free-throw line without feed coordinates', () => {
+    const plays = [
+      {
+        id: 'made-free-throw',
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player makes free throw 1 of 2',
+        scoringPlay: true,
+        scoreValue: 1,
+        team: { id: 'home' },
+      },
+      {
+        id: 'missed-free-throw',
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player misses free throw 2 of 2',
+        scoringPlay: false,
+        scoreValue: 0,
+        team: { id: 'away' },
+      },
+    ];
+    const { container } = render(<BasketballCourt plays={plays} game={game} />);
+
+    expect(container.querySelectorAll('.made-shot-marker')).toHaveLength(1);
+    expect(container.querySelectorAll('.missed-shot-marker')).toHaveLength(1);
+    expect(container.querySelector('.made-shot-marker').getAttribute('transform')).not.toBe(
+      container.querySelector('.missed-shot-marker').getAttribute('transform')
+    );
+  });
+
+  it.each(['NBA', 'NCAAM'])('treats ESPN’s { x: 25, y: 0 } free-throw coordinate as a placeholder for %s', league => {
+    const plays = [
+      {
+        id: 'espn-placeholder',
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player misses free throw 1 of 2',
+        shootingPlay: true,
+        scoringPlay: false,
+        scoreValue: 1,
+        coordinate: { x: 25, y: 0 },
+        team: { id: 'home' },
+      },
+      {
+        id: 'missing-coordinate',
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player misses free throw 2 of 2',
+        shootingPlay: true,
+        scoringPlay: false,
+        scoreValue: 1,
+        team: { id: 'home' },
+      },
+    ];
+    const { container } = render(
+      <BasketballCourt plays={plays} game={{ ...game, league }} />
+    );
+    const markers = container.querySelectorAll('.missed-shot-marker');
+
+    expect(markers).toHaveLength(2);
+    expect(markers[0].getAttribute('transform')).toBe(markers[1].getAttribute('transform'));
   });
 });

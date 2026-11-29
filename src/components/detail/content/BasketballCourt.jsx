@@ -1,36 +1,45 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import courtSvg from '../../../../public/basketball-court.svg';
+import collegeBasketballCourtSvg from '../../../../public/ncaaw-light.svg';
 import './BasketballCourt.css';
 
-// ESPN NBA full-court coordinates:
-// x = 0..50  (court width, sideline to sideline, feet)
-// y = 0..94  (court length, left baseline → right baseline, feet)
-// SVG viewBox: 0 0 940 500  (landscape: width=length, height=width)
-// Sentinel for free-throw / unknown positions
-const COURT_W = 940;
-const COURT_H = 500;
+// ESPN NBA shot coordinates are relative to the attacking basket.
+// Sentinel for free-throw / unknown positions.
+const NBA_FREE_THROW_DISTANCE = 15;
+const PERSPECTIVE_COURT_W = 722;
+const PERSPECTIVE_COURT_TOP = 120;
+const PERSPECTIVE_COURT_H = 130;
 const SENTINEL = -214748340;
 const MADE_SHOT_COLOR = '#3182ce';
 
 const isValidCoord = (c) =>
-  c?.x != null && c.x !== SENTINEL && c.y !== SENTINEL;
+  c?.x != null && c?.y != null && c.x !== SENTINEL && c.y !== SENTINEL;
 
-function toSvg(x, y) {
+const isFreeThrowPlay = play =>
+  `${play.type?.text ?? ''} ${play.text ?? ''}`
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+    .includes('freethrow');
+
+const isMadeShot = play => play.scoringPlay && play.scoreValue > 0;
+
+const hasFreeThrowPosition = play =>
+  isValidCoord(play.coordinate) && Number(play.coordinate.y) !== 0;
+
+function toPerspectiveSvg(x, y) {
+  const lengthRatio = y / 94;
+  const widthRatio = (50 - x) / 50;
+  const perspective = 1 - 0.100015861546 * widthRatio;
   return {
-    sx: (y / 94) * COURT_W,
-    sy: (x / 50) * COURT_H,
+    sx: (105.77 + 510.66 * lengthRatio - 36.12022752507 * widthRatio) / perspective,
+    sy: (124.76 + 94.78213073439 * widthRatio) / perspective,
   };
 }
 
-// Normalize a shot onto a designated half of the court.
-// Away team → left half (y stays ≤ 47); home team → right half (y stays ≥ 47).
-// When a team shot from the other half (halftime switch), mirror across mid-court.
-function normalizeToSide(rawX, rawY, side) {
-  // side === 'left':  away team, should have y in 0..47
-  // side === 'right': home team, should have y in 47..94
-  if (side === 'left'  && rawY > 47) return toSvg(rawX, 94 - rawY);
-  if (side === 'right' && rawY < 47) return toSvg(rawX, 94 - rawY);
-  return toSvg(rawX, rawY);
+function normalizeShotToSide(rawY, side) {
+  if (side === 'left' && rawY > 47) return 94 - rawY;
+  if (side === 'right' && rawY < 47) return 94 - rawY;
+  return rawY;
 }
 
 function getSide(play, game) {
@@ -58,6 +67,13 @@ export function classifyPlay(play) {
   if (t.includes('turnover') || t.includes('steal')) return 'turnover';
   if (t.includes('substitution') || t === 'sub') return 'sub';
   return 'other';
+}
+
+function formatPlayType(play) {
+  const type = play.type?.text ?? '—';
+  return type.toLowerCase().replace(/[^a-z]/g, '').includes('freethrow')
+    ? 'Free Throw'
+    : type;
 }
 
 const PLAY_COLORS = {
@@ -157,31 +173,62 @@ function CourtTooltip({ tooltip, game }) {
 
 export function BasketballCourt({ plays = [], isLive, game }) {
   const [tooltip, setTooltip] = useState(null);
+  const league = game?.league?.toLowerCase();
+  const isCollegeBasketball = ['ncaam', 'ncaaw'].includes(league);
+  const isNbaBasketball = league === 'nba';
+  const isPerspectiveCourt = isCollegeBasketball || isNbaBasketball;
+  const viewWidth = isPerspectiveCourt ? PERSPECTIVE_COURT_W : 940;
+  const viewHeight = isPerspectiveCourt ? PERSPECTIVE_COURT_H : 500;
+  const viewTop = isPerspectiveCourt ? PERSPECTIVE_COURT_TOP : 0;
+  const backgroundSvg = isPerspectiveCourt ? collegeBasketballCourtSvg : courtSvg;
 
-  // Pre-compute normalised SVG coordinates for every shot.
-  // Away team → left half (svg x 0..470), home team → right half (svg x 470..940).
-  // Shots taken from the "wrong" half (halftime switch) are mirrored across mid-court.
+  // Pre-compute normalized SVG coordinates for every shot.
+  // Away team → left half; home team → right half.
+  // NBA coordinates measure distance from the attacking basket.
   const markers = useMemo(() => {
-    const shots = plays.filter(p => p.shootingPlay && isValidCoord(p.coordinate));
+    const shots = plays.filter(p =>
+      (p.shootingPlay || isFreeThrowPlay(p)) &&
+      (isValidCoord(p.coordinate) || isFreeThrowPlay(p))
+    );
     const display = isLive ? shots.slice(-10) : shots;
     const n = display.length;
     return display.map((play, idx) => {
-      const { x: rx, y: ry } = play.coordinate;
       const side = getSide(play, game);
-      const { sx, sy } = side ? normalizeToSide(rx, ry, side) : toSvg(rx, ry);
+      const { x: rx, y: ry } = isValidCoord(play.coordinate)
+        && (!isFreeThrowPlay(play) || hasFreeThrowPosition(play))
+        ? play.coordinate
+        : {
+          x: 25,
+          y: isNbaBasketball
+            ? NBA_FREE_THROW_DISTANCE
+            : side === 'right' ? 75 : 19,
+        };
+      const courtY = isNbaBasketball && side
+        ? side === 'right' ? 94 - ry : ry
+        : normalizeShotToSide(ry, side);
+      const { sx, sy } = isPerspectiveCourt
+        ? toPerspectiveSvg(rx, courtY)
+        : {
+          sx: (courtY / 94) * 940,
+          sy: ((50 - rx) / 50) * 500,
+        };
       return {
         play, sx, sy,
-        made: play.scoringPlay && play.scoreValue > 0,
+        made: isMadeShot(play),
         alpha: isLive
           ? 0.35 + (idx / Math.max(n - 1, 1)) * 0.65
           : (play.scoringPlay ? 1 : 0.7),
       };
     });
-  }, [plays, isLive, game]);
+  }, [plays, isLive, game, isPerspectiveCourt, isNbaBasketball]);
 
   const handleActivate = useCallback((sx, sy, play) => {
-    setTooltip({ play, pctX: sx / COURT_W, pctY: sy / COURT_H });
-  }, []);
+    setTooltip({
+      play,
+      pctX: sx / viewWidth,
+      pctY: (sy - viewTop) / viewHeight,
+    });
+  }, [viewWidth, viewHeight, viewTop]);
   const handleDeactivate = useCallback(() => setTooltip(null), []);
 
   const madeCount  = markers.filter(m => m.made).length;
@@ -200,14 +247,23 @@ export function BasketballCourt({ plays = [], isLive, game }) {
           </span>
         )}
       </div>
-      <div className="bball-court-container" onMouseLeave={handleDeactivate}>
-        <img src={courtSvg} alt="Basketball court" className="bball-court-bg" />
+      <div
+        className={`bball-court-container${isCollegeBasketball ? ' college-court' : ''}${isPerspectiveCourt ? ' perspective-court' : ''}`}
+        onMouseLeave={handleDeactivate}
+        style={isPerspectiveCourt ? { aspectRatio: `${PERSPECTIVE_COURT_W} / ${PERSPECTIVE_COURT_H}` } : undefined}
+      >
+        <img
+          src={backgroundSvg}
+          alt="Basketball court"
+          className="bball-court-bg"
+        />
         <svg
           className="bball-court-overlay"
-          viewBox={`0 0 ${COURT_W} ${COURT_H}`}
+          viewBox={`0 ${viewTop} ${viewWidth} ${viewHeight}`}
+          preserveAspectRatio="none"
           style={{ pointerEvents: 'none' }}
         >
-          <rect width={COURT_W} height={COURT_H} fill="transparent" style={{ pointerEvents: 'none' }} />
+          <rect width={viewWidth} height={viewHeight} fill="transparent" style={{ pointerEvents: 'none' }} />
 
           {/* Missed shots underneath so made-shot markers appear on top */}
           {markers.filter(m => !m.made).map(({ play, sx, sy, alpha }, i) => (
@@ -294,7 +350,7 @@ export function PlayList({ plays, game }) {
             </span>
             <TeamLogo logo={logo} size={14} />
             <span className="bball-play-body">
-              <span className="bball-play-type">{play.type?.text ?? '—'}</span>
+              <span className="bball-play-type">{formatPlayType(play)}</span>
               {play.text && <span className="bball-play-desc">{play.text}</span>}
             </span>
             {isScoring && (

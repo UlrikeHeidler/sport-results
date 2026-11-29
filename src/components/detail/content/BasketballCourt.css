@@ -21,6 +21,15 @@
   background: #ddc8ad;
 }
 
+.bball-court-container.perspective-court {
+  background: transparent;
+  overflow: hidden;
+}
+
+.bball-court-container.perspective-court .bball-court-bg {
+  object-position: center bottom;
+}
+
 .bball-court-bg {
   position: absolute;
   inset: 0;
@@ -49,10 +58,10 @@
 
 .bball-court-legend {
   display: flex;
+  justify-content: center;
   gap: 1rem;
   margin-top: 0.4rem;
   flex-wrap: wrap;
-  padding-left: 4%;
 }
 
 .bball-legend-item {
