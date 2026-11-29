@@ -32,6 +32,53 @@ describe('BaseGameTile power-play marker', () => {
     expect(Array.from(logo.parentElement.children)).toEqual([logo, marker]);
   });
 
+  it('shows basketball timeouts beneath team logos only in detail mode', () => {
+    const game = {
+      id: 'basketball-game',
+      league: 'NBA',
+      date: '2026-10-10T20:00:00Z',
+      status: { type: 'STATUS_IN_PROGRESS', state: 'in', completed: false },
+      awayTeam: {
+        id: 'away-id',
+        name: 'Away Team',
+        abbreviation: 'AWY',
+        score: 1,
+        logo: '/away.png',
+        timeoutsRemaining: 2,
+        timeoutTotal: 7,
+      },
+      homeTeam: {
+        id: 'home-id',
+        name: 'Home Team',
+        abbreviation: 'HOM',
+        score: 2,
+        logo: '/home.png',
+        timeoutsRemaining: 0,
+        timeoutTotal: 7,
+      },
+    };
+    const { container, rerender } = render(
+      <BaseGameTile game={game} colorCoding={false} showTeamForm={false} />
+    );
+
+    expect(container.querySelector('.team-logo-timeout-stack')).toBeNull();
+
+    rerender(
+      <BaseGameTile game={game} colorCoding={false} showTeamForm={false} isInDetailMode />
+    );
+
+    const awayTimeouts = screen.getByRole('img', { name: 'AWY has 2 of 7 timeouts remaining' });
+    const homeTimeouts = screen.getByRole('img', { name: 'HOM has 0 of 7 timeouts remaining' });
+    expect(awayTimeouts).toHaveClass('basketball-timeouts');
+    expect(awayTimeouts.querySelectorAll('.timeout-circle')).toHaveLength(7);
+    expect(awayTimeouts.querySelectorAll('.timeout-circle.available')).toHaveLength(2);
+    expect(awayTimeouts.querySelectorAll('.timeout-circle.taken')).toHaveLength(5);
+    expect(homeTimeouts).toHaveClass('basketball-timeouts');
+    expect(homeTimeouts.querySelectorAll('.timeout-circle')).toHaveLength(7);
+    expect(homeTimeouts.querySelectorAll('.timeout-circle.taken')).toHaveLength(7);
+    expect(awayTimeouts.parentElement).toHaveClass('team-logo-timeout-stack');
+  });
+
   it('hides additional info only for hockey tiles in detail mode', () => {
     const game = {
       id: 'hockey-game',

@@ -82,23 +82,25 @@ const BaseGameTile = ({
     backgroundColor: leagueColors.background
   } : {};
   const isFootball = /football|fbs|fcs|ncaaf|nfl|cfb/i.test(game.league || game.sport || '');
+  const isBasketball = /nba|ncaam|ncaaw/i.test(game.league || game.sport || '');
   const isHockey = /hockey|nhl/i.test(game.league || game.sport || '');
 
   const renderTeamLogo = (team) => {
-    const showTimeouts = isInDetailMode && isFootball && team?.logo &&
+    const showTimeouts = isInDetailMode && (isFootball || isBasketball) && team?.logo &&
       Number.isInteger(team.timeoutsRemaining);
     if (!showTimeouts) return <TeamLogo team={team} />;
 
+    const timeoutTotal = isFootball ? 3 : team.timeoutTotal;
     return (
       <div className="team-logo-timeout-stack">
         <TeamLogo team={team} />
         <div
-          className="team-timeouts"
+          className={`team-timeouts${isBasketball ? ' basketball-timeouts' : ''}`}
           role="img"
-          aria-label={`${team.abbreviation} has ${team.timeoutsRemaining} of 3 timeouts remaining`}
+          aria-label={`${team.abbreviation} has ${team.timeoutsRemaining} of ${timeoutTotal} timeouts remaining`}
           title={`${team.timeoutsRemaining} timeouts remaining`}
         >
-          {[0, 1, 2].map(index => (
+          {Array.from({ length: timeoutTotal }, (_, index) => (
             <span
               key={index}
               className={`timeout-circle${index < team.timeoutsRemaining ? ' available' : ' taken'}`}

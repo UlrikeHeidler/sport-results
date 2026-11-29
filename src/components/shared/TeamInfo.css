@@ -28,6 +28,16 @@
   gap: 3px;
 }
 
+.basketball-timeouts {
+  gap: 1px;
+}
+
+.basketball-timeouts .timeout-circle {
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
+}
+
 .timeout-circle {
   width: 6px;
   height: 6px;
