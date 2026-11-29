@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './Settings.css';
-import { LEAGUE_INFO, SPORT_GROUPS, DEFAULT_SETTINGS } from '../config/constants';
+import { DEFAULT_SETTINGS } from '../config/constants';
 
 const Settings = ({
   settings,
@@ -54,17 +54,6 @@ const Settings = ({
     }));
   };
 
-  // League info and sport groups now imported from constants
-
-  const toggleLeague = (league) => {
-    setLocalSettings(prev => ({
-      ...prev,
-      selectedLeagues: prev.selectedLeagues.includes(league)
-        ? prev.selectedLeagues.filter(l => l !== league)
-        : [...prev.selectedLeagues, league]
-    }));
-  };
-
   if (!isOpen) return null;
 
   return (
@@ -96,32 +85,6 @@ const Settings = ({
                 </label>
               ))}
             </div>
-          </div>
-
-          {/* League Selection */}
-          <div className="setting-group">
-            <h3>🏆 Leagues</h3>
-            {SPORT_GROUPS.map(group => (
-              <div key={group.sport} className="league-group">
-                <div className="league-group-title">{group.sport}</div>
-                <div className="league-options">
-                  {group.leagues.map(league => {
-                    const info = LEAGUE_INFO[league];
-                    const isSelected = localSettings.selectedLeagues.includes(league);
-                    return (
-                      <label key={league} className="league-option">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleLeague(league)}
-                        />
-                        <span>{info.emoji} {info.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
           </div>
 
           {/* Display Options */}
