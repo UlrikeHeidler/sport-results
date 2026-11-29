@@ -43,7 +43,10 @@ describe('BasketballCourt', () => {
     expect(missedMarker.querySelector('line').getAttribute('stroke-width')).toBe('2');
   });
 
-  it.each(['NCAAW', 'NCAAM'])('uses the college perspective court for %s and maps shots to its floor coordinates', (league) => {
+  it.each([
+    ['NCAAW', 'ncaaw-light.svg'],
+    ['NCAAM', 'ncaam-light.svg'],
+  ])('uses the correct perspective court for %s and maps shots to its floor coordinates', (league, courtAsset) => {
     const plays = [
       {
         id: 'ncaaw-shot',
@@ -62,7 +65,7 @@ describe('BasketballCourt', () => {
       />
     );
 
-    expect(container.querySelector('.bball-court-bg').getAttribute('src')).toContain('ncaaw-light.svg');
+    expect(container.querySelector('.bball-court-bg').getAttribute('src')).toContain(courtAsset);
     expect(container.querySelector('.bball-court-overlay').getAttribute('viewBox')).toBe('0 120 722 130');
     expect(container.querySelector('.bball-court-container').style.aspectRatio).toBe('722 / 130');
     expect(container.querySelector('.bball-court-container')).toHaveClass('college-court');
@@ -132,7 +135,7 @@ describe('BasketballCourt', () => {
     const positions = [...container.querySelectorAll('.missed-shot-marker')]
       .map(marker => marker.getAttribute('transform').match(/[0-9.]+/g).map(Number));
 
-    expect(container.querySelector('.bball-court-bg').getAttribute('src')).toContain('ncaaw-light.svg');
+    expect(container.querySelector('.bball-court-bg').getAttribute('src')).toContain('nba-light.svg');
     expect(container.querySelector('.bball-court-overlay').getAttribute('viewBox')).toBe('0 120 722 130');
     expect(container.querySelector('.bball-court-container')).toHaveClass('perspective-court');
     expect(container.querySelector('.bball-court-container').style.aspectRatio).toBe('722 / 130');

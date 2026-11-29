@@ -1,6 +1,8 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import courtSvg from '../../../../public/basketball-court.svg';
-import collegeBasketballCourtSvg from '../../../../public/ncaaw-light.svg';
+import nbaCourtSvg from '../../../../public/nba-light.svg';
+import ncaamCourtSvg from '../../../../public/ncaam-light.svg';
+import ncaawCourtSvg from '../../../../public/ncaaw-light.svg';
 import './BasketballCourt.css';
 
 // ESPN NBA shot coordinates are relative to the attacking basket.
@@ -223,7 +225,11 @@ export function BasketballCourt({ plays = [], isLive, game }) {
   const viewWidth = isPerspectiveCourt ? PERSPECTIVE_COURT_W : 940;
   const viewHeight = isPerspectiveCourt ? PERSPECTIVE_COURT_H : 500;
   const viewTop = isPerspectiveCourt ? PERSPECTIVE_COURT_TOP : 0;
-  const backgroundSvg = isPerspectiveCourt ? collegeBasketballCourtSvg : courtSvg;
+  const backgroundSvg = {
+    nba: nbaCourtSvg,
+    ncaam: ncaamCourtSvg,
+    ncaaw: ncaawCourtSvg,
+  }[league] ?? courtSvg;
 
   // Pre-compute normalized SVG coordinates for every charted play.
   // Away team → left half; home team → right half.
