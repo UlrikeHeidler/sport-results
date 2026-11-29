@@ -1727,6 +1727,141 @@ html {
   border: 1px solid #ddd;
 }
 
+.request-duration-chart {
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.request-duration-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.request-duration-header h4 {
+  margin: 0 0 0.35rem;
+}
+
+.request-duration-header p,
+.request-chart-footnote {
+  margin: 0;
+  color: #5f6872;
+  font-size: 0.85rem;
+}
+
+.request-duration-header label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.request-duration-header select {
+  padding: 0.35rem 0.5rem;
+}
+
+.request-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0 0.25rem;
+  color: #48515a;
+  font-size: 0.8rem;
+}
+
+.request-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.request-chart-line-key {
+  width: 1rem;
+  border-top: 2px solid #3976c5;
+}
+
+.request-chart-game-key {
+  width: 0.55rem;
+  height: 0.75rem;
+  background: #92b8e8;
+}
+
+.request-chart-failure-key {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 2px solid #d94444;
+  transform: rotate(45deg);
+}
+
+.request-chart-svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  overflow: visible;
+}
+
+.request-chart-plot {
+  overflow-x: auto;
+}
+
+.request-chart-grid {
+  stroke: #e7ebef;
+  stroke-width: 1;
+}
+
+.request-chart-axis {
+  fill: #616b75;
+  font-size: 11px;
+}
+
+.request-chart-duration-line {
+  fill: none;
+  stroke: #3976c5;
+  stroke-width: 2;
+}
+
+.request-chart-game-bar {
+  fill: #92b8e8;
+  opacity: 0.75;
+}
+
+.request-chart-point {
+  fill: #3976c5;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.request-chart-failure {
+  fill: none;
+  stroke: #d94444;
+  stroke-width: 2;
+}
+
+.request-chart-empty {
+  padding: 2rem 1rem;
+  color: #5f6872;
+  text-align: center;
+}
+
+.request-chart-footnote {
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 600px) {
+  .request-duration-header {
+    flex-direction: column;
+  }
+
+  .request-duration-header label {
+    align-self: flex-end;
+  }
+}
+
 .performance-tips {
   background: #e3f2fd;
   padding: 1.5rem;

@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import { useIncrementalUpdatesMonitor, useIncrementalUpdatesDebug } from '../hooks/useIncrementalUpdates';
+import RequestDurationChart from './RequestDurationChart';
 
 const IncrementalUpdatesMonitor = ({ 
   isVisible = false, 
@@ -13,19 +14,17 @@ const IncrementalUpdatesMonitor = ({
   liveGamesCount = 0,
   recentChanges = []
 }) => {
-  const { stats, isMonitoring, startMonitoring, stopMonitoring } = useIncrementalUpdatesMonitor();
+  const {
+    stats,
+    requestHistory,
+    isMonitoring,
+    startMonitoring,
+    stopMonitoring,
+  } = useIncrementalUpdatesMonitor();
   const { debugInfo, enableDebug, disableDebug } = useIncrementalUpdatesDebug();
   const [activeTab, setActiveTab] = useState('overview');
 
   if (!isVisible) return null;
-
-  const formatBytes = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
 
   const formatTimestamp = (timestamp) => {
     return new Date(timestamp).toLocaleTimeString();
@@ -74,7 +73,7 @@ const IncrementalUpdatesMonitor = ({
             className={`tab ${activeTab === 'performance' ? 'active' : ''}`}
             onClick={() => setActiveTab('performance')}
           >
-            Performance
+            Update Health
           </button>
           <button 
             className={`tab ${activeTab === 'debug' ? 'active' : ''}`}
@@ -121,8 +120,8 @@ const IncrementalUpdatesMonitor = ({
                     <span>{updateStats.totalGames || 0}</span>
                   </div>
                   <div className="cache-stat">
-                    <span>Cache Size:</span>
-                    <span>{formatBytes(updateStats.cacheSize || 0)}</span>
+                    <span>Serialized Cache Length:</span>
+                    <span>{updateStats.cacheSize || 0} chars</span>
                   </div>
                   <div className="cache-stat">
                     <span>Last Update:</span>
@@ -192,7 +191,7 @@ const IncrementalUpdatesMonitor = ({
 
               {isMonitoring && (
                 <div className="performance-stats">
-                  <h4>Real-time Performance</h4>
+                  <h4>Current cache status</h4>
                   <div className="perf-grid">
                     <div className="perf-stat">
                       <span>Cached Leagues:</span>
@@ -203,8 +202,8 @@ const IncrementalUpdatesMonitor = ({
                       <span>{stats.totalGames || 0}</span>
                     </div>
                     <div className="perf-stat">
-                      <span>Memory Usage:</span>
-                      <span>{formatBytes(stats.cacheSize || 0)}</span>
+                      <span>Serialized cache length:</span>
+                      <span>{stats.cacheSize || 0} chars</span>
                     </div>
                     <div className="perf-stat">
                       <span>Last Update:</span>
@@ -214,14 +213,16 @@ const IncrementalUpdatesMonitor = ({
                 </div>
               )}
 
+              <RequestDurationChart samples={requestHistory} />
+
               <div className="performance-tips">
-                <h4>Performance Tips</h4>
+                <h4>How to read this</h4>
                 <ul>
-                  <li>Live games update every 5 seconds for real-time scores</li>
-                  <li>Upcoming games update every 15 seconds</li>
-                  <li>Finished games update every 60 seconds</li>
-                  <li>Cache is automatically cleared after 5 minutes of inactivity</li>
-                  <li>Updates pause when browser tab is hidden</li>
+                  <li>Each point measures one league refresh cycle, fetching yesterday and today in parallel.</li>
+                  <li>Longer durations mean the ESPN requests or response processing took longer.</li>
+                  <li>Bars show how many games that cycle returned, helping compare busy and quiet slates.</li>
+                  <li>Failed refreshes appear as crosses; cancelled refreshes are excluded.</li>
+                  <li>Refresh cycles run at the selected update interval; updates pause while this tab is hidden.</li>
                 </ul>
               </div>
             </div>

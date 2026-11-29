@@ -24,6 +24,7 @@ class IncrementalUpdatesManager {
     this.changeListeners = new Set(); // Change event listeners
     this.updateQueue = new Map(); // Queued updates
     this.inFlightRequests = new Map();
+    this.requestHistory = [];
     this.isUpdating = false;
     this.updateInterval = null;
     this.isEnabled = false;
@@ -209,6 +210,9 @@ class IncrementalUpdatesManager {
   }
 
   async fetchAndUpdateLeagueRequest(league, signal) {
+    const startedAt = Date.now();
+    const startedAtPerformance = performance.now();
+
     try {
       const todayStr = getDateString(new Date());
       const yesterdayStr = getYesterdayDateString();
@@ -266,13 +270,32 @@ class IncrementalUpdatesManager {
           this.notifyChanges(refreshEvents);
         }
       }
+      this.recordRequestSample({
+        league,
+        startedAt,
+        durationMs: performance.now() - startedAtPerformance,
+        status: 'success',
+        gameCount: newGames.length,
+      });
       return { league, games: newGames, changes };
     } catch (error) {
+      this.recordRequestSample({
+        league,
+        startedAt,
+        durationMs: performance.now() - startedAtPerformance,
+        status: isAbortError(error) ? 'cancelled' : 'failed',
+        gameCount: null,
+      });
       if (!isAbortError(error)) {
         debugIncremental(`Failed to update ${league}:`, error);
       }
       throw error;
     }
+  }
+
+  recordRequestSample(sample) {
+    this.requestHistory.push(sample);
+    if (this.requestHistory.length > 300) this.requestHistory.shift();
   }
 
   /**
@@ -563,9 +586,13 @@ class IncrementalUpdatesManager {
     return {
       cachedLeagues: this.cache.size,
       totalGames: Array.from(this.cache.values()).reduce((sum, games) => sum + games.length, 0),
-      lastUpdate: Math.max(...Array.from(this.lastFetch.values())),
+      lastUpdate: this.lastFetch.size ? Math.max(...Array.from(this.lastFetch.values())) : null,
       cacheSize: JSON.stringify(Object.fromEntries(this.cache)).length
     };
+  }
+
+  getRequestHistory() {
+    return this.requestHistory.map(sample => ({ ...sample }));
   }
 
   /**
@@ -576,6 +603,7 @@ class IncrementalUpdatesManager {
     this.changeListeners.clear();
     this.cache.clear();
     this.lastFetch.clear();
+    this.requestHistory = [];
   }
 }
 
@@ -609,4 +637,8 @@ export const clearIncrementalCache = () => {
 
 export const getIncrementalCacheStats = () => {
   return incrementalUpdatesManager.getCacheStats();
+};
+
+export const getIncrementalRequestHistory = () => {
+  return incrementalUpdatesManager.getRequestHistory();
 };

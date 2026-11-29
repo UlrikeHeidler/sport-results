@@ -9,6 +9,7 @@ import {
   getGamesWithIncrementalUpdates, 
   addChangeListener,
   getIncrementalCacheStats,
+  getIncrementalRequestHistory,
   setTrackedLeagues
 } from '../services/incrementalUpdates';
 import { isGameOngoing } from '../services/gameUtils';
@@ -267,14 +268,19 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
  */
 export const useIncrementalUpdatesMonitor = () => {
   const [stats, setStats] = useState({});
+  const [requestHistory, setRequestHistory] = useState([]);
   const [isMonitoring, setIsMonitoring] = useState(false);
 
   useEffect(() => {
     if (!isMonitoring) return;
 
+    const updateStats = () => {
+      setStats(getIncrementalCacheStats());
+      setRequestHistory(getIncrementalRequestHistory());
+    };
+    updateStats();
     const interval = setInterval(() => {
-      const currentStats = getIncrementalCacheStats();
-      setStats(currentStats);
+      updateStats();
     }, 1000);
 
     return () => clearInterval(interval);
@@ -290,6 +296,7 @@ export const useIncrementalUpdatesMonitor = () => {
 
   return {
     stats,
+    requestHistory,
     isMonitoring,
     startMonitoring,
     stopMonitoring

@@ -25,6 +25,7 @@ describe('IncrementalUpdatesManager', () => {
     }
     // reset lastFetch
     incrementalUpdatesManager.lastFetch = new Map();
+    incrementalUpdatesManager.requestHistory = [];
   });
 
   afterEach(() => {
@@ -79,6 +80,14 @@ describe('IncrementalUpdatesManager', () => {
 
     // Ensure the change payload game is not the exact same reference as the cached game (defensive clones)
     expect(updateChange.game).not.toBe(cached[0]);
+    expect(incrementalUpdatesManager.getRequestHistory()).toEqual([
+      expect.objectContaining({
+        league: 'mlb',
+        status: 'success',
+        gameCount: 1,
+        durationMs: expect.any(Number),
+      }),
+    ]);
 
     unsubscribe();
   });
@@ -125,6 +134,14 @@ describe('IncrementalUpdatesManager', () => {
       incrementalUpdatesManager.getGamesIncremental(['mlb'], true)
     ).rejects.toThrow('Scoreboard unavailable');
     expect(incrementalUpdatesManager.cache.has('games_mlb')).toBe(false);
+    expect(incrementalUpdatesManager.getRequestHistory()).toEqual([
+      expect.objectContaining({
+        league: 'mlb',
+        status: 'failed',
+        gameCount: null,
+        durationMs: expect.any(Number),
+      }),
+    ]);
   });
 
   it('aborts in-flight requests when a league is no longer tracked', async () => {
@@ -140,5 +157,13 @@ describe('IncrementalUpdatesManager', () => {
     await expect(request).rejects.toMatchObject({ name: 'AbortError' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls.every(([, , { signal }]) => signal.aborted)).toBe(true);
+    expect(incrementalUpdatesManager.getRequestHistory()).toEqual([
+      expect.objectContaining({
+        league: 'mlb',
+        status: 'cancelled',
+        gameCount: null,
+        durationMs: expect.any(Number),
+      }),
+    ]);
   });
 });
