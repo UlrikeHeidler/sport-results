@@ -37,14 +37,14 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': resolve(__dirname, './src'),
-      '@/components': resolve(__dirname, './src/components'),
-      '@/hooks': resolve(__dirname, './src/hooks'),
-      '@/services': resolve(__dirname, './src/services'),
-      '@/utils': resolve(__dirname, './src/utils'),
-      '@/types': resolve(__dirname, './src/types'),
-      '@/constants': resolve(__dirname, './src/constants'),
-      '@/test': resolve(__dirname, './src/test'),
+      '@': resolve(import.meta.dirname, './src'),
+      '@/components': resolve(import.meta.dirname, './src/components'),
+      '@/hooks': resolve(import.meta.dirname, './src/hooks'),
+      '@/services': resolve(import.meta.dirname, './src/services'),
+      '@/utils': resolve(import.meta.dirname, './src/utils'),
+      '@/types': resolve(import.meta.dirname, './src/types'),
+      '@/constants': resolve(import.meta.dirname, './src/constants'),
+      '@/test': resolve(import.meta.dirname, './src/test'),
     },
   },
 });

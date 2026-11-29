@@ -1,13 +1,13 @@
-/* Simple service worker: cache shell assets and serve from cache first for offline support.
+/* Simple service worker: pre-cache the shell and cache same-origin responses for offline use.
    This is intentionally minimal — for production consider workbox or a more robust strategy. */
 
-const CACHE_NAME = 'sport-results-shell-v1';
+const CACHE_NAME = 'sport-results-shell-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './public/manifest.json',
-  './public/icons/icon-192.svg',
-  './public/icons/icon-512.svg'
+  './manifest.json',
+  './icons/icon-192.svg',
+  './icons/icon-512.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -18,15 +18,44 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((cacheNames) => Promise.all(
+        cacheNames
+          .filter((cacheName) => cacheName.startsWith('sport-results-shell-') && cacheName !== CACHE_NAME)
+          .map((cacheName) => caches.delete(cacheName))
+      ))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
-  // Network falling back to cache for navigation and app shell resources
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+
   event.respondWith(
-    fetch(event.request)
-      .catch(() => caches.match(event.request))
-      .then((resp) => resp || caches.match('./index.html'))
+    (async () => {
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) {
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(event.request, response.clone());
+          } catch (error) {
+            console.warn('Failed to cache application response:', error);
+          }
+        }
+        return response;
+      } catch (error) {
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) return cachedResponse;
+
+        if (event.request.mode === 'navigate') {
+          const appShell = await caches.match('./index.html');
+          if (appShell) return appShell;
+        }
+
+        throw error;
+      }
+    })()
   );
 });
