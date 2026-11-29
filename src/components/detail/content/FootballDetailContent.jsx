@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { getDownSuffix } from '../../../utils/gameHelpers';
+import { getFootballFieldPosition } from '../../../utils/footballFieldPosition';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import './DetailContent.css';
 
@@ -211,7 +212,7 @@ export function getDriveFieldPosition(position, isHomeDrive, driveTeam, homeTeam
 const isTimeoutPlay = (play) =>
   /\btime[\s-]?out\b/i.test(`${play?.type?.text ?? ''} ${play?.text ?? ''}`);
 
-function FieldDriveVisual({ drive, teams, game }) {
+function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHistory = false }) {
   // SVG coordinate space: 0 0 120 80
   // x=0..10 = away EZ, x=10..110 = 100-yard field, x=110..120 = home EZ
   // All positions are normalised to "SVG yards from the away goal line" (0=away GL, 100=home GL).
@@ -237,12 +238,12 @@ function FieldDriveVisual({ drive, teams, game }) {
   // Away scores in home EZ (right=100): yte shrinks as they advance → pos = 100 - yte
   // Home scores in away EZ (left=0):    yte shrinks as they advance → pos = yte
 
-  const startPos = (() => {
+  const startPos = (hideDriveHistory ? positionOverride : null) ?? (() => {
     return getDriveFieldPosition(drive.start, isHomeDrive, drive.team, homeTeam, awayTeam) ??
       (isHomeDrive ? 80 : 20);
   })();
 
-  const plays = (drive.plays ?? []).filter(play => !isTimeoutPlay(play));
+  const plays = hideDriveHistory ? [] : (drive.plays ?? []).filter(play => !isTimeoutPlay(play));
   let curPos = startPos;
   const segments = plays.map((play, idx) => {
     let sp, ep;
@@ -262,7 +263,9 @@ function FieldDriveVisual({ drive, teams, game }) {
     return { sp, ep, idx, yardsGained };
   });
   const lastSegment = segments.at(-1) ?? null;
-  const currentPosition = lastSegment?.ep ?? startPos;
+  const currentPosition = (hideDriveHistory ? positionOverride : null) ?? lastSegment?.ep ?? startPos;
+  const driveProgress = (lastSegment?.ep ?? currentPosition) - startPos;
+  const driveProgressTowardEndZone = isHomeDrive ? -driveProgress : driveProgress;
 
   return (
     <div className="drive-field-wrapper">
@@ -289,20 +292,20 @@ function FieldDriveVisual({ drive, teams, game }) {
         className="drive-play-line"
         x1={toX(startPos)}
         y1={MID}
-        x2={toX(currentPosition)}
+        x2={toX(lastSegment?.sp ?? currentPosition)}
         y2={MID}
-        stroke="white"
+        stroke={driveProgressTowardEndZone < 0 ? '#ef4444' : 'white'}
         strokeWidth="10"
         strokeLinecap="butt"
       />
-      {lastSegment?.yardsGained < 0 && (
+      {lastSegment && (
         <line
           className="last-play-line"
           x1={toX(lastSegment.sp)}
           y1={MID}
           x2={toX(lastSegment.ep)}
           y2={MID}
-          stroke="#ef4444"
+          stroke={lastSegment.yardsGained < 0 ? '#ef4444' : 'white'}
           strokeWidth="10"
           strokeLinecap="butt"
         />
@@ -339,25 +342,45 @@ function FieldDriveVisual({ drive, teams, game }) {
 }
 
 function CurrentDriveVisual({ data, teams, game }) {
-  const drive = data?.drives?.current ?? null;
-  if (!drive?.plays?.length) return null;
+  const drive = data?.drives?.current ?? {};
+  const gameSituation = game?.situation ?? null;
+  const situation = gameSituation ?? data?.situation ?? data?.header?.competitions?.[0]?.situation ?? null;
+  const situationTeam = gameSituation?.possessionWhich === 'home'
+    ? game?.homeTeam
+    : gameSituation?.possessionWhich === 'away'
+      ? game?.awayTeam
+      : null;
+  const hasSituation = !!situation;
+  const hasDrivePlays = !!drive.plays?.length;
+  if (!hasDrivePlays && !hasSituation) return null;
 
   const teamLookup = {};
   teams?.forEach(t => { if (t.team?.id) teamLookup[t.team.id] = t.team; });
 
-  const teamInfo     = teamLookup[drive.team?.id];
-  const logo         = teamInfo?.logo;
-  const abbr         = teamInfo?.abbreviation ?? drive.team?.abbreviation ?? '';
+  const driveTeamId = drive.team?.id;
+  const situationTeamId = situationTeam?.id;
+  const samePossession = !situationTeamId || !driveTeamId ||
+    String(situationTeamId) === String(driveTeamId);
+  const hasCurrentDrive = samePossession && hasDrivePlays;
+  const currentDrive = hasCurrentDrive ? drive : {
+    ...drive,
+    team: situationTeam ?? drive.team,
+    start: null,
+    plays: []
+  };
+  const teamInfo     = teamLookup[currentDrive.team?.id];
+  const logo         = teamInfo?.logo ?? currentDrive.team?.logo;
+  const abbr         = teamInfo?.abbreviation ?? currentDrive.team?.abbreviation ?? '';
   const result       = drive.shortDisplayResult ?? drive.displayResult ?? null;
   const numPlays     = drive.offensivePlays ?? drive.plays?.length ?? 0;
   const yards        = drive.yards ?? 0;
   const lastPlay     = [...(drive.plays ?? [])].reverse().find(play => !isTimeoutPlay(play)) ??
     drive.plays?.[drive.plays.length - 1];
-  const situation    = data?.situation ?? data?.header?.competitions?.[0]?.situation ?? null;
   const sitDown      = situation?.down ?? lastPlay?.end?.down ?? null;
   const sitDistance  = situation?.distance ?? lastPlay?.end?.distance ?? null;
   const sitText      = situation?.downDistanceText ?? lastPlay?.end?.downDistanceText ?? lastPlay?.start?.downDistanceText ?? null;
   const downDistText = sitText ?? (sitDown ? `${sitDown}${getDownSuffix(sitDown)} & ${sitDistance ?? '—'}` : null);
+  const positionOverride = getFootballFieldPosition(gameSituation);
 
   return (
     <div className="current-drive">
@@ -366,14 +389,22 @@ function CurrentDriveVisual({ data, teams, game }) {
           ? <img src={logo} alt={abbr} className="current-drive-logo" />
           : <span className="current-drive-abbr">{abbr}</span>}
         <div className="current-drive-meta">
-          <span className="current-drive-label">Drive in Progress</span>
-          <span className="current-drive-stats">
-            {numPlays} plays · {yards} yds{result ? ` · ${result}` : ''}
-          </span>
+          <span className="current-drive-label">{hasCurrentDrive ? 'Drive in Progress' : 'Current Possession'}</span>
+          {hasCurrentDrive && (
+            <span className="current-drive-stats">
+              {numPlays} plays · {yards} yds{result ? ` · ${result}` : ''}
+            </span>
+          )}
         </div>
         {downDistText && <span className="current-drive-situation">{downDistText}</span>}
       </div>
-      <FieldDriveVisual drive={drive} teams={teams} game={game} />
+      <FieldDriveVisual
+        drive={currentDrive}
+        teams={teams}
+        game={game}
+        positionOverride={positionOverride}
+        hideDriveHistory={!hasCurrentDrive}
+      />
     </div>
   );
 }

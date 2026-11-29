@@ -66,4 +66,44 @@ describe('FootballGameTile integration', () => {
     expect(timeoutGroups[1].querySelectorAll('.timeout-circle.available')).toHaveLength(2);
     expect(timeoutGroups[1].querySelectorAll('.timeout-circle.taken')).toHaveLength(1);
   });
+
+  it('uses the normalized possession to position the ball on the field', () => {
+    const game = {
+      id: 'field-position',
+      league: 'nfl',
+      homeTeam: { id: 'mia', name: 'Miami', abbreviation: 'MIA', score: 0 },
+      awayTeam: { id: 'nyj', name: 'Jets', abbreviation: 'NYJ', score: 0 },
+      status: { type: 'STATUS_IN_PROGRESS' },
+      situation: {
+        down: 1,
+        distance: 10,
+        yardLine: 74,
+        possessionWhich: 'away',
+        possessionText: 'NYJ 26'
+      }
+    };
+
+    const { container } = render(<FootballGameTile game={game} showTeamForm={false} />);
+    expect(container.querySelector('.compact-ball').style.left).toBe('26%');
+  });
+
+  it('positions home-team possession using the field-oriented scoreboard yard line', () => {
+    const game = {
+      id: 'home-possession',
+      league: 'nfl',
+      homeTeam: { id: 'mia', name: 'Miami', abbreviation: 'MIA', score: 0 },
+      awayTeam: { id: 'nyj', name: 'Jets', abbreviation: 'NYJ', score: 0 },
+      status: { type: 'STATUS_IN_PROGRESS' },
+      situation: {
+        down: 2,
+        distance: 9,
+        yardLine: 24,
+        possessionWhich: 'home',
+        possessionText: 'MIA 24'
+      }
+    };
+
+    const { container } = render(<FootballGameTile game={game} showTeamForm={false} />);
+    expect(container.querySelector('.compact-ball').style.left).toBe('76%');
+  });
 });

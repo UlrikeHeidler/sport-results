@@ -91,12 +91,90 @@ describe('football drive orientation', () => {
     expect(whiteDriveLine.getAttribute('stroke-width')).toBe('10');
     expect(whiteDriveLine.getAttribute('stroke-linecap')).toBe('butt');
     expect(whiteDriveLine.getAttribute('x1')).toBe('90');
-    expect(whiteDriveLine.getAttribute('x2')).toBe('85');
+    expect(whiteDriveLine.getAttribute('x2')).toBe('80');
     expect(redLastPlayLine.getAttribute('stroke')).toBe('#ef4444');
     expect(redLastPlayLine.getAttribute('x1')).toBe('80');
     expect(redLastPlayLine.getAttribute('x2')).toBe('85');
     expect(container.querySelectorAll('.last-play-boundary')).toHaveLength(2);
     expect(container.querySelector('.drive-legend')).toBeNull();
+  });
+
+  it('draws a distinct line between the boundaries for a positive latest play', () => {
+    const homeTeam = { id: 'home-id', abbreviation: 'HOM' };
+    const awayTeam = { id: 'away-id', abbreviation: 'AWY' };
+    const { container } = render(
+      <FootballDetailContent
+        game={{
+          league: 'NFL',
+          status: { type: 'STATUS_IN_PROGRESS', state: 'in' },
+          homeTeam,
+          awayTeam
+        }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: [
+            { homeAway: 'away', team: awayTeam },
+            { homeAway: 'home', team: homeTeam }
+          ] },
+          drives: { current: {
+            team: homeTeam,
+            start: { yardsToEndzone: 80 },
+            plays: [{
+              start: { yardsToEndzone: 80 },
+              end: { yardsToEndzone: 70 },
+              statYardage: 10,
+              type: { text: 'Rush' }
+            }]
+          } }
+        }}
+      />
+    );
+
+    const lastPlayLine = container.querySelector('.last-play-line');
+    expect(lastPlayLine).not.toBeNull();
+    expect(lastPlayLine.getAttribute('stroke')).toBe('white');
+    expect(lastPlayLine.getAttribute('stroke-linecap')).toBe('butt');
+    expect(lastPlayLine.getAttribute('x1')).toBe('90');
+    expect(lastPlayLine.getAttribute('x2')).toBe('80');
+  });
+
+  it('colors the cumulative drive red when net progress is negative', () => {
+    const homeTeam = { id: 'home-id', abbreviation: 'HOM' };
+    const awayTeam = { id: 'away-id', abbreviation: 'AWY' };
+    const { container } = render(
+      <FootballDetailContent
+        game={{
+          league: 'NFL',
+          status: { type: 'STATUS_IN_PROGRESS', state: 'in' },
+          homeTeam,
+          awayTeam
+        }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: [
+            { homeAway: 'away', team: awayTeam },
+            { homeAway: 'home', team: homeTeam }
+          ] },
+          drives: { current: {
+            team: homeTeam,
+            start: { yardsToEndzone: 80 },
+            plays: [
+              { start: { yardsToEndzone: 80 }, end: { yardsToEndzone: 90 }, statYardage: -10, type: { text: 'Sack' } },
+              { start: { yardsToEndzone: 90 }, end: { yardsToEndzone: 88 }, statYardage: 2, type: { text: 'Rush' } }
+            ]
+          } }
+        }}
+      />
+    );
+
+    const driveLine = container.querySelector('.drive-play-line');
+    const lastPlayLine = container.querySelector('.last-play-line');
+    expect(driveLine.getAttribute('stroke')).toBe('#ef4444');
+    expect(driveLine.getAttribute('x1')).toBe('90');
+    expect(driveLine.getAttribute('x2')).toBe('100');
+    expect(lastPlayLine.getAttribute('stroke')).toBe('white');
+    expect(lastPlayLine.getAttribute('x1')).toBe('100');
+    expect(lastPlayLine.getAttribute('x2')).toBe('98');
   });
 
   it('draws a turnover recovery at the recovering team field position', () => {
@@ -131,8 +209,53 @@ describe('football drive orientation', () => {
     );
 
     const driveLine = container.querySelector('.drive-play-line');
+    const lastPlayLine = container.querySelector('.last-play-line');
     expect(driveLine.getAttribute('x1')).toBe('48');
-    expect(driveLine.getAttribute('x2')).toBe('86');
+    expect(driveLine.getAttribute('x2')).toBe('48');
+    expect(lastPlayLine.getAttribute('x1')).toBe('48');
+    expect(lastPlayLine.getAttribute('x2')).toBe('86');
+  });
+
+  it('uses the scoreboard situation while ESPN still reports the prior drive', () => {
+    const homeTeam = { id: 'mia', abbreviation: 'MIA', logo: '/mia.png' };
+    const awayTeam = { id: 'nyj', abbreviation: 'NYJ', logo: '/nyj.png' };
+    const { container } = render(
+      <FootballDetailContent
+        game={{
+          league: 'NFL',
+          status: { type: 'STATUS_IN_PROGRESS', state: 'in' },
+          homeTeam,
+          awayTeam,
+          situation: {
+            down: 1,
+            distance: 10,
+            yardLine: 74,
+            possessionWhich: 'away',
+            downDistanceText: '1st & 10 at NYJ 26'
+          }
+        }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: [
+            { homeAway: 'home', team: homeTeam },
+            { homeAway: 'away', team: awayTeam }
+          ] },
+          drives: { current: {
+            team: homeTeam,
+            start: { yardsToEndzone: 76 },
+            offensivePlays: 3,
+            yards: 9,
+            plays: [{ type: { text: 'Pass Reception' } }]
+          } }
+        }}
+      />
+    );
+
+    expect(container.querySelector('.current-drive-label').textContent).toBe('Current Possession');
+    expect(container.querySelector('.current-drive-situation').textContent).toBe('1st & 10 at NYJ 26');
+    expect(container.querySelector('.current-drive-stats')).toBeNull();
+    expect(container.querySelector('.drive-play-line').getAttribute('x1')).toBe('36');
+    expect(container.querySelector('.drive-play-line').getAttribute('x2')).toBe('36');
   });
 
   it('keeps timeout events from drawing a false play to the end zone', () => {
@@ -164,7 +287,7 @@ describe('football drive orientation', () => {
       />
     );
 
-    expect(container.querySelector('.drive-play-line').getAttribute('x2')).toBe('48');
+    expect(container.querySelector('.drive-play-line').getAttribute('x2')).toBe('93');
     expect(container.querySelector('.last-play-line').getAttribute('x1')).toBe('93');
     expect(container.querySelector('.last-play-line').getAttribute('x2')).toBe('48');
     expect(container.querySelectorAll('.last-play-boundary')).toHaveLength(2);

@@ -1,6 +1,7 @@
 import React from 'react';
 import BaseGameTile from './BaseGameTile';
 import { getDownSuffix } from '../../utils/gameHelpers';
+import { getFootballFieldPosition } from '../../utils/footballFieldPosition';
 import './GameTiles.football.css';
 import { debug } from '../../utils/logger';
 
@@ -32,7 +33,8 @@ const FootballGameTile = (props) => {
     const distance = situation.distance ?? null;
     const yardLine = situation.yardLine ? parseInt(situation.yardLine) : null;
     const inOpponent = situation.fieldSide === 'opponent';
-    const ballPercent = yardLine ? (inOpponent ? 50 + (50 - yardLine) : yardLine) : 50;
+    const ballPercent = getFootballFieldPosition(situation) ??
+      (yardLine ? (inOpponent ? 50 + (50 - yardLine) : yardLine) : 50);
     const possession = situation.possessionWhich ?? null;
     const isHalftime = /halftime/i.test(game.status?.type ?? '');
     const hasPossession = !!possession && !isHalftime;
