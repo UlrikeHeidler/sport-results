@@ -3,7 +3,7 @@ import rinkSvg from '../../../../public/bg-rink.svg';
 import { ShootoutTracker } from '../../shared/ShootoutTracker';
 import './HockeyRink.css';
 
-// ESPN hockey coordinates: x = -100..100 (left goal → right goal), y = -42.5..42.5 (top boards → bottom boards)
+// ESPN hockey coordinates: x = -100..100 (left goal → right goal), y = -42.5..42.5 (bottom boards → top boards)
 // SVG viewBox: 0 0 443 200
 const RINK_W = 443;
 const RINK_H = 200;
@@ -11,7 +11,7 @@ const RINK_H = 200;
 function toSvg(x, y) {
   return {
     sx: ((x + 100) / 200) * RINK_W,
-    sy: ((y + 42.5) / 85) * RINK_H,
+    sy: ((42.5 - y) / 85) * RINK_H,
   };
 }
 
