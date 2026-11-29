@@ -99,6 +99,77 @@ describe('football drive orientation', () => {
     expect(container.querySelector('.drive-legend')).toBeNull();
   });
 
+  it('draws a turnover recovery at the recovering team field position', () => {
+    const homeTeam = { id: 'home-id', abbreviation: 'MIA' };
+    const awayTeam = { id: 'away-id', abbreviation: 'NYJ' };
+    const { container } = render(
+      <FootballDetailContent
+        game={{
+          league: 'NFL',
+          status: { type: 'STATUS_IN_PROGRESS', state: 'in' },
+          homeTeam,
+          awayTeam
+        }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: [
+            { homeAway: 'away', team: awayTeam },
+            { homeAway: 'home', team: homeTeam }
+          ] },
+          drives: { current: {
+            team: awayTeam,
+            start: { yardsToEndzone: 62, team: { id: 'away-id' } },
+            plays: [{
+              start: { yardsToEndzone: 62, team: { id: 'away-id' } },
+              end: { yardsToEndzone: 76, team: { id: 'home-id' } },
+              statYardage: 38,
+              type: { text: 'Fumble Recovery (Opponent)' }
+            }]
+          } }
+        }}
+      />
+    );
+
+    const driveLine = container.querySelector('.drive-play-line');
+    expect(driveLine.getAttribute('x1')).toBe('48');
+    expect(driveLine.getAttribute('x2')).toBe('86');
+  });
+
+  it('keeps timeout events from drawing a false play to the end zone', () => {
+    const homeTeam = { id: 'home-id', abbreviation: 'HOM' };
+    const awayTeam = { id: 'away-id', abbreviation: 'MIA' };
+    const { container } = render(
+      <FootballDetailContent
+        game={{
+          league: 'NFL',
+          status: { type: 'STATUS_IN_PROGRESS', state: 'in' },
+          homeTeam,
+          awayTeam
+        }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: [
+            { homeAway: 'away', team: awayTeam },
+            { homeAway: 'home', team: homeTeam }
+          ] },
+          drives: { current: {
+            team: awayTeam,
+            start: { text: 'MIA 21' },
+            plays: [
+              { start: { yardsToEndzone: 17 }, end: { yardsToEndzone: 62 }, statYardage: 11, type: { text: 'Punt' } },
+              { start: { yardsToEndzone: 0 }, end: { yardsToEndzone: 62 }, type: { text: 'Official Timeout' } }
+            ]
+          } }
+        }}
+      />
+    );
+
+    expect(container.querySelector('.drive-play-line').getAttribute('x2')).toBe('48');
+    expect(container.querySelector('.last-play-line').getAttribute('x1')).toBe('93');
+    expect(container.querySelector('.last-play-line').getAttribute('x2')).toBe('48');
+    expect(container.querySelectorAll('.last-play-boundary')).toHaveLength(2);
+  });
+
   it('prefers offense-relative coordinates and understands own/opponent field labels', () => {
     const home = { id: 'home-id', abbreviation: 'HOM' };
     const away = { id: 'away-id', abbreviation: 'AWY' };
@@ -110,5 +181,19 @@ describe('football drive orientation', () => {
     expect(getDriveFieldPosition({ text: 'Opponent 20' }, true, homeDrive, home, away)).toBe(20);
     expect(getDriveFieldPosition({ text: 'Own 20' }, false, awayDrive, home, away)).toBe(20);
     expect(getDriveFieldPosition({ text: 'Opponent 20' }, false, awayDrive, home, away)).toBe(80);
+  });
+
+  it('maps a turnover recovery using the recovering team at the play end', () => {
+    const home = { id: 'home-id', abbreviation: 'MIA' };
+    const away = { id: 'away-id', abbreviation: 'NYJ' };
+    const awayDrive = { id: 'away-id', abbreviation: 'NYJ' };
+
+    expect(getDriveFieldPosition(
+      { yardsToEndzone: 76, team: { id: 'home-id' } },
+      false,
+      awayDrive,
+      home,
+      away
+    )).toBe(76);
   });
 });

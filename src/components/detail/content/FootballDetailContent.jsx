@@ -170,8 +170,15 @@ export function yardsToFieldPosition(yardsToEndzone, isHomeDrive) {
 }
 
 export function getDriveFieldPosition(position, isHomeDrive, driveTeam, homeTeam, awayTeam) {
+  const positionTeam = position?.team ?? driveTeam;
+  const positionIsHomeDrive = isHomeTeamPossession(positionTeam, homeTeam)
+    ? true
+    : isHomeTeamPossession(positionTeam, awayTeam)
+      ? false
+      : isHomeDrive;
+
   if (position?.yardsToEndzone != null) {
-    return yardsToFieldPosition(position.yardsToEndzone, isHomeDrive);
+    return yardsToFieldPosition(position.yardsToEndzone, positionIsHomeDrive);
   }
 
   const textMatch = String(position?.text ?? '').trim().match(/^(.+?)\s+(\d+)$/);
@@ -181,15 +188,15 @@ export function getDriveFieldPosition(position, isHomeDrive, driveTeam, homeTeam
     let ownSide = null;
     if (/^(OWN|OUR)$/.test(label)) ownSide = true;
     else if (/^(OPP|OPPONENT)$/.test(label)) ownSide = false;
-    else if (driveTeam?.abbreviation && label === driveTeam.abbreviation.toUpperCase()) ownSide = true;
+    else if (positionTeam?.abbreviation && label === positionTeam.abbreviation.toUpperCase()) ownSide = true;
     else if (homeTeam?.abbreviation && label === homeTeam.abbreviation.toUpperCase()) {
-      ownSide = isHomeTeamPossession(driveTeam, homeTeam);
+      ownSide = positionIsHomeDrive;
     } else if (awayTeam?.abbreviation && label === awayTeam.abbreviation.toUpperCase()) {
-      ownSide = isHomeTeamPossession(driveTeam, homeTeam) ? false : true;
+      ownSide = !positionIsHomeDrive;
     }
 
     if (ownSide !== null) {
-      return isHomeDrive ? (ownSide ? 100 - yards : yards) : (ownSide ? yards : 100 - yards);
+      return positionIsHomeDrive ? (ownSide ? 100 - yards : yards) : (ownSide ? yards : 100 - yards);
     }
   }
 
@@ -200,6 +207,9 @@ export function getDriveFieldPosition(position, isHomeDrive, driveTeam, homeTeam
   if (String(teamId) === String(homeTeam?.id)) return 100 - Number(yardLine);
   return null;
 }
+
+const isTimeoutPlay = (play) =>
+  /\btime[\s-]?out\b/i.test(`${play?.type?.text ?? ''} ${play?.text ?? ''}`);
 
 function FieldDriveVisual({ drive, teams, game }) {
   // SVG coordinate space: 0 0 120 80
@@ -232,7 +242,7 @@ function FieldDriveVisual({ drive, teams, game }) {
       (isHomeDrive ? 80 : 20);
   })();
 
-  const plays = drive.plays ?? [];
+  const plays = (drive.plays ?? []).filter(play => !isTimeoutPlay(play));
   let curPos = startPos;
   const segments = plays.map((play, idx) => {
     let sp, ep;
@@ -341,7 +351,8 @@ function CurrentDriveVisual({ data, teams, game }) {
   const result       = drive.shortDisplayResult ?? drive.displayResult ?? null;
   const numPlays     = drive.offensivePlays ?? drive.plays?.length ?? 0;
   const yards        = drive.yards ?? 0;
-  const lastPlay     = drive.plays?.[drive.plays.length - 1];
+  const lastPlay     = [...(drive.plays ?? [])].reverse().find(play => !isTimeoutPlay(play)) ??
+    drive.plays?.[drive.plays.length - 1];
   const situation    = data?.situation ?? data?.header?.competitions?.[0]?.situation ?? null;
   const sitDown      = situation?.down ?? lastPlay?.end?.down ?? null;
   const sitDistance  = situation?.distance ?? lastPlay?.end?.distance ?? null;
