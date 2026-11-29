@@ -168,6 +168,15 @@
   }
 }
 
+@container game-wrapper (max-width: 349px) {
+  .team-ranking {
+    font-size: 0.5rem;
+    line-height: 1;
+    padding: 0.025rem 0.1rem;
+    margin-left: 0.1rem;
+  }
+}
+
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   .team-name .tooltip {
