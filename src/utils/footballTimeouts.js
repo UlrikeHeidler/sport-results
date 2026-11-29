@@ -5,7 +5,10 @@ export function getFootballTimeoutsRemaining(summary, game) {
   const competition = summary?.header?.competitions?.[0];
   const state = competition?.status?.type?.state;
   const period = Number(competition?.status?.period ?? game?.status?.period ?? 0);
-  const plays = summary?.plays ?? summary?.gamepackageJSON?.plays;
+  const plays = summary?.plays ?? summary?.gamepackageJSON?.plays ?? [
+    ...(summary?.drives?.previous ?? []).flatMap(drive => drive.plays ?? []),
+    ...(summary?.drives?.current?.plays ?? [])
+  ];
 
   if (state === 'pre' || period === 0) {
     return { home: REGULATION_TIMEOUTS, away: REGULATION_TIMEOUTS };

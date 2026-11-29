@@ -33,6 +33,24 @@ describe('getFootballTimeoutsRemaining', () => {
     expect(getFootballTimeoutsRemaining(summary, game)).toEqual({ home: 1, away: 3 });
   });
 
+  it('counts team timeouts from current and previous drive plays', () => {
+    const gameInSecondQuarter = { ...game, status: { period: 2 } };
+    const summary = {
+      header: { competitions: [{ status: { period: 2, type: { state: 'in' } } }] },
+      drives: {
+        previous: [{ plays: [timeout(1, 'home')] }],
+        current: {
+          plays: [
+            timeout(2, 'away'),
+            timeout(2, 'home', 'Official Timeout')
+          ]
+        }
+      }
+    };
+
+    expect(getFootballTimeoutsRemaining(summary, gameInSecondQuarter)).toEqual({ home: 2, away: 2 });
+  });
+
   it('starts with all regulation timeouts before kickoff', () => {
     expect(getFootballTimeoutsRemaining({
       header: { competitions: [{ status: { period: 0, type: { state: 'pre' } } }] },
