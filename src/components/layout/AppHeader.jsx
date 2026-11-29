@@ -66,6 +66,7 @@ export const ExpandedHeader = ({
   updateFrequency,
   settings,
   onLeagueToggle,
+  onRankedOnlyFilterChange,
   toggleUpdateMode,
   scale,
   zoomIn,
@@ -117,6 +118,8 @@ export const ExpandedHeader = ({
             selectedLeagues={settings.selectedLeagues}
             onLeagueToggle={onLeagueToggle}
             availableLeagues={AVAILABLE_LEAGUES}
+            rankedOnlyFilters={settings.rankedOnlyFilters}
+            onRankedOnlyFilterChange={onRankedOnlyFilterChange}
           />
         </div>
         <div className="header-buttons">
@@ -178,6 +181,7 @@ export const AppHeader = ({
   updateFrequency,
   settings,
   onLeagueToggle,
+  onRankedOnlyFilterChange,
   toggleUpdateMode,
   scale,
   zoomIn,
@@ -205,6 +209,7 @@ export const AppHeader = ({
           updateFrequency={updateFrequency}
           settings={settings}
           onLeagueToggle={onLeagueToggle}
+          onRankedOnlyFilterChange={onRankedOnlyFilterChange}
           toggleUpdateMode={toggleUpdateMode}
           scale={scale}
           zoomIn={zoomIn}

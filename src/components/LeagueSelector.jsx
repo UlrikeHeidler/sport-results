@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { SPORT_GROUPS, LEAGUE_INFO } from '../config/constants';
+import { SPORT_GROUPS, LEAGUE_INFO, RANKED_GAME_FILTERS } from '../config/constants';
 
 const SPORT_EMOJI = {
   Football:   '🏈',
@@ -9,7 +9,14 @@ const SPORT_EMOJI = {
   Basketball: '🏀',
 };
 
-const LeagueSelector = ({ selectedLeagues, onLeagueToggle, onSelectLeagues, availableLeagues }) => {
+const LeagueSelector = ({
+  selectedLeagues,
+  onLeagueToggle,
+  onSelectLeagues,
+  availableLeagues,
+  rankedOnlyFilters = {},
+  onRankedOnlyFilterChange
+}) => {
   const selectedSet = useMemo(() => new Set(selectedLeagues), [selectedLeagues]);
 
   const groups = SPORT_GROUPS
@@ -56,6 +63,10 @@ const LeagueSelector = ({ selectedLeagues, onLeagueToggle, onSelectLeagues, avai
         const selectedCount = group.leagues.filter(l => selectedSet.has(l)).length;
         const allSelected = selectedCount === group.leagues.length;
         const someSelected = selectedCount > 0 && !allSelected;
+        const collegeFootballLeagues = group.leagues.filter(league =>
+          league === 'fbs' || league === 'fcs'
+        );
+        const firstCollegeFootballLeague = collegeFootballLeagues[0];
 
         return (
           <div key={group.sport} className="sport-group">
@@ -69,17 +80,60 @@ const LeagueSelector = ({ selectedLeagues, onLeagueToggle, onSelectLeagues, avai
               <span className="sport-count">{selectedCount}/{group.leagues.length}</span>
             </button>
             <div className="league-chips">
-              {group.leagues.map(league => {
+              {group.leagues.filter(league =>
+                !collegeFootballLeagues.includes(league) || league === firstCollegeFootballLeague
+              ).map(league => {
                 const info = LEAGUE_INFO[league];
+                const isCollegeFootballGroup = collegeFootballLeagues.includes(league);
+                const filterKey = isCollegeFootballGroup
+                  ? 'collegeFootball'
+                  : league === 'ncaam' || league === 'ncaaw'
+                    ? league
+                    : null;
+                const filter = filterKey ? RANKED_GAME_FILTERS[filterKey] : null;
+                const isRelevantLeagueSelected = isCollegeFootballGroup
+                  ? collegeFootballLeagues.some(collegeLeague => selectedSet.has(collegeLeague))
+                  : selectedSet.has(league);
+                const showFilter = filter && isRelevantLeagueSelected && onRankedOnlyFilterChange;
+                const collegeFootballChips = isCollegeFootballGroup
+                  ? collegeFootballLeagues.map(collegeLeague => {
+                    const collegeInfo = LEAGUE_INFO[collegeLeague];
+                    return (
+                      <button
+                        key={collegeLeague}
+                        className={`league-chip${selectedSet.has(collegeLeague) ? ' active' : ''}`}
+                        onClick={() => onLeagueToggle(collegeLeague)}
+                        title={collegeInfo?.fullName}
+                      >
+                        {collegeInfo?.name ?? collegeLeague.toUpperCase()}
+                      </button>
+                    );
+                  })
+                  : null;
+
                 return (
-                  <button
-                    key={league}
-                    className={`league-chip${selectedSet.has(league) ? ' active' : ''}`}
-                    onClick={() => onLeagueToggle(league)}
-                    title={info?.fullName}
-                  >
-                    {info?.name ?? league.toUpperCase()}
-                  </button>
+                  <div key={league} className={showFilter ? 'league-filter-group' : undefined}>
+                    {isCollegeFootballGroup ? collegeFootballChips : (
+                      <button
+                        className={`league-chip${selectedSet.has(league) ? ' active' : ''}`}
+                        onClick={() => onLeagueToggle(league)}
+                        title={info?.fullName}
+                      >
+                        {info?.name ?? league.toUpperCase()}
+                      </button>
+                    )}
+                    {showFilter && (
+                      <label className="ranked-filter-toggle">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(rankedOnlyFilters[filterKey])}
+                          onChange={event => onRankedOnlyFilterChange(filterKey, event.target.checked)}
+                          aria-label={filter.label}
+                        />
+                        <span>T25</span>
+                      </label>
+                    )}
+                  </div>
                 );
               })}
             </div>

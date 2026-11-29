@@ -83,6 +83,72 @@ describe('useGameFiltering — league filtering', () => {
   });
 });
 
+// ─── ranked-only filtering ────────────────────────────────────────────────────
+
+describe('useGameFiltering — ranked-only filters', () => {
+  const rankedGame = (id, league, homeRanking = null, awayRanking = null) => ({
+    ...schedGame(id),
+    league: league.toUpperCase(),
+    homeTeam: { id: `h-${id}`, ranking: homeRanking },
+    awayTeam: { id: `a-${id}`, ranking: awayRanking }
+  });
+
+  it('filters FBS and FCS together when college football ranked-only is enabled', () => {
+    const games = {
+      fbs: [rankedGame('fbs-ranked', 'fbs', 12), rankedGame('fbs-unranked', 'fbs')],
+      fcs: [rankedGame('fcs-ranked', 'fcs', null, '3'), rankedGame('fcs-unranked', 'fcs')]
+    };
+    const { filteredGames } = renderHook(() => useGameFiltering({
+      games,
+      selectedLeagues: ['fbs', 'fcs'],
+      hiddenTeams: [],
+      rankedOnlyFilters: { collegeFootball: true }
+    })).result.current;
+
+    expect(filteredGames.map(game => game.id).sort()).toEqual(['fbs-ranked', 'fcs-ranked']);
+  });
+
+  it('keeps NCAAM and NCAAW filters independent from college football', () => {
+    const games = {
+      fbs: [rankedGame('fbs-unranked', 'fbs')],
+      ncaam: [rankedGame('mens-ranked', 'ncaam', 8), rankedGame('mens-unranked', 'ncaam')],
+      ncaaw: [rankedGame('womens-ranked', 'ncaaw', 5), rankedGame('womens-unranked', 'ncaaw')]
+    };
+    const { filteredGames } = renderHook(() => useGameFiltering({
+      games,
+      selectedLeagues: ['fbs', 'ncaam', 'ncaaw'],
+      hiddenTeams: [],
+      rankedOnlyFilters: { collegeFootball: true, ncaam: true, ncaaw: false }
+    })).result.current;
+
+    expect(filteredGames.map(game => game.id).sort()).toEqual([
+      'mens-ranked',
+      'womens-ranked',
+      'womens-unranked'
+    ]);
+  });
+
+  it('accepts only integer rankings from 1 through 25', () => {
+    const games = {
+      ncaam: [
+        rankedGame('rank-1', 'ncaam', 1),
+        rankedGame('rank-25', 'ncaam', '25'),
+        rankedGame('rank-0', 'ncaam', 0),
+        rankedGame('rank-26', 'ncaam', 26),
+        rankedGame('rank-decimal', 'ncaam', 2.5)
+      ]
+    };
+    const { filteredGames } = renderHook(() => useGameFiltering({
+      games,
+      selectedLeagues: ['ncaam'],
+      hiddenTeams: [],
+      rankedOnlyFilters: { ncaam: true }
+    })).result.current;
+
+    expect(filteredGames.map(game => game.id).sort()).toEqual(['rank-1', 'rank-25']);
+  });
+});
+
 // ─── hidden teams ─────────────────────────────────────────────────────────────
 
 describe('useGameFiltering — hidden teams', () => {

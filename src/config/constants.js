@@ -287,6 +287,21 @@ export const AVAILABLE_LEAGUES = [
   'nba', 'ncaam', 'ncaaw'
 ];
 
+export const RANKED_GAME_FILTERS = {
+  collegeFootball: {
+    label: 'T25 college football only',
+    leagues: ['FBS', 'FCS']
+  },
+  ncaam: {
+    label: 'T25 men’s college basketball only',
+    leagues: ['NCAAM']
+  },
+  ncaaw: {
+    label: 'T25 women’s college basketball only',
+    leagues: ['NCAAW']
+  }
+};
+
 // Default settings configuration
 export const DEFAULT_SETTINGS = {
   refreshInterval: 30,
@@ -299,7 +314,12 @@ export const DEFAULT_SETTINGS = {
   colorCoding: true,
   showTeamForm: true,
   darkMode: false,
-  showYesterdayResults: true
+  showYesterdayResults: true,
+  rankedOnlyFilters: {
+    collegeFootball: false,
+    ncaam: false,
+    ncaaw: false
+  }
 };
 
 // Update intervals and timing constants

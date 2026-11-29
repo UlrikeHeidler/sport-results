@@ -461,6 +461,32 @@ html {
   gap: 0.25rem;
 }
 
+.league-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ranked-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ranked-filter-toggle input {
+  margin: 0;
+  accent-color: #ffffff;
+}
+
 .league-chip {
   padding: 0.18rem 0.55rem;
   border: 1px solid rgba(255, 255, 255, 0.25);

@@ -194,6 +194,16 @@ function App() {
     handleSettingsChange({ ...settings, selectedLeagues: newLeagues });
   }, [settings, handleSettingsChange]);
 
+  const handleRankedOnlyFilterChange = useCallback((filterKey, enabled) => {
+    handleSettingsChange({
+      ...settings,
+      rankedOnlyFilters: {
+        ...settings.rankedOnlyFilters,
+        [filterKey]: enabled
+      }
+    });
+  }, [settings, handleSettingsChange]);
+
   // Traditional fetch games data (fallback)
   const loadGames = useCallback(async () => {
     try {
@@ -226,7 +236,8 @@ function App() {
     selectedLeagues: settings.selectedLeagues,
     hiddenTeams: settings.hiddenTeams,
     pinnedIds,
-    showYesterdayResults: settings.showYesterdayResults
+    showYesterdayResults: settings.showYesterdayResults,
+    rankedOnlyFilters: settings.rankedOnlyFilters
   });
 
   // Extract teams when games change
@@ -362,6 +373,8 @@ function App() {
                     onLeagueToggle={handleLeagueToggle}
                     onSelectLeagues={handleSelectLeagues}
                     availableLeagues={AVAILABLE_LEAGUES}
+                    rankedOnlyFilters={settings.rankedOnlyFilters}
+                    onRankedOnlyFilterChange={handleRankedOnlyFilterChange}
                   />
                 </div>
                 <div className="header-buttons">

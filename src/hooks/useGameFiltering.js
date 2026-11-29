@@ -4,7 +4,16 @@
  */
 
 import { useMemo } from 'react';
-import { isGameOngoing, isGameFinal } from '../config/constants';
+import { isGameOngoing, isGameFinal, RANKED_GAME_FILTERS } from '../config/constants';
+
+const isRankedTeam = team => {
+  if (team?.ranking == null || team.ranking === '') return false;
+  const ranking = Number(team.ranking);
+  return Number.isInteger(ranking) && ranking >= 1 && ranking <= 25;
+};
+
+const isRankedGame = game =>
+  isRankedTeam(game.homeTeam) || isRankedTeam(game.awayTeam);
 
 const isYesterdayGame = (game) => {
   if (!game.status?.completed) return false;
@@ -22,7 +31,8 @@ export const useGameFiltering = ({
   selectedLeagues,
   hiddenTeams,
   pinnedIds = null,
-  showYesterdayResults = true
+  showYesterdayResults = true,
+  rankedOnlyFilters = {}
 }) => {
   const filteredAndSortedGames = useMemo(() => {
     const allGames = [];
@@ -40,6 +50,10 @@ export const useGameFiltering = ({
       const awayTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.awayTeam.id).toLowerCase());
       if (homeTeamHidden || awayTeamHidden) return false;
       if (!showYesterdayResults && isYesterdayGame(game)) return false;
+      const rankedFilter = Object.entries(RANKED_GAME_FILTERS).find(([, filter]) =>
+        filter.leagues.includes(game.league)
+      );
+      if (rankedFilter && rankedOnlyFilters[rankedFilter[0]] && !isRankedGame(game)) return false;
       return true;
     });
 
@@ -67,7 +81,7 @@ export const useGameFiltering = ({
     });
     
     return finalGames;
-  }, [games, selectedLeagues, hiddenTeams, pinnedIds, showYesterdayResults]);
+  }, [games, selectedLeagues, hiddenTeams, pinnedIds, showYesterdayResults, rankedOnlyFilters]);
 
   // Get live games count
   const liveGamesCount = useMemo(() => {

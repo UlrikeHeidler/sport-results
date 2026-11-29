@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeScoreboard } from './normalizeScoreboard';
+
+describe('normalizeScoreboard rankings', () => {
+  it('keeps each ranking attached to its home or away team regardless of competitor order', () => {
+    const data = {
+      events: [{
+        id: 'ranked-game',
+        date: '2026-11-29T18:00:00Z',
+        competitions: [{
+          status: { type: { name: 'STATUS_SCHEDULED', completed: false } },
+          competitors: [
+            {
+              id: 'away',
+              homeAway: 'away',
+              curatedRank: { current: 4 },
+              team: { id: 'away', name: 'Away', abbreviation: 'AWY' }
+            },
+            {
+              id: 'home',
+              homeAway: 'home',
+              curatedRank: { current: 12 },
+              team: { id: 'home', name: 'Home', abbreviation: 'HME' }
+            }
+          ]
+        }]
+      }]
+    };
+
+    const [game] = normalizeScoreboard(data, 'fbs');
+
+    expect(game.homeTeam.ranking).toBe(12);
+    expect(game.awayTeam.ranking).toBe(4);
+  });
+});
