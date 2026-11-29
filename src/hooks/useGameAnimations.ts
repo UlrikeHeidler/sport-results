@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { GameData, AnimationStates, ScoreHighlights, UseGameAnimationsReturn, UseScoreAnimationsReturn } from '../types';
-import { ANIMATION_DURATIONS } from '../constants';
+import { ANIMATION_DURATIONS } from '../config/constants';
 
 // Debounce utility for performance optimization
 const debounce = <T extends (...args: any[]) => void>(

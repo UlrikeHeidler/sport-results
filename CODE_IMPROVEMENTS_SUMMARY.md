@@ -26,10 +26,10 @@ This document summarizes the comprehensive code improvements implemented for the
 - **Benefits**: Better error isolation, improved user experience, comprehensive error tracking
 
 ### 4. Code Organization & Constants
-- **Extracted**: All magic numbers and strings to constants (`src/constants/index.ts`)
+- **Centralized**: Active league, settings, status, and animation constants in `src/config/constants.js`
 - **Reorganized**: Utility functions into focused modules
 - **Centralized**: Configuration and settings management
-- **Benefits**: Better maintainability, consistent values, easier configuration changes
+- **Benefits**: Shared status behavior and a single source for application configuration
 
 ### 5. Comprehensive Testing Infrastructure
 - **Setup**: Vitest configuration with coverage reporting (`vitest.config.ts`)
@@ -45,9 +45,8 @@ This document summarizes the comprehensive code improvements implemented for the
 
 ### 7. Bundle Size Optimization
 - **Enhanced**: Vite configuration with code splitting (`vite.config.js`)
-- **Created**: Lazy loading utilities (`src/utils/lazyLoading.tsx`)
-- **Implemented**: Dynamic imports and component preloading
-- **Benefits**: Faster initial load times, better caching, reduced bandwidth usage
+- **Removed**: Unused component lazy-loading utilities; the current app does not use them
+- **Benefits**: Build chunking remains configured without unused loading abstractions
 
 ### 8. Development Experience
 - **Added**: ESLint configuration with comprehensive rules (`.eslintrc.js`)
@@ -56,10 +55,9 @@ This document summarizes the comprehensive code improvements implemented for the
 - **Benefits**: Consistent code style, early error detection, improved productivity
 
 ### 9. Security Improvements
-- **Created**: Input sanitization utilities (`src/utils/security.ts`)
-- **Added**: DOMPurify integration for XSS prevention
-- **Implemented**: Rate limiting and secure data validation
-- **Benefits**: Protection against common vulnerabilities, secure data handling
+- **Removed**: Unused general-purpose sanitization helpers that were not on active data paths
+- **Current behavior**: React escapes rendered text; no active raw-HTML rendering sink is used
+- **Guidance**: If a raw-HTML sink is added, sanitize at that sink with DOMPurify
 
 ### 10. Memory Management & Cleanup
 - **Created**: Memory leak detection system (`src/utils/memoryManagement.ts`)
@@ -73,13 +71,9 @@ This document summarizes the comprehensive code improvements implemented for the
 src/
 ├── types/
 │   └── index.ts                    # Comprehensive TypeScript definitions
-├── constants/
-│   └── index.ts                    # Centralized constants and configuration
 ├── utils/
 │   ├── errors.ts                   # Enhanced error handling system
-│   ├── security.ts                 # Security utilities and sanitization
 │   ├── accessibility.ts            # Accessibility helpers and ARIA support
-│   ├── lazyLoading.tsx            # Bundle optimization and lazy loading
 │   ├── memoryManagement.ts        # Memory leak prevention and monitoring
 │   └── __tests__/
 │       └── gameHelpers.test.ts     # Comprehensive test suite

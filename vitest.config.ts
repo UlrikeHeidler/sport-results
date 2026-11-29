@@ -43,7 +43,6 @@ export default defineConfig({
       '@/services': resolve(import.meta.dirname, './src/services'),
       '@/utils': resolve(import.meta.dirname, './src/utils'),
       '@/types': resolve(import.meta.dirname, './src/types'),
-      '@/constants': resolve(import.meta.dirname, './src/constants'),
       '@/test': resolve(import.meta.dirname, './src/test'),
     },
   },

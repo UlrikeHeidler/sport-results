@@ -3,7 +3,7 @@
  * Custom error types and error boundary utilities
  */
 
-import { ERROR_MESSAGES } from '../constants';
+import { ERROR_MESSAGES } from '../config/constants';
 
 // Base custom error class
 export class AppError extends Error {

@@ -45,10 +45,6 @@ src/
 │   │   ├── TeamScore.jsx         # Score display with animations
 │   │   └── TeamScore.css
 │   ├── layout/                   # Layout components
-│   │   ├── ZoomControls.jsx      # Zoom functionality
-│   │   ├── ZoomControls.css
-│   │   ├── AppHeader.jsx         # Header management
-│   │   ├── AppHeader.css
 │   │   └── ActiveGameLayout.jsx  # Games, loading/error, and detail layout
 │   └── game-tiles/
 │       ├── GameTileFactory.jsx   # Selects the sport-specific tile
@@ -99,17 +95,10 @@ const { getScoreClass } = useScoreAnimations(game);
 <TeamScore team={team} game={game} isHome={isHome} animations={animations} />
 ```
 
-### 3. Layout Components
+### 3. Application Layout
 
-#### ZoomControls (`ZoomControls.jsx`)
-- **Extracted from:** 100+ lines in `App.jsx`
-- **Features:** Touch gestures, keyboard shortcuts, accessibility
-- **Variants:** Full and minimal display modes
-
-#### AppHeader (`AppHeader.jsx`)
-- **Extracted from:** Header logic in `App.jsx`
-- **Features:** Minimized/expanded states, responsive design
-- **Components:** `MinimizedHeader`, `ExpandedHeader`
+`App.jsx` remains the single implementation for the application header and zoom
+behavior. Responsive styling for those controls is maintained in `src/index.css`.
 
 ### 4. Sport-Specific Game Tile Factory
 

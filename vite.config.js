@@ -21,9 +21,6 @@ export default defineConfig({
           if (id.includes('node_modules/@hello-pangea/dnd')) {
             return 'ui';
           }
-          if (id.includes('node_modules/dompurify')) {
-            return 'utils';
-          }
         },
       },
     },
@@ -48,7 +45,6 @@ export default defineConfig({
       '@/services': resolve(import.meta.dirname, './src/services'),
       '@/utils': resolve(import.meta.dirname, './src/utils'),
       '@/types': resolve(import.meta.dirname, './src/types'),
-      '@/constants': resolve(import.meta.dirname, './src/constants'),
     },
   },
   // Optimize dependencies

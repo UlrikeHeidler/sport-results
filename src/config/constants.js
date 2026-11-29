@@ -334,6 +334,24 @@ export const TIMING_CONSTANTS = {
   ANIMATION_DURATION: 15000 // 15 seconds
 };
 
+export const ANIMATION_DURATIONS = {
+  SCORE_CHANGE: 15000,
+  STATUS_CHANGE: 10000,
+  HIGHLIGHT: 2000,
+  TOAST_DEFAULT: 4000,
+  MODAL_TRANSITION: 300
+};
+
+export const ERROR_MESSAGES = {
+  NETWORK_ERROR: 'Network error occurred. Please check your connection.',
+  API_ERROR: 'Failed to fetch data from the API.',
+  VALIDATION_ERROR: 'Validation failed. Please check your input.',
+  TIMEOUT_ERROR: 'Request timed out. Please try again.',
+  UNKNOWN_ERROR: 'An unknown error occurred.',
+  LEAGUE_NOT_SUPPORTED: 'League is not supported.',
+  INVALID_GAME_DATA: 'Invalid game data received.'
+};
+
 // Utility functions for status checking
 export const isGameOngoing = (status) => {
   if (!status || !status.type) return false;
