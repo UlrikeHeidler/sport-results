@@ -10,6 +10,7 @@ import './BasketballCourt.css';
 const COURT_W = 940;
 const COURT_H = 500;
 const SENTINEL = -214748340;
+const MADE_SHOT_COLOR = '#3182ce';
 
 const isValidCoord = (c) =>
   c?.x != null && c.x !== SENTINEL && c.y !== SENTINEL;
@@ -92,10 +93,10 @@ export function TeamLogo({ logo, size = 16 }) {
 
 // ── Shot markers ──────────────────────────────────────────────────────────────
 
-function LogoMarker({ sx, sy, logo, opacity, r = 9, onActivate, onDeactivate }) {
-  const clipId = `bbc-${Math.round(sx * 10)}-${Math.round(sy * 10)}`;
+function MadeMarker({ sx, sy, opacity, r = 9, onActivate, onDeactivate }) {
   return (
     <g
+      className="made-shot-marker"
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
@@ -103,17 +104,7 @@ function LogoMarker({ sx, sy, logo, opacity, r = 9, onActivate, onDeactivate }) 
       onMouseLeave={onDeactivate}
       onClick={onActivate}
     >
-      <defs>
-        <clipPath id={clipId}>
-          <circle r={r} />
-        </clipPath>
-      </defs>
-      <circle r={r} fill="white" stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
-      {logo
-        ? <image href={logo} x={-r} y={-r} width={r * 2} height={r * 2}
-            clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid meet" />
-        : <circle r={r * 0.6} fill="#3182ce" />
-      }
+      <circle r={r} fill={MADE_SHOT_COLOR} stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
       <circle r={r + 4} fill="transparent" />
     </g>
   );
@@ -123,6 +114,7 @@ function MissedMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
   const s = 5;
   return (
     <g
+      className="missed-shot-marker"
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
@@ -217,33 +209,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
         >
           <rect width={COURT_W} height={COURT_H} fill="transparent" style={{ pointerEvents: 'none' }} />
 
-          {/* Team labels at each baseline */}
-          <text
-            x={30} y={COURT_H / 2}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontSize="22"
-            fontWeight="700"
-            fill="rgba(0,0,0,0.18)"
-            transform={`rotate(-90, 30, ${COURT_H / 2})`}
-            style={{ pointerEvents: 'none', userSelect: 'none' }}
-          >
-            {awayAbbr}
-          </text>
-          <text
-            x={COURT_W - 30} y={COURT_H / 2}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontSize="22"
-            fontWeight="700"
-            fill="rgba(0,0,0,0.18)"
-            transform={`rotate(90, ${COURT_W - 30}, ${COURT_H / 2})`}
-            style={{ pointerEvents: 'none', userSelect: 'none' }}
-          >
-            {homeAbbr}
-          </text>
-
-          {/* Missed shots underneath so logos appear on top */}
+          {/* Missed shots underneath so made-shot markers appear on top */}
           {markers.filter(m => !m.made).map(({ play, sx, sy, alpha }, i) => (
             <MissedMarker
               key={play.id ?? `miss-${i}`}
@@ -252,18 +218,15 @@ export function BasketballCourt({ plays = [], isLive, game }) {
               onDeactivate={handleDeactivate}
             />
           ))}
-          {/* Made shots (logos) on top */}
-          {markers.filter(m => m.made).map(({ play, sx, sy, alpha }, i) => {
-            const logo = getPlayTeamLogo(play, game);
-            return (
-              <LogoMarker
-                key={play.id ?? `made-${i}`}
-                sx={sx} sy={sy} logo={logo} opacity={alpha}
-                onActivate={() => handleActivate(sx, sy, play)}
-                onDeactivate={handleDeactivate}
-              />
-            );
-          })}
+          {/* Made shots on top */}
+          {markers.filter(m => m.made).map(({ play, sx, sy, alpha }, i) => (
+            <MadeMarker
+              key={play.id ?? `made-${i}`}
+              sx={sx} sy={sy} opacity={alpha}
+              onActivate={() => handleActivate(sx, sy, play)}
+              onDeactivate={handleDeactivate}
+            />
+          ))}
         </svg>
         {totalCount === 0 && (
           <div className="bball-court-empty">No shot data available</div>
@@ -274,8 +237,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
         <span className="bball-legend-item bball-legend-team">{awayAbbr} ← left</span>
         <span className="bball-legend-item">
           <svg width="16" height="16" viewBox="-8 -8 16 16">
-            <circle r="7" fill="white" stroke="rgba(0,0,0,0.25)" strokeWidth="0.8" />
-            <circle r="4" fill="#3182ce" />
+            <circle r="7" fill={MADE_SHOT_COLOR} stroke="rgba(0,0,0,0.25)" strokeWidth="0.8" />
           </svg>
           Made
         </span>
