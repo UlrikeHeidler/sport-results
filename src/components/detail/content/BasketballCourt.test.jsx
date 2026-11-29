@@ -142,6 +142,76 @@ describe('BasketballCourt', () => {
     expect(positions.every(([, y]) => Number.isFinite(y))).toBe(true);
   });
 
+  it.each(['NBA', 'NCAAM', 'NCAAW'])('shows blocked shots, turnovers and steals for %s', league => {
+    const plays = [
+      {
+        id: 'made-shot',
+        team: { id: 'home' },
+        shootingPlay: true,
+        scoringPlay: true,
+        scoreValue: 2,
+        coordinate: { x: 25, y: 10 },
+        type: { text: 'Jump Shot' },
+      },
+      {
+        id: 'missed-shot',
+        team: { id: 'away' },
+        shootingPlay: true,
+        coordinate: { x: 25, y: 20 },
+        type: { text: 'Jump Shot' },
+      },
+      {
+        id: 'blocked-shot',
+        team: { id: 'away' },
+        shootingPlay: true,
+        coordinate: { x: 26, y: 2 },
+        type: { text: 'Layup Shot' },
+        text: "Defender blocks Player's layup",
+      },
+      {
+        id: 'turnover-with-steal',
+        team: { id: 'home' },
+        coordinate: { x: 38, y: 27 },
+        type: { text: 'Bad Pass\nTurnover' },
+        text: 'Player bad pass turnover (Opponent steals)',
+      },
+      {
+        id: 'steal',
+        team: { id: 'away' },
+        coordinate: { x: 22, y: 5 },
+        type: { text: 'Steal' },
+        text: 'Player steals the ball',
+      },
+      {
+        id: 'foul',
+        team: { id: 'away' },
+        coordinate: { x: 24, y: 12 },
+        type: { text: 'Personal Foul' },
+        text: 'Player commits a foul',
+      },
+      {
+        id: 'turnover-without-coordinate',
+        type: { text: 'Turnover' },
+        text: 'Player loses the ball',
+      },
+    ];
+    const { container } = render(
+      <BasketballCourt plays={plays} game={{ ...game, league }} />
+    );
+
+    expect(container.querySelectorAll('.made-shot-marker')).toHaveLength(1);
+    expect(container.querySelectorAll('.missed-shot-marker')).toHaveLength(2);
+    expect(container.querySelectorAll('.blocked-shot-marker')).toHaveLength(1);
+    expect(container.querySelectorAll('.blocked-shot-marker line')).toHaveLength(2);
+    expect(container.querySelectorAll('.turnover-marker')).toHaveLength(2);
+    expect(container.querySelector('.turnover-marker circle').getAttribute('fill')).toBe('none');
+    expect(container.querySelectorAll('.foul-marker')).toHaveLength(1);
+    expect(container.querySelector('.foul-marker circle').getAttribute('fill')).toBe('#e53e3e');
+    expect(container.querySelector('.bball-court-count').textContent).toBe('1/3 FG (33%)');
+    expect(screen.getByText('Turnover / Steal')).toBeInTheDocument();
+    expect(screen.getByText('Foul')).toBeInTheDocument();
+  });
+
   it('uses the same vertical orientation for both teams', () => {
     const plays = [
       {

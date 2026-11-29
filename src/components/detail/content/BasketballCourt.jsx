@@ -26,6 +26,15 @@ const isMadeShot = play => play.scoringPlay && play.scoreValue > 0;
 const hasFreeThrowPosition = play =>
   isValidCoord(play.coordinate) && Number(play.coordinate.y) !== 0;
 
+function getCourtMarkerKind(play) {
+  const description = `${play.type?.text ?? ''} ${play.text ?? ''}`.toLowerCase();
+  if (/\bblock(?:s|ed)?\b/.test(description)) return 'blocked';
+  if (/\bfoul\b/.test(description)) return 'foul';
+  if (play.shootingPlay || isFreeThrowPlay(play)) return 'shot';
+  if (/\bturnover\b|\bsteals?\b/.test(description)) return 'turnover';
+  return null;
+}
+
 function toPerspectiveSvg(x, y) {
   const lengthRatio = y / 94;
   const widthRatio = (50 - x) / 50;
@@ -126,11 +135,11 @@ function MadeMarker({ sx, sy, opacity, r = 9, onActivate, onDeactivate }) {
   );
 }
 
-function MissedMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
+function MissedMarker({ sx, sy, opacity, isBlocked, onActivate, onDeactivate }) {
   const s = 5;
   return (
     <g
-      className="missed-shot-marker"
+      className={`missed-shot-marker${isBlocked ? ' blocked-shot-marker' : ''}`}
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
@@ -141,6 +150,40 @@ function MissedMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
       <line x1={-s} y1={-s} x2={s} y2={s} stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
       <line x1={s} y1={-s} x2={-s} y2={s} stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
       <circle r={9} fill="transparent" />
+    </g>
+  );
+}
+
+function TurnoverMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
+  return (
+    <g
+      className="turnover-marker"
+      transform={`translate(${sx},${sy})`}
+      opacity={opacity}
+      style={{ cursor: 'pointer', pointerEvents: 'all' }}
+      onMouseEnter={onActivate}
+      onMouseLeave={onDeactivate}
+      onClick={onActivate}
+    >
+      <circle r="7" fill="none" stroke="#1a1a1a" strokeWidth="2" />
+      <circle r="11" fill="transparent" />
+    </g>
+  );
+}
+
+function FoulMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
+  return (
+    <g
+      className="foul-marker"
+      transform={`translate(${sx},${sy})`}
+      opacity={opacity}
+      style={{ cursor: 'pointer', pointerEvents: 'all' }}
+      onMouseEnter={onActivate}
+      onMouseLeave={onDeactivate}
+      onClick={onActivate}
+    >
+      <circle r="7" fill="#e53e3e" stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
+      <circle r="11" fill="transparent" />
     </g>
   );
 }
@@ -182,18 +225,19 @@ export function BasketballCourt({ plays = [], isLive, game }) {
   const viewTop = isPerspectiveCourt ? PERSPECTIVE_COURT_TOP : 0;
   const backgroundSvg = isPerspectiveCourt ? collegeBasketballCourtSvg : courtSvg;
 
-  // Pre-compute normalized SVG coordinates for every shot.
+  // Pre-compute normalized SVG coordinates for every charted play.
   // Away team → left half; home team → right half.
   // NBA coordinates measure distance from the attacking basket.
   const markers = useMemo(() => {
-    const shots = plays.filter(p =>
-      (p.shootingPlay || isFreeThrowPlay(p)) &&
-      (isValidCoord(p.coordinate) || isFreeThrowPlay(p))
-    );
-    const display = isLive ? shots.slice(-10) : shots;
+    const chartedPlays = plays.filter(play => {
+      const kind = getCourtMarkerKind(play);
+      return kind && (isValidCoord(play.coordinate) || (kind === 'shot' && isFreeThrowPlay(play)));
+    });
+    const display = isLive ? chartedPlays.slice(-10) : chartedPlays;
     const n = display.length;
     return display.map((play, idx) => {
       const side = getSide(play, game);
+      const kind = getCourtMarkerKind(play);
       const { x: rx, y: ry } = isValidCoord(play.coordinate)
         && (!isFreeThrowPlay(play) || hasFreeThrowPosition(play))
         ? play.coordinate
@@ -213,7 +257,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
           sy: ((50 - rx) / 50) * 500,
         };
       return {
-        play, sx, sy,
+        play, sx, sy, kind,
         made: isMadeShot(play),
         alpha: isLive
           ? 0.35 + (idx / Math.max(n - 1, 1)) * 0.65
@@ -231,7 +275,8 @@ export function BasketballCourt({ plays = [], isLive, game }) {
   }, [viewWidth, viewHeight, viewTop]);
   const handleDeactivate = useCallback(() => setTooltip(null), []);
 
-  const madeCount  = markers.filter(m => m.made).length;
+  const shotMarkers = markers.filter(marker => !['foul', 'turnover'].includes(marker.kind));
+  const madeCount = shotMarkers.filter(marker => marker.made).length;
   const totalCount = markers.length;
 
   const awayAbbr = game?.awayTeam?.abbreviation ?? 'Away';
@@ -240,10 +285,10 @@ export function BasketballCourt({ plays = [], isLive, game }) {
   return (
     <div className="bball-court-wrap">
       <div className="detail-section-title">
-        {isLive ? 'Last 10 Shots' : 'Shot Chart'}
-        {!isLive && totalCount > 0 && (
+        {isLive ? 'Last 10 Plays' : 'Shot Chart'}
+        {!isLive && shotMarkers.length > 0 && (
           <span className="bball-court-count">
-            {madeCount}/{totalCount} FG ({Math.round((madeCount / totalCount) * 100)}%)
+            {madeCount}/{shotMarkers.length} FG ({Math.round((madeCount / shotMarkers.length) * 100)}%)
           </span>
         )}
       </div>
@@ -265,10 +310,26 @@ export function BasketballCourt({ plays = [], isLive, game }) {
         >
           <rect width={viewWidth} height={viewHeight} fill="transparent" style={{ pointerEvents: 'none' }} />
 
-          {/* Missed shots underneath so made-shot markers appear on top */}
-          {markers.filter(m => !m.made).map(({ play, sx, sy, alpha }, i) => (
+          {/* Misses and blocks are beneath the other markers. */}
+          {markers.filter(m => !m.made && !['foul', 'turnover'].includes(m.kind)).map(({ play, sx, sy, alpha, kind }, i) => (
             <MissedMarker
               key={play.id ?? `miss-${i}`}
+              sx={sx} sy={sy} opacity={alpha} isBlocked={kind === 'blocked'}
+              onActivate={() => handleActivate(sx, sy, play)}
+              onDeactivate={handleDeactivate}
+            />
+          ))}
+          {markers.filter(m => m.kind === 'turnover').map(({ play, sx, sy, alpha }, i) => (
+            <TurnoverMarker
+              key={play.id ?? `turnover-${i}`}
+              sx={sx} sy={sy} opacity={alpha}
+              onActivate={() => handleActivate(sx, sy, play)}
+              onDeactivate={handleDeactivate}
+            />
+          ))}
+          {markers.filter(m => m.kind === 'foul').map(({ play, sx, sy, alpha }, i) => (
+            <FoulMarker
+              key={play.id ?? `foul-${i}`}
               sx={sx} sy={sy} opacity={alpha}
               onActivate={() => handleActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
@@ -303,6 +364,18 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <line x1="5" y1="-5" x2="-5" y2="5" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
           </svg>
           Missed
+        </span>
+        <span className="bball-legend-item">
+          <svg width="16" height="16" viewBox="-8 -8 16 16">
+            <circle r="6" fill="none" stroke="#1a1a1a" strokeWidth="2" />
+          </svg>
+          Turnover / Steal
+        </span>
+        <span className="bball-legend-item">
+          <svg width="16" height="16" viewBox="-8 -8 16 16">
+            <circle r="6" fill="#e53e3e" stroke="rgba(0,0,0,0.25)" strokeWidth="0.8" />
+          </svg>
+          Foul
         </span>
         <span className="bball-legend-item bball-legend-team">right → {homeAbbr}</span>
       </div>
