@@ -497,6 +497,10 @@ html {
   .games-grid {
     grid-template-columns: 1fr;
   }
+
+  .header-clock-center {
+    display: none;
+  }
 }
 
 .game-tile {

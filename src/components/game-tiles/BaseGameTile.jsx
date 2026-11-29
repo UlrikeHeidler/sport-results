@@ -222,7 +222,7 @@ const BaseGameTile = ({
           🔎
         </button>
       )}
-      {onTogglePin && !isGameFinal(game.status) && (
+      {onTogglePin && (!isGameFinal(game.status) || isPinned) && (
         <button
           className={`pin-btn${isPinned ? ' pin-btn--active' : ''}`}
           onClick={(e) => { e.stopPropagation(); onTogglePin(); }}

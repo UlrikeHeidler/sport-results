@@ -131,6 +131,12 @@
   filter: none;
 }
 
+@media (max-width: 767px) {
+  .detail-btn {
+    display: none;
+  }
+}
+
 /* ── Split layout ────────────────────────────────────── */
 .split-layout {
   display: flex;

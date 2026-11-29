@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import BaseGameTile from './BaseGameTile';
 
 describe('BaseGameTile power-play marker', () => {
@@ -52,5 +52,31 @@ describe('BaseGameTile power-play marker', () => {
 
     rerender(<BaseGameTile {...props} game={{ ...game, league: 'NFL' }} isInDetailMode />);
     expect(container.querySelector('.additional-info-wrapper')).toBeInTheDocument();
+  });
+});
+
+describe('BaseGameTile pin button', () => {
+  const finishedGame = {
+    id: 'finished-game',
+    league: 'MLB',
+    date: '2026-10-10T20:00:00Z',
+    status: { type: 'STATUS_FINAL', state: 'post', completed: true },
+    awayTeam: { id: 'away-id', name: 'Away Team', abbreviation: 'AWY', score: 1 },
+    homeTeam: { id: 'home-id', name: 'Home Team', abbreviation: 'HOM', score: 2 },
+  };
+
+  it('lets a finished pinned game be unpinned, but hides the button after unpinning', () => {
+    const onTogglePin = vi.fn();
+    const { rerender } = render(
+      <BaseGameTile game={finishedGame} colorCoding={false} showTeamForm={false} isPinned onTogglePin={onTogglePin} />
+    );
+
+    fireEvent.click(screen.getByTitle('Unpin game'));
+    expect(onTogglePin).toHaveBeenCalledOnce();
+
+    rerender(
+      <BaseGameTile game={finishedGame} colorCoding={false} showTeamForm={false} onTogglePin={onTogglePin} />
+    );
+    expect(screen.queryByTitle('Pin to top')).not.toBeInTheDocument();
   });
 });
