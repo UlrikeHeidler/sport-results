@@ -66,7 +66,7 @@ function ScoringPlays({ plays }) {
   if (!plays?.length) return <div className="detail-empty">No scoring plays yet</div>;
   return (
     <ul className="score-plays">
-      {plays.map((play, i) => (
+      {[...plays].reverse().map((play, i) => (
         <li key={i} className="score-play">
           <span className="score-play-badge">
             {play.period?.number > 4 ? 'OT' : `Q${play.period?.number ?? '?'}`}
@@ -410,9 +410,14 @@ function CurrentDriveVisual({ data, teams, game }) {
 }
 
 function DrivesList({ drives, teams }) {
+  const currentDrive = drives?.current;
+  const previousDrives = (drives?.previous ?? []).filter(drive =>
+    drive !== currentDrive &&
+    (currentDrive?.id == null || drive?.id == null || String(drive.id) !== String(currentDrive.id))
+  );
   const all = [
-    ...(drives?.previous ?? []),
-    ...(drives?.current ? [drives.current] : []),
+    ...previousDrives,
+    ...(currentDrive ? [currentDrive] : []),
   ];
   if (!all.length) return <div className="detail-empty">No drive data available</div>;
 

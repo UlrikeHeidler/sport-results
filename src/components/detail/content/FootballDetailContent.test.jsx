@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   default as FootballDetailContent,
@@ -31,6 +31,67 @@ describe('getFootballLastPlay', () => {
 
     const scoringPlay = { text: 'Scoring play' };
     expect(getFootballLastPlay({ scoringPlays: [scoringPlay] })).toBe(scoringPlay);
+  });
+});
+
+describe('football scoring and drive lists', () => {
+  const game = {
+    league: 'NFL',
+    status: { type: 'STATUS_FINAL', completed: true },
+    homeTeam: { id: 'home-id', abbreviation: 'HOM' },
+    awayTeam: { id: 'away-id', abbreviation: 'AWY' }
+  };
+
+  it('shows scoring plays newest first', () => {
+    const { container } = render(
+      <FootballDetailContent
+        game={game}
+        data={{
+          scoringPlays: [
+            { text: 'First score', period: { number: 1 } },
+            { text: 'Second score', period: { number: 2 } },
+            { text: 'Latest score', period: { number: 3 } }
+          ]}
+        }
+      />
+    );
+
+    expect([...container.querySelectorAll('.score-play-text')].map(node => node.textContent))
+      .toEqual(['Latest score', 'Second score', 'First score']);
+  });
+
+  it('shows a current drive only once when it is also in previous drives', () => {
+    const currentDrive = {
+      id: 'drive-2',
+      team: { id: 'home-id', abbreviation: 'HOM' },
+      start: { text: 'Current drive start', period: { number: 2 } },
+      plays: []
+    };
+    const { container } = render(
+      <FootballDetailContent
+        game={game}
+        data={{
+          drives: {
+            previous: [
+              {
+                id: 'drive-1',
+                team: { id: 'away-id', abbreviation: 'AWY' },
+                start: { text: 'Previous drive start', period: { number: 1 } },
+                plays: []
+              },
+              { ...currentDrive }
+            ],
+            current: currentDrive
+          }
+        }}
+      />
+    );
+
+    fireEvent.click(container.querySelectorAll('.detail-tab')[1]);
+
+    expect(container.querySelectorAll('.drive-row')).toHaveLength(2);
+    expect([...container.querySelectorAll('.drive-start')].map(node => node.textContent))
+      .toEqual(['Current drive start', 'Previous drive start']);
   });
 });
 
