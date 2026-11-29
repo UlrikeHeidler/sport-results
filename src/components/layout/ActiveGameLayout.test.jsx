@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import ActiveGameLayout from './ActiveGameLayout';
 
 vi.mock('@hello-pangea/dnd', () => ({
@@ -28,6 +28,9 @@ const game = (id, league = 'NHL') => ({
 
 const makeProps = (overrides = {}) => ({
   filteredGames: [],
+  selectedDate: '2026-11-29',
+  todayDate: '2026-11-29',
+  onSelectedDateChange: vi.fn(),
   settings: {
     selectedLeagues: ['NHL'],
     refreshInterval: 30,
@@ -62,6 +65,7 @@ describe('ActiveGameLayout', () => {
     render(<ActiveGameLayout {...makeProps()} />);
 
     expect(screen.getByText('No games scheduled')).toBeInTheDocument();
+    expect(screen.getByText('There are no games scheduled for the selected leagues on this date.')).toBeInTheDocument();
   });
 
   it('renders games not shown in the detail pane alongside a selected detail pane', () => {

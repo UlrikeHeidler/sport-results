@@ -7,8 +7,13 @@ import { useIncrementalUpdates } from '../useIncrementalUpdates';
 import * as manager from '../../services/incrementalUpdates';
 
 // Simple test component that uses the hook and renders values we can assert
-const TestComponent = ({ selectedLeagues, refreshInterval = 30, enabled = true }) => {
-  const { games, liveGamesCount } = useIncrementalUpdates(selectedLeagues, refreshInterval, enabled);
+const TestComponent = ({ selectedLeagues, refreshInterval = 30, selectedDate, enabled = true }) => {
+  const { games, liveGamesCount } = useIncrementalUpdates(
+    selectedLeagues,
+    refreshInterval,
+    enabled,
+    selectedDate,
+  );
   const count = games?.nfl?.length ?? 0;
   const homeScore = games?.nfl?.[0]?.homeTeam?.score ?? '';
   return (
@@ -98,5 +103,21 @@ describe('useIncrementalUpdates hook', () => {
     rerender(<TestComponent selectedLeagues={['nfl']} refreshInterval={60} />);
 
     await waitFor(() => expect(manager.getGamesWithIncrementalUpdates).toHaveBeenCalledTimes(2));
+  });
+
+  it('reloads the selected scoreboard date when the date changes', async () => {
+    const { rerender } = render(
+      <TestComponent selectedLeagues={['nfl']} selectedDate="2026-11-29" />
+    );
+
+    await waitFor(() => expect(manager.getGamesWithIncrementalUpdates).toHaveBeenCalledTimes(1));
+    rerender(<TestComponent selectedLeagues={['nfl']} selectedDate="2026-11-30" />);
+
+    await waitFor(() => expect(manager.getGamesWithIncrementalUpdates).toHaveBeenCalledTimes(2));
+    expect(manager.getGamesWithIncrementalUpdates).toHaveBeenLastCalledWith(
+      ['nfl'],
+      false,
+      '2026-11-30'
+    );
   });
 });

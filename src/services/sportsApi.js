@@ -32,6 +32,35 @@ export const getDateString = (date) => {
   return `${year}${month}${day}`;
 };
 
+export const getDateInputValue = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const parseDateInputValue = value => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new TypeError('Date must use the YYYY-MM-DD format.');
+  const [, year, month, day] = match;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  if (getDateInputValue(date) !== value) throw new TypeError('Date is invalid.');
+  return date;
+};
+
+export const shiftDateInputValue = (value, days) => {
+  const date = parseDateInputValue(value);
+  date.setDate(date.getDate() + days);
+  return getDateInputValue(date);
+};
+
+export const getDateFilter = (date = new Date()) => {
+  if (date instanceof Date) return getDateString(date);
+  if (typeof date !== 'string') throw new TypeError('Date must be a Date or YYYY-MM-DD string.');
+  if (/^\d{8}$/.test(date)) return date;
+  return getDateString(parseDateInputValue(date));
+};
+
 const getDateRange = (days = 4) => {
   const today = new Date();
   const dates = [];
@@ -49,6 +78,15 @@ export const getYesterdayDateString = () => {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   return getDateString(yesterday);
+};
+
+export const getPreviousDateFilter = dateFilter => {
+  const year = Number(dateFilter.slice(0, 4));
+  const month = Number(dateFilter.slice(4, 6));
+  const day = Number(dateFilter.slice(6, 8));
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() - 1);
+  return getDateString(date);
 };
 
 /**
@@ -173,12 +211,14 @@ export const fetchAllGames = async (
 
     return gamesData;
   } else {
-    // Fetch yesterday's and today's games so late-night events crossing midnight are preserved.
-    const dateFilters = [getYesterdayDateString(), getDateString(new Date())];
-    const gamesData = await fetchGamesByLeagueAndDates(enabledLeagues, dateFilters, options);
-
+    const selectedDate = getDateFilter(options.date ?? new Date());
     const today = getDateString(new Date());
-    const yesterday = getYesterdayDateString();
+    const previousDate = getPreviousDateFilter(selectedDate);
+    const includeLiveCarryover = selectedDate === today;
+    const dateFilters = includeLiveCarryover
+      ? [previousDate, selectedDate]
+      : [selectedDate];
+    const gamesData = await fetchGamesByLeagueAndDates(enabledLeagues, dateFilters, options);
 
     Object.keys(gamesData).forEach(league => {
       const uniqueGames = gamesData[league].filter((game, index, self) =>
@@ -187,9 +227,13 @@ export const fetchAllGames = async (
 
       gamesData[league] = uniqueGames
         .filter(game => {
-          if (game._requestedDate === today) return true;
-          if (game._requestedDate === yesterday) {
-            return isGameOngoing(game.status) || isGameFinal(game.status);
+          if (game._requestedDate === selectedDate) return true;
+          if (includeLiveCarryover && game._requestedDate === previousDate) {
+            if (isGameOngoing(game.status)) return true;
+            if (isGameFinal(game.status)) {
+              const gameDate = game.date instanceof Date ? game.date : new Date(game.date);
+              return gameDate.getHours() >= 12;
+            }
           }
           return false;
         })

@@ -2,6 +2,7 @@ import React from 'react';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import GameTile from '../game-tiles/GameTileFactory';
 import DetailPane from '../detail/DetailPane';
+import './DateNavigation.css';
 
 const GamesGrid = ({
   games,
@@ -99,7 +100,7 @@ const NoGames = ({ selectedLeagues, inSplitPane = false }) => (
       <div>
         <div className="no-games-icon">📅</div>
         <h3>No games scheduled</h3>
-        <p>There are no games scheduled for the selected leagues in the next 4 days.</p>
+        <p>There are no games scheduled for the selected leagues on this date.</p>
       </div>
     )}
   </div>

@@ -25,6 +25,7 @@ describe('IncrementalUpdatesManager', () => {
     }
     // reset lastFetch
     incrementalUpdatesManager.lastFetch = new Map();
+    incrementalUpdatesManager.selectedDate = null;
     incrementalUpdatesManager.requestHistory = [];
   });
 
@@ -116,6 +117,51 @@ describe('IncrementalUpdatesManager', () => {
     await expect(abortedRequest).rejects.toMatchObject({ name: 'AbortError' });
     await expect(retriedRequest).resolves.toMatchObject({ league: 'mlb', games: [] });
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('fetches the selected date without adding previous-date games outside Today', async () => {
+    const fetchMock = vi.spyOn(api, 'fetchGames').mockResolvedValue([]);
+    const selectedDate = api.shiftDateInputValue(api.getDateInputValue(), -2);
+
+    await expect(
+      incrementalUpdatesManager.getGamesIncremental(['mlb'], true, selectedDate)
+    ).resolves.toEqual({ mlb: [] });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'mlb',
+      selectedDate.replaceAll('-', ''),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it('keeps previous-date live games in Today while excluding previous scheduled games', async () => {
+    const todayDate = api.getDateInputValue();
+    const todayFilter = api.getDateFilter(todayDate);
+    const previousFilter = api.getPreviousDateFilter(todayFilter);
+    const game = (id, statusType, date) => ({
+      id,
+      league: 'MLB',
+      homeTeam: { id: `home-${id}`, name: 'Home', score: 0 },
+      awayTeam: { id: `away-${id}`, name: 'Away', score: 0 },
+      status: { type: statusType, completed: statusType === 'STATUS_FINAL' },
+      date
+    });
+    const todayGame = game('today', 'STATUS_SCHEDULED', new Date());
+    const liveCarryover = game('live-carryover', 'STATUS_IN_PROGRESS', new Date(Date.now() - 60_000));
+    const scheduledCarryover = game('scheduled-carryover', 'STATUS_SCHEDULED', new Date(Date.now() - 60_000));
+    const fetchMock = vi.spyOn(api, 'fetchGames').mockImplementation((_league, date) =>
+      Promise.resolve(date === previousFilter ? [liveCarryover, scheduledCarryover] : [todayGame])
+    );
+
+    const result = await incrementalUpdatesManager.getGamesIncremental(
+      ['mlb'],
+      true,
+      todayDate
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.mlb.map(item => item.id)).toEqual(['today', 'live-carryover']);
   });
 
   it('should notify listeners when only situation changes', async () => {

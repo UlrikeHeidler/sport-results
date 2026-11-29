@@ -1,0 +1,47 @@
+.date-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.date-navigation button,
+.date-navigation-picker input {
+  min-height: 1.75rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+  font: inherit;
+}
+
+.date-navigation button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.date-navigation button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.date-navigation-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.date-navigation-picker input {
+  min-width: 0;
+  color-scheme: dark;
+}
+
+@media (max-width: 480px) {
+  .minimized-controls .date-navigation {
+    display: none;
+  }
+}

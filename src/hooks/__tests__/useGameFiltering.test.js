@@ -81,6 +81,20 @@ describe('useGameFiltering — league filtering', () => {
     const { filteredGames } = render(games, []);
     expect(filteredGames).toHaveLength(0);
   });
+
+  it('does not hide games from the selected date as yesterday results', () => {
+    const yesterday = finalGame('selected-final');
+    yesterday.date = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const { filteredGames } = renderHook(() => useGameFiltering({
+      games: { MLB: [yesterday] },
+      selectedLeagues: ['MLB'],
+      hiddenTeams: [],
+      showYesterdayResults: false,
+      selectedDate: '2000-01-02'
+    })).result.current;
+
+    expect(filteredGames.map(game => game.id)).toEqual(['selected-final']);
+  });
 });
 
 // ─── ranked-only filtering ────────────────────────────────────────────────────

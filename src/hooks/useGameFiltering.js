@@ -15,6 +15,13 @@ const isRankedTeam = team => {
 const isRankedGame = game =>
   isRankedTeam(game.homeTeam) || isRankedTeam(game.awayTeam);
 
+const getLocalDateInputValue = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const isYesterdayGame = (game) => {
   if (!game.status?.completed) return false;
   const d = game.date instanceof Date ? game.date : new Date(game.date);
@@ -32,7 +39,8 @@ export const useGameFiltering = ({
   hiddenTeams,
   pinnedIds = null,
   showYesterdayResults = true,
-  rankedOnlyFilters = {}
+  rankedOnlyFilters = {},
+  selectedDate,
 }) => {
   const filteredAndSortedGames = useMemo(() => {
     const allGames = [];
@@ -49,7 +57,8 @@ export const useGameFiltering = ({
       const homeTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.homeTeam.id).toLowerCase());
       const awayTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.awayTeam.id).toLowerCase());
       if (homeTeamHidden || awayTeamHidden) return false;
-      if (!showYesterdayResults && isYesterdayGame(game)) return false;
+      const showingToday = !selectedDate || selectedDate === getLocalDateInputValue();
+      if (!showYesterdayResults && showingToday && isYesterdayGame(game)) return false;
       const rankedFilter = Object.entries(RANKED_GAME_FILTERS).find(([, filter]) =>
         filter.leagues.includes(game.league)
       );
@@ -81,7 +90,7 @@ export const useGameFiltering = ({
     });
     
     return finalGames;
-  }, [games, selectedLeagues, hiddenTeams, pinnedIds, showYesterdayResults, rankedOnlyFilters]);
+  }, [games, selectedLeagues, hiddenTeams, pinnedIds, showYesterdayResults, rankedOnlyFilters, selectedDate]);
 
   // Get live games count
   const liveGamesCount = useMemo(() => {

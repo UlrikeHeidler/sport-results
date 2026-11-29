@@ -330,6 +330,11 @@ html {
 .yesterday-toggle:hover input:checked + .yesterday-toggle-track {
   background: rgba(74, 158, 255, 0.9);
 }
+@media (min-width: 481px) {
+  .yesterday-toggle {
+    display: none;
+  }
+}
 .min-zoom-display {
   min-width: 36px;
   text-align: center;

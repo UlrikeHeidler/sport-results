@@ -11,6 +11,7 @@ const LiveClock = () => {
 import { useRef } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import ActiveGameLayout from './components/layout/ActiveGameLayout';
+import DateNavigation from './components/layout/DateNavigation';
 import LeagueSelector from './components/LeagueSelector';
 import Settings from './components/Settings';
 import IncrementalUpdatesMonitor from './components/IncrementalUpdatesMonitor';
@@ -21,7 +22,7 @@ import { useSettings } from './hooks/useSettings';
 import { useUIState } from './hooks/useUIState';
 import { useGameFiltering } from './hooks/useGameFiltering';
 import { useDetailMode } from './hooks/useDetailMode';
-import { fetchAllGames } from './services/sportsApi';
+import { fetchAllGames, getDateInputValue } from './services/sportsApi';
 import { extractTeams } from './services/gameUtils';
 import { AVAILABLE_LEAGUES } from './config/constants';
 
@@ -45,6 +46,17 @@ function App() {
   // Game data state
   const [availableTeams, setAvailableTeams] = useState([]);
   const [useIncrementalMode, setUseIncrementalMode] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(() => getDateInputValue());
+
+  useEffect(() => {
+    const showTodayOnMobile = () => {
+      if (window.innerWidth <= 480) setSelectedDate(getDateInputValue());
+    };
+
+    showTodayOnMobile();
+    window.addEventListener('resize', showTodayOnMobile);
+    return () => window.removeEventListener('resize', showTodayOnMobile);
+  }, []);
 
   // Pinned games — session-only, keyed by `${league}-${id}`
   const [pinnedIds, setPinnedIds] = useState(() => new Set());
@@ -73,7 +85,12 @@ function App() {
     changeSummary,
     liveGamesCount,
     updateFrequency
-  } = useIncrementalUpdates(settings.selectedLeagues, settings.refreshInterval, useIncrementalMode);
+  } = useIncrementalUpdates(
+    settings.selectedLeagues,
+    settings.refreshInterval,
+    useIncrementalMode,
+    selectedDate,
+  );
 
   // Zoom state (scale factor). Persist in localStorage so user's zoom survives reloads
   const ZOOM_KEY = 'sportsAppZoom';
@@ -216,6 +233,7 @@ function App() {
       setError(null);
       const gamesData = await fetchAllGames(settings.selectedLeagues, false, {
         signal: controller.signal,
+        date: selectedDate,
       });
       setGames(gamesData);
       setLastUpdated(new Date());
@@ -233,7 +251,7 @@ function App() {
         setLoading(false);
       }
     }
-  }, [settings.selectedLeagues]);
+  }, [settings.selectedLeagues, selectedDate]);
 
   // Use incremental or traditional mode
   const currentGames = useIncrementalMode ? incrementalGames : games;
@@ -248,7 +266,8 @@ function App() {
     hiddenTeams: settings.hiddenTeams,
     pinnedIds,
     showYesterdayResults: settings.showYesterdayResults,
-    rankedOnlyFilters: settings.rankedOnlyFilters
+    rankedOnlyFilters: settings.rankedOnlyFilters,
+    selectedDate,
   });
 
   // Extract teams when games change
@@ -337,6 +356,11 @@ function App() {
               <span>🏆</span>
             </div>
             <div className="minimized-controls" onClick={(e) => e.stopPropagation()}>
+              <DateNavigation
+                selectedDate={selectedDate}
+                todayDate={getDateInputValue()}
+                onSelectedDateChange={setSelectedDate}
+              />
               <label
                 className="yesterday-toggle"
                 title={settings.showYesterdayResults ? "Hide yesterday's results" : "Show yesterday's results"}

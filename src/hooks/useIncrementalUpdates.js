@@ -18,7 +18,12 @@ import { isAbortError } from '../utils/errors';
 /**
  * Custom hook for managing incremental updates in React components
  */
-export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30, enabled = true) => {
+export const useIncrementalUpdates = (
+  selectedLeagues = [],
+  refreshInterval = 30,
+  enabled = true,
+  selectedDate,
+) => {
   const [games, setGames] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -140,7 +145,7 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
       setLoading(true);
       setError(null);
       
-      const gamesData = await getGamesWithIncrementalUpdates(selectedLeagues, forceRefresh);
+      const gamesData = await getGamesWithIncrementalUpdates(selectedLeagues, forceRefresh, selectedDate);
       
       setGames(gamesData);
       setLastUpdated(new Date());
@@ -159,7 +164,7 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
         updateInProgress.current = false;
       }
     }
-  }, [enabled, selectedLeagues, refreshInterval]);
+  }, [enabled, selectedLeagues, refreshInterval, selectedDate]);
 
   /**
    * Force refresh all data
@@ -194,7 +199,7 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
       loadRequestId.current += 1;
       updateInProgress.current = false;
     };
-  }, [enabled, selectedLeagues, loadGames]);
+  }, [enabled, selectedLeagues, selectedDate, loadGames]);
 
   /**
    * Get change summary for UI display

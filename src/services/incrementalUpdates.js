@@ -1,7 +1,7 @@
 // Incremental Updates Service for Sports Results App
 // Provides efficient data synchronization with minimal API calls and optimal user experience
 
-import { fetchGames, getDateString, getYesterdayDateString } from './sportsApi';
+import { fetchGames, getDateFilter, getDateString, getPreviousDateFilter } from './sportsApi';
 import { isGameOngoing, isGameFinal } from './gameUtils';
 import { debug } from '../utils/logger';
 import { isAbortError } from '../utils/errors';
@@ -28,6 +28,7 @@ class IncrementalUpdatesManager {
     this.isUpdating = false;
     this.updateInterval = null;
     this.isEnabled = false;
+    this.selectedDate = null;
     this.visibilityListenerAttached = false;
     this.handleVisibilityChange = () => {
       if (!this.isEnabled) return;
@@ -139,7 +140,16 @@ class IncrementalUpdatesManager {
   /**
    * Get games with incremental update logic
    */
-  async getGamesIncremental(leagues, forceRefresh = false) {
+  async getGamesIncremental(leagues, forceRefresh = false, selectedDate = new Date()) {
+    const selectedDateFilter = getDateFilter(selectedDate);
+    if (this.selectedDate !== selectedDateFilter) {
+      this.inFlightRequests.forEach(({ controller }) => controller.abort());
+      this.inFlightRequests.clear();
+      this.cache.clear();
+      this.lastFetch.clear();
+      this.selectedDate = selectedDateFilter;
+    }
+
     // Defensive: Only fetch for valid, unique, non-empty string leagues
     const enabledLeagues = Array.isArray(leagues)
       ? [...new Set(leagues.filter(l => typeof l === 'string' && l.trim()))]
@@ -172,7 +182,7 @@ class IncrementalUpdatesManager {
                           (now - lastFetchTime) > this.getUpdateInterval(league);
 
       if (shouldUpdate) {
-        updatePromises.push(this.fetchAndUpdateLeague(league));
+        updatePromises.push(this.fetchAndUpdateLeague(league, selectedDateFilter));
       } else {
         // Use cached data
         results[league] = this.cache.get(cacheKey) || [];
@@ -194,13 +204,13 @@ class IncrementalUpdatesManager {
   /**
    * Fetch and update data for a specific league
    */
-  async fetchAndUpdateLeague(league) {
+  async fetchAndUpdateLeague(league, selectedDate = this.selectedDate ?? getDateString(new Date())) {
     const activeRequest = this.inFlightRequests.get(league);
     if (activeRequest && !activeRequest.controller.signal.aborted) return activeRequest.promise;
     if (activeRequest) this.inFlightRequests.delete(league);
 
     const controller = new AbortController();
-    const promise = this.fetchAndUpdateLeagueRequest(league, controller.signal)
+    const promise = this.fetchAndUpdateLeagueRequest(league, controller.signal, selectedDate)
       .finally(() => {
         if (this.inFlightRequests.get(league)?.controller === controller) {
           this.inFlightRequests.delete(league);
@@ -210,34 +220,34 @@ class IncrementalUpdatesManager {
     return promise;
   }
 
-  async fetchAndUpdateLeagueRequest(league, signal) {
+  async fetchAndUpdateLeagueRequest(league, signal, selectedDate = this.selectedDate ?? getDateString(new Date())) {
     const startedAt = Date.now();
     const startedAtPerformance = performance.now();
 
     try {
       const todayStr = getDateString(new Date());
-      const yesterdayStr = getYesterdayDateString();
-
-      const [todayGames, yesterdayGames] = await Promise.all([
-        fetchGames(league, todayStr, { signal }),
-        fetchGames(league, yesterdayStr, { signal })
+      const previousDate = getPreviousDateFilter(selectedDate);
+      const includeLiveCarryover = selectedDate === todayStr;
+      const [selectedGames, previousGames] = await Promise.all([
+        fetchGames(league, selectedDate, { signal }),
+        ...(includeLiveCarryover ? [fetchGames(league, previousDate, { signal })] : []),
       ]);
 
       // Carry over yesterday's games that are still ongoing (cross-midnight games),
       // or recently finished (started at noon or later so they're from today's slate).
-      const carryoverGames = yesterdayGames.filter(game => {
+      const carryoverGames = previousGames?.filter(game => {
         if (isGameOngoing(game.status)) return true;
         if (isGameFinal(game.status) && game.date instanceof Date) {
           return game.date.getHours() >= 12;
         }
         return false;
-      });
+      }) ?? [];
 
-      // Today's data takes precedence; append carryover games not already in today's list.
-      const todayIds = new Set(todayGames.map(g => g.id));
+      // Selected-date data takes precedence; append live games carried from the previous date.
+      const selectedIds = new Set(selectedGames.map(g => g.id));
       const newGames = [
-        ...todayGames,
-        ...carryoverGames.filter(g => !todayIds.has(g.id))
+        ...selectedGames,
+        ...carryoverGames.filter(g => !selectedIds.has(g.id))
       ];
       const cacheKey = `games_${league}`;
       const oldGames = this.cache.get(cacheKey) || [];
@@ -620,8 +630,8 @@ export const disableIncrementalUpdates = () => {
   incrementalUpdatesManager.disableUpdates();
 };
 
-export const getGamesWithIncrementalUpdates = (leagues, forceRefresh = false) => {
-  return incrementalUpdatesManager.getGamesIncremental(leagues, forceRefresh);
+export const getGamesWithIncrementalUpdates = (leagues, forceRefresh = false, selectedDate) => {
+  return incrementalUpdatesManager.getGamesIncremental(leagues, forceRefresh, selectedDate);
 };
 
 export const setTrackedLeagues = (leagues) => {

@@ -178,6 +178,76 @@ describe('sportsApi.fetchAllGames', () => {
     expect(result.mlb.some((game) => game.id === 'mlb-today-1')).toBe(true);
   });
 
+  it('fetches a selected calendar date and carries only previous-date live games into Today', async () => {
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
+    const previousDate = new Date(todayDate);
+    previousDate.setDate(previousDate.getDate() - 1);
+    const todayFilter = api.getDateString(todayDate);
+    const previousFilter = api.getDateString(previousDate);
+    const previousLive = makeEvent({
+      id: 'mlb-previous-live',
+      date: new Date(previousDate.getFullYear(), previousDate.getMonth(), previousDate.getDate(), 23).toISOString(),
+      status: { type: { name: 'STATUS_IN_PROGRESS', completed: false }, displayClock: '1:00', period: 9 },
+      home: { id: 'h1', name: 'Home', score: 2 },
+      away: { id: 'a1', name: 'Away', score: 1 }
+    });
+    const previousScheduled = makeEvent({
+      id: 'mlb-previous-scheduled',
+      date: new Date(previousDate.getFullYear(), previousDate.getMonth(), previousDate.getDate(), 20).toISOString(),
+      status: { type: { name: 'STATUS_SCHEDULED', completed: false }, displayClock: '', period: 0 },
+      home: { id: 'h2', name: 'Home2', score: 0 },
+      away: { id: 'a2', name: 'Away2', score: 0 }
+    });
+    const todayGame = makeEvent({
+      id: 'mlb-selected-today',
+      date: new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate(), 20).toISOString(),
+      status: { type: { name: 'STATUS_SCHEDULED', completed: false }, displayClock: '', period: 0 },
+      home: { id: 'h3', name: 'Home3', score: 0 },
+      away: { id: 'a3', name: 'Away3', score: 0 }
+    });
+    const fetchMock = vi.fn(url => {
+      const requestedDate = new URL(url).searchParams.get('dates');
+      const events = requestedDate === previousFilter
+        ? [previousLive, previousScheduled]
+        : [todayGame];
+      return Promise.resolve({ ok: true, json: async () => ({ events }) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await api.fetchAllGames(['mlb'], false, {
+      date: api.getDateInputValue(todayDate)
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.mlb.map(game => game.id)).toEqual([
+      'mlb-previous-live',
+      'mlb-selected-today'
+    ]);
+  });
+
+  it('requests only the selected scoreboard date when browsing another day', async () => {
+    const selectedDate = api.shiftDateInputValue(api.getDateInputValue(), 1);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ events: [] })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.fetchAllGames(['mlb'], false, { date: selectedDate });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('dates')).toBe(
+      selectedDate.replaceAll('-', '')
+    );
+  });
+
+  it('shifts date navigation using local calendar dates across month boundaries', () => {
+    expect(api.shiftDateInputValue('2026-12-01', -1)).toBe('2026-11-30');
+    expect(api.shiftDateInputValue('2026-11-30', 1)).toBe('2026-12-01');
+    expect(api.shiftDateInputValue('2026-03-08', -1)).toBe('2026-03-07');
+  });
+
   it.each(['ncaam', 'ncaaw'])('requests the full Division I scoreboard for %s', async league => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
