@@ -28,6 +28,59 @@
   container-name: game-wrapper;
 }
 
+@media (max-width: 480px) and (orientation: portrait) {
+  .game-tile {
+    padding: 0.45rem 0.6rem;
+  }
+
+  .team-details,
+  .team-ranking,
+  .game-time,
+  .additional-info-wrapper,
+  .inning-scores,
+  .shots-count,
+  .penalties,
+  .ot-label {
+    display: none;
+  }
+
+  .teams {
+    justify-content: initial;
+    gap: 0.3rem;
+    margin: 0.1rem 0;
+  }
+
+  .team {
+    min-width: 0;
+    gap: 0.25rem;
+  }
+
+  .team-info {
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .team-score {
+    font-size: 1.65rem;
+  }
+
+  .vs {
+    margin: 0 0.4rem;
+  }
+
+  .teams > .pin-btn {
+    min-width: 2rem;
+    min-height: 2rem;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-tile .game-header {
+    display: none;
+  }
+}
+
 /*
   GameTiles.css (base)
   - Tokens (above)

@@ -67,11 +67,14 @@ describe('BaseGameTile pin button', () => {
 
   it('lets a finished pinned game be unpinned, but hides the button after unpinning', () => {
     const onTogglePin = vi.fn();
-    const { rerender } = render(
+    const { container, rerender } = render(
       <BaseGameTile game={finishedGame} colorCoding={false} showTeamForm={false} isPinned onTogglePin={onTogglePin} />
     );
 
-    fireEvent.click(screen.getByTitle('Unpin game'));
+    const mobilePinButton = container.querySelector('.pin-btn--mobile');
+    expect(mobilePinButton).toHaveAttribute('title', 'Unpin game');
+    expect(mobilePinButton.parentElement).toHaveClass('teams');
+    fireEvent.click(mobilePinButton);
     expect(onTogglePin).toHaveBeenCalledOnce();
 
     rerender(

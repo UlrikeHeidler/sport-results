@@ -374,7 +374,7 @@ function App() {
                 <span className="yesterday-toggle-track">
                   <span className="yesterday-toggle-thumb" />
                 </span>
-                <span className="yesterday-toggle-label">Show yesterday's results?</span>
+                <span className="yesterday-toggle-label">Yesterday?</span>
               </label>
               <button className="min-info-btn" onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} title="About & License">ℹ️</button>
               <button className="min-zoom-btn" onClick={(e) => { e.stopPropagation(); zoomOut(); }} title="Zoom out">➖</button>

@@ -179,6 +179,17 @@ const BaseGameTile = ({
     }
     return null;
   }
+
+  const renderPinButton = className => onTogglePin && (!isGameFinal(game.status) || isPinned) && (
+    <button
+      className={`pin-btn ${className}${isPinned ? ' pin-btn--active' : ''}`}
+      onClick={(e) => { e.stopPropagation(); onTogglePin(); }}
+      title={isPinned ? 'Unpin game' : 'Pin to top'}
+      aria-pressed={isPinned}
+    >
+      📌
+    </button>
+  );
   
   const renderGameStatus = () => (
     <div className={`game-header ${game.id}`}>
@@ -222,16 +233,7 @@ const BaseGameTile = ({
           🔎
         </button>
       )}
-      {onTogglePin && (!isGameFinal(game.status) || isPinned) && (
-        <button
-          className={`pin-btn${isPinned ? ' pin-btn--active' : ''}`}
-          onClick={(e) => { e.stopPropagation(); onTogglePin(); }}
-          title={isPinned ? 'Unpin game' : 'Pin to top'}
-          aria-pressed={isPinned}
-        >
-          📌
-        </button>
-      )}
+      {renderPinButton('pin-btn--desktop')}
     </div>
   );
 
@@ -292,6 +294,7 @@ const BaseGameTile = ({
           @
         </div>
         {renderTeam(game.homeTeam, true)}
+        {renderPinButton('pin-btn--mobile')}
       </div>
 
       {/* Debug information removed: avoid noisy console output in render */}
