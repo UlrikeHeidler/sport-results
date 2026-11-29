@@ -524,7 +524,7 @@ html {
   display: grid;
   /* Tile min width scales with the app scale so layout adapts instead of using a transform */
   grid-template-columns: repeat(auto-fill, minmax(calc(350px * var(--app-scale)), 1fr));
-  gap: calc(1.5rem * var(--app-scale));
+  gap: calc(0.5rem * var(--app-scale));
   margin-top: calc(2rem * var(--app-scale));
 }
 
