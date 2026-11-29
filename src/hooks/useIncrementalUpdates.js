@@ -159,7 +159,7 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
         updateInProgress.current = false;
       }
     }
-  }, [enabled, selectedLeagues]);
+  }, [enabled, selectedLeagues, refreshInterval]);
 
   /**
    * Force refresh all data

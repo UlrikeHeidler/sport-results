@@ -92,6 +92,32 @@ describe('IncrementalUpdatesManager', () => {
     unsubscribe();
   });
 
+  it('starts a new request instead of reusing an aborted in-flight request', async () => {
+    let fetchCallCount = 0;
+    const fetchMock = vi.spyOn(api, 'fetchGames').mockImplementation((_league, _date, { signal }) => {
+      fetchCallCount += 1;
+      if (fetchCallCount <= 2) {
+        return new Promise((resolve, reject) => {
+          signal.addEventListener(
+            'abort',
+            () => reject(new DOMException('The request was aborted.', 'AbortError')),
+            { once: true }
+          );
+        });
+      }
+      return Promise.resolve([]);
+    });
+
+    const abortedRequest = incrementalUpdatesManager.fetchAndUpdateLeague('mlb');
+    incrementalUpdatesManager.setTrackedLeagues([]);
+    incrementalUpdatesManager.setTrackedLeagues(['mlb']);
+    const retriedRequest = incrementalUpdatesManager.fetchAndUpdateLeague('mlb');
+
+    await expect(abortedRequest).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(retriedRequest).resolves.toMatchObject({ league: 'mlb', games: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it('should notify listeners when only situation changes', async () => {
     const baseGame = {
       id: 'game-2',

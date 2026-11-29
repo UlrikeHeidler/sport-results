@@ -7,8 +7,8 @@ import { useIncrementalUpdates } from '../useIncrementalUpdates';
 import * as manager from '../../services/incrementalUpdates';
 
 // Simple test component that uses the hook and renders values we can assert
-const TestComponent = ({ selectedLeagues, enabled = true }) => {
-  const { games, liveGamesCount } = useIncrementalUpdates(selectedLeagues, 30, enabled);
+const TestComponent = ({ selectedLeagues, refreshInterval = 30, enabled = true }) => {
+  const { games, liveGamesCount } = useIncrementalUpdates(selectedLeagues, refreshInterval, enabled);
   const count = games?.nfl?.length ?? 0;
   const homeScore = games?.nfl?.[0]?.homeTeam?.score ?? '';
   return (
@@ -89,5 +89,14 @@ describe('useIncrementalUpdates hook', () => {
     expect(manager.addChangeListener).not.toHaveBeenCalled();
     expect(manager.getGamesWithIncrementalUpdates).not.toHaveBeenCalled();
     expect(manager.setTrackedLeagues).toHaveBeenCalledWith([]);
+  });
+
+  it('reloads games when the restored refresh interval changes', async () => {
+    const { rerender } = render(<TestComponent selectedLeagues={['nfl']} refreshInterval={30} />);
+
+    await waitFor(() => expect(manager.getGamesWithIncrementalUpdates).toHaveBeenCalledTimes(1));
+    rerender(<TestComponent selectedLeagues={['nfl']} refreshInterval={60} />);
+
+    await waitFor(() => expect(manager.getGamesWithIncrementalUpdates).toHaveBeenCalledTimes(2));
   });
 });

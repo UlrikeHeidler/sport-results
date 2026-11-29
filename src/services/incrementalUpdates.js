@@ -196,7 +196,8 @@ class IncrementalUpdatesManager {
    */
   async fetchAndUpdateLeague(league) {
     const activeRequest = this.inFlightRequests.get(league);
-    if (activeRequest) return activeRequest.promise;
+    if (activeRequest && !activeRequest.controller.signal.aborted) return activeRequest.promise;
+    if (activeRequest) this.inFlightRequests.delete(league);
 
     const controller = new AbortController();
     const promise = this.fetchAndUpdateLeagueRequest(league, controller.signal)
