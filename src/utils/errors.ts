@@ -268,21 +268,48 @@ export class ErrorHandler {
 // Global error handler instance
 export const errorHandler = ErrorHandler.getInstance();
 
+export const isAbortError = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'AbortError';
+
+export const reportApiError = (
+  error: unknown,
+  context: string,
+  endpoint?: string,
+): void => {
+  if (isAbortError(error)) return;
+
+  const reportedError = error instanceof Error
+    ? error
+    : new ApiError(String(error || ERROR_MESSAGES.API_ERROR), undefined, endpoint);
+  errorHandler.handleError(reportedError, ErrorSeverity.HIGH, { context, endpoint });
+};
+
 // Utility functions for common error scenarios
-export const handleApiError = (error: any, endpoint?: string): never => {
+export const handleApiError = (error: unknown, endpoint?: string): never => {
   if (error instanceof Response) {
     throw ApiError.fromResponse(error, endpoint);
   }
 
-  if (error.name === 'AbortError') {
-    throw new TimeoutError('Request was aborted', 0, { endpoint });
+  if (isAbortError(error)) {
+    throw error;
   }
 
-  if (error.message?.includes('fetch')) {
-    throw new NetworkError(ERROR_MESSAGES.NETWORK_ERROR, { endpoint, originalError: error.message });
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    throw new TimeoutError(error.message, 0, { endpoint });
   }
 
-  throw new ApiError(error.message || ERROR_MESSAGES.API_ERROR, undefined, endpoint);
+  if (error instanceof TypeError || (error instanceof Error && error.message.includes('fetch'))) {
+    throw new NetworkError(ERROR_MESSAGES.NETWORK_ERROR, {
+      endpoint,
+      originalError: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  throw new ApiError(
+    error instanceof Error ? error.message : ERROR_MESSAGES.API_ERROR,
+    undefined,
+    endpoint,
+  );
 };
 
 export const handleValidationError = (field: string, value: any, message?: string): never => {

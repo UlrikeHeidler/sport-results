@@ -52,7 +52,11 @@ export const useSettings = () => {
 
   // Clear all settings
   const handleClearSettings = useCallback(() => {
-    clearSettings();
+    try {
+      clearSettings();
+    } catch (error) {
+      console.error('Failed to clear persisted settings:', error);
+    }
     setSettings(DEFAULT_SETTINGS);
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', 'light');

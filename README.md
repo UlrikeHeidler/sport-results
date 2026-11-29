@@ -22,9 +22,22 @@ If you want to run or explore locally
 - To run locally in development:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
+
+CI also runs these quality checks:
+
+```bash
+npm run test:ci
+npm run lint
+npm run typecheck
+npm run build
+```
+
+The CI lint configuration checks security-sensitive JavaScript constructs. The
+repository's broader legacy ESLint configuration currently reports existing
+findings and is not used as a blocking CI gate.
 
 Supported leagues: NFL, FBS, FCS (College Football), NHL, MLB, WBC (World Baseball Classic), NBA, NCAAM, NCAAW, MLS, Bundesliga 1 & 2, DFB-Pokal, UEFA Champions League, and FIFA World Cup.
 

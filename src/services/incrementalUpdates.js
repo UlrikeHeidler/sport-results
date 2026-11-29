@@ -4,6 +4,7 @@
 import { fetchGames, getDateString, getYesterdayDateString } from './sportsApi';
 import { isGameOngoing, isGameFinal } from './gameUtils';
 import { debug } from '../utils/logger';
+import { isAbortError } from '../utils/errors';
 
 // Enhanced debug logger for incremental updates
 const debugIncremental = (...args) => {
@@ -22,6 +23,7 @@ class IncrementalUpdatesManager {
     this.lastFetch = new Map(); // Last fetch timestamps per league
     this.changeListeners = new Set(); // Change event listeners
     this.updateQueue = new Map(); // Queued updates
+    this.inFlightRequests = new Map();
     this.isUpdating = false;
     this.updateInterval = null;
     this.isEnabled = false;
@@ -97,6 +99,10 @@ class IncrementalUpdatesManager {
         if (!keep.has(k)) {
           this.lastFetch.delete(k);
         }
+      }
+
+      for (const [league, request] of this.inFlightRequests) {
+        if (!keep.has(league)) request.controller.abort();
       }
 
       // Persist cache changes
@@ -188,13 +194,28 @@ class IncrementalUpdatesManager {
    * Fetch and update data for a specific league
    */
   async fetchAndUpdateLeague(league) {
+    const activeRequest = this.inFlightRequests.get(league);
+    if (activeRequest) return activeRequest.promise;
+
+    const controller = new AbortController();
+    const promise = this.fetchAndUpdateLeagueRequest(league, controller.signal)
+      .finally(() => {
+        if (this.inFlightRequests.get(league)?.controller === controller) {
+          this.inFlightRequests.delete(league);
+        }
+      });
+    this.inFlightRequests.set(league, { controller, promise });
+    return promise;
+  }
+
+  async fetchAndUpdateLeagueRequest(league, signal) {
     try {
       const todayStr = getDateString(new Date());
       const yesterdayStr = getYesterdayDateString();
 
       const [todayGames, yesterdayGames] = await Promise.all([
-        fetchGames(league, todayStr),
-        fetchGames(league, yesterdayStr)
+        fetchGames(league, todayStr, { signal }),
+        fetchGames(league, yesterdayStr, { signal })
       ]);
 
       // Carry over yesterday's games that are still ongoing (cross-midnight games),
@@ -247,7 +268,9 @@ class IncrementalUpdatesManager {
       }
       return { league, games: newGames, changes };
     } catch (error) {
-      console.error(`Failed to update ${league}:`, error);
+      if (!isAbortError(error)) {
+        debugIncremental(`Failed to update ${league}:`, error);
+      }
       throw error;
     }
   }
@@ -488,6 +511,7 @@ class IncrementalUpdatesManager {
       clearInterval(this.updateInterval);
       this.updateInterval = null;
     }
+    this.inFlightRequests.forEach(({ controller }) => controller.abort());
   }
 
   /**

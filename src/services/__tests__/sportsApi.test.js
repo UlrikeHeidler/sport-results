@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as api from '../sportsApi';
 import { normalizeGameSummary } from '../normalizeGameSummary';
+import { ErrorSeverity, errorHandler } from '../../utils/errors';
 
 const makeEvent = ({ id, date, status, home, away }) => ({
   id,
@@ -228,6 +229,16 @@ describe('sportsApi.fetchAllGames', () => {
 
     await expect(api.fetchGames('mlb')).rejects.toThrow('missing events array');
   });
+
+  it('passes request cancellation through to scoreboard fetches', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    vi.stubGlobal('fetch', vi.fn());
+
+    await expect(api.fetchGames('mlb', null, { signal: controller.signal }))
+      .rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe('sportsApi.fetchGameSummary', () => {
@@ -256,5 +267,71 @@ describe('sportsApi.fetchGameSummary', () => {
     expect(first).toBe(summary);
     expect(second).toBe(summary);
     expect(cached).toBe(summary);
+  });
+
+  it('keeps a shared summary request alive while any caller remains active', async () => {
+    const controller = new AbortController();
+    const summary = { plays: [{ id: 'shared-play' }] };
+    let resolveResponse;
+    const fetchMock = vi.fn((_url, { signal }) => new Promise((resolve, reject) => {
+      resolveResponse = () => resolve({
+        ok: true,
+        json: async () => summary,
+      });
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const cancelledRequest = api.fetchGameSummary('nhl', 'shared-abort-event', {
+      signal: controller.signal,
+    });
+    const activeRequest = api.fetchGameSummary('NHL', 'shared-abort-event');
+    controller.abort();
+
+    await expect(cancelledRequest).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
+
+    resolveResponse();
+    await expect(activeRequest).resolves.toBe(summary);
+  });
+
+  it('rejects summary failures instead of returning null', async () => {
+    const reportError = vi.spyOn(errorHandler, 'handleError').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+    }));
+
+    await expect(api.fetchGameSummary('nhl', 'failed-event-1'))
+      .rejects.toThrow('HTTP error! status: 503');
+    expect(reportError).toHaveBeenCalledOnce();
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'ApiError', status: 503 }),
+      ErrorSeverity.HIGH,
+      expect.objectContaining({ context: 'fetchGameSummary' }),
+    );
+  });
+
+  it('rejects an empty summary payload as an invalid API response', async () => {
+    vi.spyOn(errorHandler, 'handleError').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => null,
+    }));
+
+    await expect(api.fetchGameSummary('nhl', 'empty-event-1'))
+      .rejects.toMatchObject({ name: 'ApiError' });
+  });
+
+  it('propagates cancellation through summary fetches', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    vi.stubGlobal('fetch', vi.fn());
+
+    await expect(api.fetchGameSummary('nhl', 'cancelled-event-1', {
+      signal: controller.signal,
+    })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

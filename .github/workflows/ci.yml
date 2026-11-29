@@ -23,3 +23,12 @@ jobs:
 
       - name: Run tests
         run: npm run test:ci
+
+      - name: Run lint checks
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build production bundle
+        run: npm run build

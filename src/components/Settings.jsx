@@ -35,7 +35,7 @@ const Settings = ({
   };
 
   const handleClearStorage = () => {
-    // Clear persisted settings (localStorage + cookie) via parent handler
+    // Clear persisted settings via parent handler
     if (typeof onClearStorage === 'function') {
       onClearStorage();
     }

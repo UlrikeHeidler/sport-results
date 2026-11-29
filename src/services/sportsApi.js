@@ -1,17 +1,26 @@
 /** ESPN transport, date aggregation, and summary request caching. */
 
-import { debug } from '../utils/logger';
-import { handleError } from '../utils/errorHandler';
+import { ApiError, AppError, isAbortError, reportApiError } from '../utils/errors';
 import { 
   API_ENDPOINTS, 
   isGameOngoing,
   isGameFinal
 } from '../config/constants';
 import { normalizeScoreboard } from './normalizeScoreboard';
+import { requestJson } from './apiRequest';
 
 const GAME_SUMMARY_CACHE_TTL_MS = 4000;
 const gameSummaryCache = new Map();
 const pendingGameSummaryRequests = new Map();
+
+const normalizeApiError = (error, endpoint) => {
+  if (error instanceof AppError) return error;
+  return new ApiError(
+    error instanceof Error ? error.message : 'The API returned an invalid response.',
+    undefined,
+    endpoint,
+  );
+};
 
 /**
  * Date utilities for API requests
@@ -46,15 +55,16 @@ export const getYesterdayDateString = () => {
  * Fetch games for a specific league
  * @param {string} league - The league to fetch games for
  * @param {string} dateFilter - Optional date filter (YYYYMMDD format)
+ * @param {{signal?: AbortSignal}} options - Optional request cancellation
  * @returns {Promise<Array>} Array of game objects
  */
-export const fetchGames = async (league, dateFilter = null) => {
+export const fetchGames = async (league, dateFilter = null, { signal } = {}) => {
   let url;
 
   try {
     const baseEndpoint = API_ENDPOINTS[league.toLowerCase()];
     if (!baseEndpoint) {
-      throw new Error(`Unsupported league: ${league}`);
+      throw new ApiError(`Unsupported league: ${league}`);
     }
 
     // Use provided date filter or today's date
@@ -74,33 +84,45 @@ export const fetchGames = async (league, dateFilter = null) => {
     
     // debug(`Fetching ${league} games from:`, url);
     
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
+    const data = await requestJson(url, { signal });
     return normalizeScoreboard(data, league);
   } catch (error) {
-    handleError(error, `fetchGames (${league})`);
+    if (!signal?.aborted && !isAbortError(error)) {
+      const apiError = normalizeApiError(error, url);
+      reportApiError(apiError, `fetchGames (${league})`, url);
+      throw apiError;
+    }
     throw error;
   }
 };
 
-const fetchGamesByLeagueAndDates = async (leagues, dates) => {
-  const results = await Promise.all(
-    leagues.flatMap(league =>
-      dates.map(date =>
-        fetchGames(league, date).then(games => ({ league, games, date }))
-      )
-    )
-  );
+const fetchGamesByLeagueAndDates = async (leagues, dates, { signal } = {}) => {
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort(signal.reason);
+  if (signal?.aborted) throw signal.reason || new DOMException('The request was aborted.', 'AbortError');
+  signal?.addEventListener('abort', abortFromCaller, { once: true });
 
-  return results.reduce((gamesByLeague, { league, games, date }) => {
-    if (!gamesByLeague[league]) gamesByLeague[league] = [];
-    gamesByLeague[league].push(...games.map(game => ({ ...game, _requestedDate: date })));
-    return gamesByLeague;
-  }, {});
+  try {
+    const results = await Promise.all(
+      leagues.flatMap(league =>
+        dates.map(date =>
+          fetchGames(league, date, { signal: controller.signal })
+            .then(games => ({ league, games, date }))
+        )
+      )
+    );
+
+    return results.reduce((gamesByLeague, { league, games, date }) => {
+      if (!gamesByLeague[league]) gamesByLeague[league] = [];
+      gamesByLeague[league].push(...games.map(game => ({ ...game, _requestedDate: date })));
+      return gamesByLeague;
+    }, {});
+  } catch (error) {
+    controller.abort();
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', abortFromCaller);
+  }
 };
 
 /**
@@ -109,78 +131,72 @@ const fetchGamesByLeagueAndDates = async (leagues, dates) => {
  * @param {boolean} includeMultipleDays - Whether to fetch multiple days of games
  * @returns {Promise<Object>} Object with games grouped by league
  */
-export const fetchAllGames = async (selectedLeagues = [], includeMultipleDays = false) => {
-  try {
-    // Only fetch leagues that are actually enabled
-    const enabledLeagues = Array.isArray(selectedLeagues)
-      ? [...new Set(selectedLeagues.filter(l => typeof l === 'string' && l.trim()))]
-      : [];
-    
-    console.log('Fetching games for leagues:', enabledLeagues);
+export const fetchAllGames = async (
+  selectedLeagues = [],
+  includeMultipleDays = false,
+  options = {},
+) => {
+  // Only fetch leagues that are actually enabled
+  const enabledLeagues = Array.isArray(selectedLeagues)
+    ? [...new Set(selectedLeagues.filter(l => typeof l === 'string' && l.trim()))]
+    : [];
 
-    if (!enabledLeagues.length) {
-      debug('No leagues enabled, skipping all fetches.');
-      return {};
-    }
+  console.log('Fetching games for leagues:', enabledLeagues);
 
-    if (includeMultipleDays) {
-      // Fetch multiple days (legacy behavior)
-      const dateRange = getDateRange();
-      const gamesData = await fetchGamesByLeagueAndDates(enabledLeagues, dateRange);
+  if (!enabledLeagues.length) return {};
 
-      // Remove duplicates and filter by date range
-      Object.keys(gamesData).forEach(league => {
-        const uniqueGames = gamesData[league].filter((game, index, self) =>
-          index === self.findIndex(g => g.id === game.id)
-        );
-        
-        // Filter to only include today + next 3 days
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const maxDate = new Date(today);
-        maxDate.setDate(today.getDate() + 3);
-        
-        gamesData[league] = uniqueGames
-          .filter(game => {
-            const gameDate = new Date(game.date);
-            gameDate.setHours(0, 0, 0, 0);
-            return gameDate >= today && gameDate <= maxDate;
-          })
-          .map(({ _requestedDate, ...game }) => game);
-      });
+  if (includeMultipleDays) {
+    // Fetch multiple days (legacy behavior)
+    const dateRange = getDateRange();
+    const gamesData = await fetchGamesByLeagueAndDates(enabledLeagues, dateRange, options);
 
-      return gamesData;
-    } else {
-      // Fetch yesterday's and today's games so late-night events crossing midnight are preserved.
-      const dateFilters = [getYesterdayDateString(), getDateString(new Date())];
-      const gamesData = await fetchGamesByLeagueAndDates(enabledLeagues, dateFilters);
+    // Remove duplicates and filter by date range
+    Object.keys(gamesData).forEach(league => {
+      const uniqueGames = gamesData[league].filter((game, index, self) =>
+        index === self.findIndex(g => g.id === game.id)
+      );
 
-      const today = getDateString(new Date());
-      const yesterday = getYesterdayDateString();
+      // Filter to only include today + next 3 days
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const maxDate = new Date(today);
+      maxDate.setDate(today.getDate() + 3);
 
-      Object.keys(gamesData).forEach(league => {
-        const uniqueGames = gamesData[league].filter((game, index, self) =>
-          index === self.findIndex(g => g.id === game.id)
-        );
+      gamesData[league] = uniqueGames
+        .filter(game => {
+          const gameDate = new Date(game.date);
+          gameDate.setHours(0, 0, 0, 0);
+          return gameDate >= today && gameDate <= maxDate;
+        })
+        .map(({ _requestedDate, ...game }) => game);
+    });
 
-        gamesData[league] = uniqueGames
-          .filter(game => {
-            if (game._requestedDate === today) {
-              return true;
-            }
-            if (game._requestedDate === yesterday) {
-              return isGameOngoing(game.status) || isGameFinal(game.status);
-            }
-            return false;
-          })
-          .map(({ _requestedDate, ...game }) => game);
-      });
+    return gamesData;
+  } else {
+    // Fetch yesterday's and today's games so late-night events crossing midnight are preserved.
+    const dateFilters = [getYesterdayDateString(), getDateString(new Date())];
+    const gamesData = await fetchGamesByLeagueAndDates(enabledLeagues, dateFilters, options);
 
-      return gamesData;
-    }
-  } catch (error) {
-    handleError(error, 'fetchAllGames');
-    throw error;
+    const today = getDateString(new Date());
+    const yesterday = getYesterdayDateString();
+
+    Object.keys(gamesData).forEach(league => {
+      const uniqueGames = gamesData[league].filter((game, index, self) =>
+        index === self.findIndex(g => g.id === game.id)
+      );
+
+      gamesData[league] = uniqueGames
+        .filter(game => {
+          if (game._requestedDate === today) return true;
+          if (game._requestedDate === yesterday) {
+            return isGameOngoing(game.status) || isGameFinal(game.status);
+          }
+          return false;
+        })
+        .map(({ _requestedDate, ...game }) => game);
+    });
+
+    return gamesData;
   }
 };
 
@@ -188,9 +204,14 @@ export const fetchAllGames = async (selectedLeagues = [], includeMultipleDays = 
  * Fetch per-game summary/boxscore for a specific event
  * @param {string} league - League identifier
  * @param {string} eventId - Event ID
- * @returns {Promise<Object|null>} Game summary data
+ * @param {{signal?: AbortSignal}} options - Optional request cancellation
+ * @returns {Promise<Object>} Game summary data
  */
-export const fetchGameSummary = async (league, eventId) => {
+export const fetchGameSummary = async (league, eventId, { signal } = {}) => {
+  if (signal?.aborted) {
+    throw signal.reason || new DOMException('The request was aborted.', 'AbortError');
+  }
+
   const cacheKey = `${league.toLowerCase()}:${eventId}`;
   const now = Date.now();
   for (const [key, entry] of gameSummaryCache) {
@@ -198,11 +219,15 @@ export const fetchGameSummary = async (league, eventId) => {
   }
   const cached = gameSummaryCache.get(cacheKey);
   if (cached) return cached.data;
-  const pending = pendingGameSummaryRequests.get(cacheKey);
-  if (pending) return pending;
 
-  const request = fetchGameSummaryUncached(league, eventId)
-    .then(data => {
+  let pending = pendingGameSummaryRequests.get(cacheKey);
+  if (!pending) {
+    const controller = new AbortController();
+    pending = { controller, consumers: 0 };
+    pending.promise = fetchGameSummaryUncached(league, eventId, {
+      signal: controller.signal,
+    })
+      .then(data => {
       if (data) {
         if (gameSummaryCache.size >= 100) {
           gameSummaryCache.delete(gameSummaryCache.keys().next().value);
@@ -210,36 +235,65 @@ export const fetchGameSummary = async (league, eventId) => {
         gameSummaryCache.set(cacheKey, { data, fetchedAt: Date.now() });
       }
       return data;
-    })
-    .finally(() => pendingGameSummaryRequests.delete(cacheKey));
-  pendingGameSummaryRequests.set(cacheKey, request);
-  return request;
+      })
+      .finally(() => {
+      if (pendingGameSummaryRequests.get(cacheKey) === pending) {
+        pendingGameSummaryRequests.delete(cacheKey);
+      }
+      });
+    pendingGameSummaryRequests.set(cacheKey, pending);
+  }
+
+  return new Promise((resolve, reject) => {
+    pending.consumers += 1;
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      signal?.removeEventListener('abort', abort);
+      pending.consumers -= 1;
+      callback(value);
+    };
+    const abort = () => {
+      finish(reject, signal.reason || new DOMException('The request was aborted.', 'AbortError'));
+      if (pending.consumers === 0) {
+      pending.controller.abort();
+      pendingGameSummaryRequests.delete(cacheKey);
+      }
+    };
+
+    signal?.addEventListener('abort', abort, { once: true });
+    pending.promise.then(
+      data => finish(resolve, data),
+      error => finish(reject, error),
+    );
+  });
 };
 
-const fetchGameSummaryUncached = async (league, eventId) => {
+const fetchGameSummaryUncached = async (league, eventId, options = {}) => {
+  let summaryEndpoint;
   try {
     const baseEndpoint = API_ENDPOINTS[league.toLowerCase()];
     if (!baseEndpoint) {
-      handleError(`Unsupported league: ${league}`, 'fetchGameSummary');
-      return null;
+      throw new ApiError(`Unsupported league: ${league}`);
     }
 
     // Replace /scoreboard with /summary and append event id param
-    const summaryEndpoint = baseEndpoint.includes('/scoreboard')
+    summaryEndpoint = baseEndpoint.includes('/scoreboard')
       ? baseEndpoint.replace('/scoreboard', `/summary?event=${encodeURIComponent(eventId)}`)
       : `${baseEndpoint}/summary?event=${encodeURIComponent(eventId)}`;
 
-    const res = await fetch(summaryEndpoint);
-    if (!res.ok) {
-      handleError(`fetchGameSummary failed: ${res.status}`, 'fetchGameSummary');
-      return null;
+    const data = await requestJson(summaryEndpoint, options);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new ApiError('The API returned an invalid game summary.', undefined, summaryEndpoint);
     }
-    
-    const data = await res.json();
-    // debug('fetchGameSummary success:', { league, eventId, data });
     return data;
-  } catch (err) {
-    handleError(err, 'fetchGameSummary');
-    return null;
+  } catch (error) {
+    if (!options.signal?.aborted && !isAbortError(error)) {
+      const apiError = normalizeApiError(error, summaryEndpoint);
+      reportApiError(apiError, 'fetchGameSummary', summaryEndpoint);
+      throw apiError;
+    }
+    throw error;
   }
 };

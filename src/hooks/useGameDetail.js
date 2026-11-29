@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { isGameOngoing } from '../config/constants';
 import { fetchGameSummary } from '../services/sportsApi';
+import { isAbortError } from '../utils/errors';
 
 /**
  * Fetches the ESPN summary endpoint for a game.
@@ -34,27 +35,24 @@ export function useGameDetail(game, refreshKey, refreshInterval = 30) {
   useEffect(() => {
     if (!game?.id || !game?.league) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setRequestError(null);
 
-    fetchGameSummary(game.league, game.id)
+    fetchGameSummary(game.league, game.id, { signal: controller.signal })
       .then(data => {
-        if (!data) throw new Error('Could not load game summary');
-        if (!cancelled) {
-          setSnapshot({ game, data });
-          setLoading(false);
-        }
+        setSnapshot({ game, data });
+        setLoading(false);
       })
       .catch(error => {
-        if (!cancelled) {
-          setRequestError(String(error));
+        if (!controller.signal.aborted && !isAbortError(error)) {
+          setRequestError(error instanceof Error ? error.message : String(error));
           setLoading(false);
         }
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [game?.id, game?.league, snapshotKey, refreshKey, refreshSequence]);
 

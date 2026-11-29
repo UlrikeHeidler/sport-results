@@ -182,6 +182,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const traditionalRequestController = useRef(null);
   // Records fetched via detail pane, keyed by gameKey, used to enrich main-tile display
   const [recordsOverlay, setRecordsOverlay] = useState({});
 
@@ -206,10 +207,16 @@ function App() {
 
   // Traditional fetch games data (fallback)
   const loadGames = useCallback(async () => {
+    traditionalRequestController.current?.abort();
+    const controller = new AbortController();
+    traditionalRequestController.current = controller;
+
     try {
       setLoading(true);
       setError(null);
-      const gamesData = await fetchAllGames(settings.selectedLeagues);
+      const gamesData = await fetchAllGames(settings.selectedLeagues, false, {
+        signal: controller.signal,
+      });
       setGames(gamesData);
       setLastUpdated(new Date());
       
@@ -217,10 +224,14 @@ function App() {
       const teams = extractTeams(gamesData);
       setAvailableTeams(teams);
     } catch (err) {
-      setError('Failed to load games. Please try again later.');
-      console.error('Error loading games:', err);
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Failed to load games.');
+      }
     } finally {
-      setLoading(false);
+      if (traditionalRequestController.current === controller) {
+        traditionalRequestController.current = null;
+        setLoading(false);
+      }
     }
   }, [settings.selectedLeagues]);
 
@@ -252,7 +263,9 @@ function App() {
   useEffect(() => {
     if (!useIncrementalMode) {
       loadGames();
+      return () => traditionalRequestController.current?.abort();
     }
+    return undefined;
   }, [loadGames, useIncrementalMode]);
 
   // Auto-refresh for traditional mode
@@ -262,8 +275,12 @@ function App() {
         loadGames();
       }, settings.refreshInterval * 1000);
 
-      return () => clearInterval(interval);
+      return () => {
+        clearInterval(interval);
+        traditionalRequestController.current?.abort();
+      };
     }
+    return undefined;
   }, [loadGames, settings.refreshInterval, useIncrementalMode]);
 
   // Toggle between incremental and traditional mode

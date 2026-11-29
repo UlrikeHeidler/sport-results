@@ -12,6 +12,7 @@ import {
   setTrackedLeagues
 } from '../services/incrementalUpdates';
 import { isGameOngoing } from '../services/gameUtils';
+import { isAbortError } from '../utils/errors';
 
 /**
  * Custom hook for managing incremental updates in React components
@@ -28,6 +29,7 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
   const isInitialized = useRef(false);
   const changeListenerCleanup = useRef(null);
   const updateInProgress = useRef(false);
+  const loadRequestId = useRef(0);
 
   /**
    * Initialize the incremental updates system
@@ -130,6 +132,7 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
       return;
     }
 
+    const requestId = ++loadRequestId.current;
     updateInProgress.current = true;
     
     try {
@@ -146,11 +149,14 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
       setUpdateStats(stats);
       
     } catch (err) {
-      setError('Failed to load games. Please try again later.');
-      console.error('Error loading games with incremental updates:', err);
+      if (requestId === loadRequestId.current && !isAbortError(err)) {
+        setError(err instanceof Error ? err.message : 'Failed to load games.');
+      }
     } finally {
-      setLoading(false);
-      updateInProgress.current = false;
+      if (requestId === loadRequestId.current) {
+        setLoading(false);
+        updateInProgress.current = false;
+      }
     }
   }, [enabled, selectedLeagues]);
 
@@ -183,6 +189,10 @@ export const useIncrementalUpdates = (selectedLeagues = [], refreshInterval = 30
       // If user has deselected all leagues, clear local games state
       setGames({});
     }
+    return () => {
+      loadRequestId.current += 1;
+      updateInProgress.current = false;
+    };
   }, [enabled, selectedLeagues, loadGames]);
 
   /**

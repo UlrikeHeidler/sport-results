@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchGameSummary } from '../services/sportsApi';
+import { AppError, ErrorSeverity, errorHandler, isAbortError } from '../utils/errors';
 
 /**
  * Hook to fetch and filter timeline events for a soccer game
@@ -12,36 +13,46 @@ export function useSoccerTimeline(league, eventId, snapshotKey) {
   const [timeline, setTimeline] = useState([]);
 
   useEffect(() => {
-    let mounted = true;
+    const controller = new AbortController();
     async function fetchTimeline() {
-      const summary = await fetchGameSummary(league, eventId);
-      //console.log('Fetched soccer summary for', eventId, summary);
-      if (!summary || !summary.keyEvents) return;
-      // console.log('Fetched soccer summary for', eventId, summary);
-      // Filter for goals, cards, substitutions
-      const events = summary.keyEvents
-        .filter(play =>
-          play.type && (
-            play.type?.text?.toLowerCase().includes('goal') ||
-            play.type?.text?.toLowerCase().includes('yellow') ||
-            play.type?.text?.toLowerCase().includes('red') ||
-            play.type?.text?.toLowerCase().includes('substitution')
+      try {
+        const summary = await fetchGameSummary(league, eventId, {
+          signal: controller.signal,
+        });
+        if (!summary || !summary.keyEvents) return;
+        const events = summary.keyEvents
+          .filter(play =>
+            play.type && (
+              play.type?.text?.toLowerCase().includes('goal') ||
+              play.type?.text?.toLowerCase().includes('yellow') ||
+              play.type?.text?.toLowerCase().includes('red') ||
+              play.type?.text?.toLowerCase().includes('substitution')
+            )
           )
-        )
-        .map(play => ({
-          minute: play.clock?.displayValue || play.period?.displayValue || '',
-          type: play.type,
-          team: play.team?.id || '',
-          description: play.text || ''
-        }));
-      if (mounted) setTimeline(events);
+          .map(play => ({
+            minute: play.clock?.displayValue || play.period?.displayValue || '',
+            type: play.type,
+            team: play.team?.id || '',
+            description: play.text || ''
+          }));
+        if (!controller.signal.aborted) setTimeline(events);
+      } catch (error) {
+        if (!controller.signal.aborted && !isAbortError(error)) {
+          setTimeline([]);
+          if (!(error instanceof AppError)) {
+            errorHandler.handleError(
+              error instanceof Error ? error : new Error(String(error)),
+              ErrorSeverity.HIGH,
+              { context: 'Soccer timeline summary', eventId },
+            );
+          }
+        }
+      }
     }
 
     fetchTimeline();
 
-    return () => {
-      mounted = false;
-    };
+    return () => controller.abort();
   }, [league, eventId, snapshotKey]);
 
   return timeline;

@@ -5,6 +5,7 @@ import { fetchGameSummary } from '../../services/sportsApi';
 import { normalizeGameSummary } from '../../services/normalizeGameSummary';
 import { isGameOngoing } from '../../config/constants';
 import { isShootoutInProgress, ShootoutTracker } from '../shared/ShootoutTracker';
+import { AppError, ErrorSeverity, errorHandler } from '../../utils/errors';
 
 const HockeyGameTile = (props) => {
   const { game, refreshInterval = 30 } = props;
@@ -74,18 +75,22 @@ const HockeyGameTile = (props) => {
   const [summary, setSummary] = useState(null);
   const [shootoutData, setShootoutData] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
+  const summaryRequest = useRef(null);
   const shootoutInProgress = isShootoutInProgress(game, shootoutData?.header);
 
   const fetchSummary = useCallback(async (force = false) => {
-    if ((!force && summary) || loadingSummary) return;
+    if ((!force && summary) || loadingSummary || summaryRequest.current) return;
+    const controller = new AbortController();
+    summaryRequest.current = controller;
+
     try {
       setLoadingSummary(true);
 
-      const data = await fetchGameSummary((game.league || 'nhl').toLowerCase(), game.id);
-      if (!data) {
-        setLoadingSummary(false);
-        return;
-      }
+      const data = await fetchGameSummary(
+        (game.league || 'nhl').toLowerCase(),
+        game.id,
+        { signal: controller.signal },
+      );
       // normalize into compact shape
       const normalized = normalizeGameSummary(data);
       setSummary(normalized);
@@ -94,11 +99,22 @@ const HockeyGameTile = (props) => {
         header: data.header,
       });
     } catch (err) {
-      console.error('Failed to load hockey game summary:', err);
+      if (!controller.signal.aborted && !(err instanceof AppError)) {
+        errorHandler.handleError(
+          err instanceof Error ? err : new Error(String(err)),
+          ErrorSeverity.HIGH,
+          { context: 'HockeyGameTile summary', gameId: game.id },
+        );
+      }
     } finally {
-      setLoadingSummary(false);
+      if (summaryRequest.current === controller) {
+        summaryRequest.current = null;
+        setLoadingSummary(false);
+      }
     }
   }, [game.id, game.league, loadingSummary, summary]);
+
+  useEffect(() => () => summaryRequest.current?.abort(), [game.id, game.league]);
 
   useEffect(() => {
     if (!isGameOngoing(game?.status) || !shootoutData) return undefined;

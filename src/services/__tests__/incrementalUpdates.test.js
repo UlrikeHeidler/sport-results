@@ -126,4 +126,19 @@ describe('IncrementalUpdatesManager', () => {
     ).rejects.toThrow('Scoreboard unavailable');
     expect(incrementalUpdatesManager.cache.has('games_mlb')).toBe(false);
   });
+
+  it('aborts in-flight requests when a league is no longer tracked', async () => {
+    const fetchMock = vi.spyOn(api, 'fetchGames').mockImplementation((_league, _date, { signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      })
+    );
+    const request = incrementalUpdatesManager.fetchAndUpdateLeague('mlb');
+
+    incrementalUpdatesManager.setTrackedLeagues([]);
+
+    await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.every(([, , { signal }]) => signal.aborted)).toBe(true);
+  });
 });
