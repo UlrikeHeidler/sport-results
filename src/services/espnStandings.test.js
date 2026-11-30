@@ -1,0 +1,326 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { requestJson } from './apiRequest';
+import { fetchEspnStandings } from './espnStandings';
+
+vi.mock('./apiRequest', () => ({ requestJson: vi.fn() }));
+
+const makeGroup = (id, name, teams, children = [], isConference = false) => ({
+  id,
+  name,
+  isConference,
+  children,
+  standings: {
+    entries: teams.map(({ id: teamId, name: teamName, wins, draws = 0, losses, points, percentage, gamesBehind }) => ({
+      team: { id: teamId, displayName: teamName },
+      stats: [
+        { type: 'wins', value: wins },
+        { type: 'ties', value: draws },
+        { type: 'losses', value: losses },
+        { type: 'points', value: points },
+        { type: 'winpercent', value: percentage },
+        { type: 'gamesbehind', value: gamesBehind },
+        { type: 'home_wins', value: 99 },
+      ],
+    })),
+  },
+});
+
+describe('fetchEspnStandings', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('uses the standings response and selects the matchup team group', async () => {
+    requestJson.mockResolvedValue(makeGroup('2', 'Central', [
+      { id: '1', name: 'Away Team', wins: 10, losses: 2, percentage: 0.833, gamesBehind: 0 },
+      { id: '3', name: 'Other Team', wins: 8, losses: 4, percentage: 0.667, gamesBehind: 2 },
+      { id: '2', name: 'Home Team', wins: 6, losses: 6, percentage: 0.5, gamesBehind: 4 },
+    ]));
+
+    const groups = await fetchEspnStandings({
+      league: 'NBA',
+      seasonYear: 2027,
+      awayTeam: { id: '1', name: 'Away Team' },
+      homeTeam: { id: '2', name: 'Home Team' },
+    });
+
+    expect(groups).toEqual([{
+      id: '2',
+      name: 'Central',
+      tableFormat: 'record',
+      rows: [
+        { id: '1', name: 'Away Team', rank: 1, wins: 10, draws: 0, losses: 2, points: null, winPercentage: 0.833, gamesBehind: 0, isMatchupTeam: true },
+        { id: '3', name: 'Other Team', rank: 2, wins: 8, draws: 0, losses: 4, points: null, winPercentage: 0.667, gamesBehind: 2, isMatchupTeam: false },
+        { id: '2', name: 'Home Team', rank: 3, wins: 6, draws: 0, losses: 6, points: null, winPercentage: 0.5, gamesBehind: 4, isMatchupTeam: true },
+      ],
+    }]);
+    expect(requestJson).toHaveBeenCalledTimes(1);
+    expect(requestJson).toHaveBeenCalledWith(
+      expect.stringContaining('/nba/standings?season=2027'),
+      expect.any(Object),
+    );
+  });
+
+  it('expands conference standings to divisions containing the matchup teams', async () => {
+    requestJson.mockImplementation(async url => {
+      if (url.includes('/nba/standings?season=2029')) {
+        return {
+          id: '7',
+          name: 'NBA',
+          children: [
+            makeGroup('5', 'Eastern Conference', [
+              { id: '5', name: 'Cleveland Cavaliers', wins: 9, losses: 11, percentage: 0.45, gamesBehind: 4 },
+              { id: '14', name: 'Miami Heat', wins: 7, losses: 7, percentage: 0.5, gamesBehind: 2 },
+            ], [], true),
+          ],
+          standings: { entries: [] },
+        };
+      }
+      if (url.includes('/nba/standings?group=5&season=2029')) {
+        return {
+          id: '5',
+          name: 'Eastern Conference',
+          isConference: true,
+          children: [
+            makeGroup('2', 'Central', [
+              { id: '5', name: 'Cleveland Cavaliers', wins: 9, losses: 11, percentage: 0.45, gamesBehind: 4 },
+              { id: '15', name: 'Milwaukee Bucks', wins: 3, losses: 18, percentage: 0.143, gamesBehind: 10.5 },
+            ]),
+            makeGroup('9', 'Southeast', [
+              { id: '14', name: 'Miami Heat', wins: 7, losses: 7, percentage: 0.5, gamesBehind: 2 },
+              { id: '30', name: 'Charlotte Hornets', wins: 4, losses: 12, percentage: 0.25, gamesBehind: 6 },
+            ]),
+          ],
+          standings: { entries: [] },
+        };
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    const groups = await fetchEspnStandings({
+      league: 'NBA',
+      seasonYear: 2029,
+      awayTeam: { id: '14', name: 'Miami Heat' },
+      homeTeam: { id: '5', name: 'Cleveland Cavaliers' },
+    });
+
+    expect(groups.map(group => group.name)).toEqual(['Central', 'Southeast']);
+    expect(groups.find(group => group.name === 'Central').rows[0].isMatchupTeam).toBe(true);
+    expect(groups.find(group => group.name === 'Southeast').rows[0].isMatchupTeam).toBe(true);
+    expect(requestJson).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['NCAAM', 'mens-college-basketball'],
+    ['NCAAW', 'womens-college-basketball'],
+  ])('uses the configured standings endpoint for %s', async (league, path) => {
+    requestJson.mockResolvedValue(makeGroup('18', 'Conference', [
+      { id: '1', name: 'Team One', wins: 1, losses: 0, percentage: 1, gamesBehind: 0 },
+      { id: '2', name: 'Team Two', wins: 0, losses: 1, percentage: 0, gamesBehind: 1 },
+    ]));
+
+    await fetchEspnStandings({
+      league,
+      seasonYear: 2027,
+      awayTeam: { id: '1' },
+      homeTeam: { id: '2' },
+    });
+    expect(requestJson).toHaveBeenCalledWith(
+      expect.stringContaining(`/${path}/standings?season=2027`),
+      expect.any(Object),
+    );
+  });
+
+  it.each([
+      {
+        league: 'bundesliga1',
+        path: 'soccer/ger.1',
+        teamIds: ['124', '132'],
+        groupName: '2026-27 German Bundesliga',
+        groups: [makeGroup('1', '2026-27 German Bundesliga', [
+          { id: '124', name: 'Borussia Dortmund', wins: 7, draws: 3, losses: 1, points: 24 },
+          { id: '132', name: 'Bayern Munich', wins: 6, draws: 5, losses: 0, points: 23 },
+          { id: '129', name: 'Hertha Berlin', wins: 2, draws: 2, losses: 7, points: 8 },
+        ])],
+      },
+      {
+        league: 'bundesliga2',
+        path: 'soccer/ger.2',
+        teamIds: ['129', '10382'],
+        groupName: '2026-2027 German 2. Bundesliga',
+        groups: [makeGroup('1', '2026-2027 German 2. Bundesliga', [
+          { id: '129', name: 'Hertha Berlin', wins: 12, draws: 1, losses: 0, points: 37 },
+          { id: '10382', name: '1. FC Magdeburg', wins: 8, draws: 2, losses: 3, points: 26 },
+        ])],
+      },
+      {
+        league: 'mls',
+        path: 'soccer/usa.1',
+        teamIds: ['182', '189'],
+        groupName: 'Eastern Conference',
+        groups: [
+          makeGroup('1', 'Eastern Conference', [
+            { id: '182', name: 'Chicago Fire FC', wins: 16, draws: 7, losses: 11, points: 55 },
+            { id: '183', name: 'Columbus Crew', wins: 14, draws: 5, losses: 15, points: 47 },
+          ]),
+          makeGroup('2', 'Western Conference', [
+            { id: '189', name: 'LAFC', wins: 20, draws: 8, losses: 6, points: 68 },
+            { id: '194', name: 'Seattle Sounders FC', wins: 16, draws: 9, losses: 9, points: 57 },
+          ]),
+        ],
+      },
+      {
+        league: 'ucl',
+        path: 'soccer/uefa.champions',
+        teamIds: ['86', '160'],
+        groupName: 'League Phase',
+        groups: [makeGroup('1', 'League Phase', [
+          { id: '86', name: 'Real Madrid', wins: 5, draws: 0, losses: 0, points: 15 },
+          { id: '160', name: 'Paris Saint-Germain', wins: 4, draws: 1, losses: 0, points: 13 },
+          { id: '124', name: 'Borussia Dortmund', wins: 3, draws: 1, losses: 1, points: 10 },
+        ])],
+      },
+    ])('loads $league standings and extracts soccer points', async ({
+      league,
+      path,
+      teamIds,
+      groupName,
+      groups,
+    }) => {
+      requestJson.mockResolvedValue({
+        id: 'root',
+        name: league,
+        children: groups,
+      });
+
+      const result = await fetchEspnStandings({
+        league,
+        seasonYear: 2026,
+        awayTeam: { id: teamIds[0] },
+        homeTeam: { id: teamIds[1] },
+      });
+
+      expect(result.map(group => group.name)).toContain(groupName);
+      expect(result.every(group => group.tableFormat === 'points')).toBe(true);
+      expect(result.flatMap(group => group.rows).filter(row => row.isMatchupTeam)).toHaveLength(2);
+      expect(result.flatMap(group => group.rows).every(row => row.points != null)).toBe(true);
+      expect(requestJson).toHaveBeenCalledWith(
+        expect.stringContaining(`/${path}/standings?season=2026`),
+        expect.any(Object),
+      );
+    });
+
+  it.each([
+    {
+      league: 'NFL',
+      path: 'football/nfl',
+      teamIds: ['2', '30'],
+      groupNames: ['AFC East', 'AFC South'],
+      response: {
+        id: '9',
+        name: 'NFL',
+        children: [
+          makeGroup('8', 'AFC', [
+            { id: '2', name: 'Buffalo Bills', wins: 9, losses: 2, percentage: 0.818, gamesBehind: 0 },
+            { id: '30', name: 'Jacksonville Jaguars', wins: 6, losses: 6, percentage: 0.5, gamesBehind: 3 },
+          ], [], true),
+        ],
+        standings: { entries: [] },
+      },
+      expandedResponse: {
+        id: '8',
+        name: 'AFC',
+        isConference: true,
+        children: [
+          makeGroup('4', 'AFC East', [
+            { id: '2', name: 'Buffalo Bills', wins: 9, losses: 2, percentage: 0.818, gamesBehind: 0 },
+            { id: '3', name: 'New England Patriots', wins: 3, losses: 9, percentage: 0.25, gamesBehind: 6 },
+          ]),
+          makeGroup('13', 'AFC South', [
+            { id: '30', name: 'Jacksonville Jaguars', wins: 6, losses: 6, percentage: 0.5, gamesBehind: 0 },
+            { id: '34', name: 'Houston Texans', wins: 5, losses: 7, percentage: 0.417, gamesBehind: 1 },
+          ]),
+        ],
+        standings: { entries: [] },
+      },
+    },
+    {
+      league: 'NHL',
+      path: 'hockey/nhl',
+      teamIds: ['2', '7'],
+      groupNames: ['Atlantic Division', 'Metropolitan Division'],
+      response: {
+        id: '9',
+        name: 'NHL',
+        children: [
+          makeGroup('7', 'Eastern Conference', [
+            { id: '2', name: 'Buffalo Sabres', wins: 8, losses: 4, percentage: 0.667, gamesBehind: 0 },
+            { id: '7', name: 'Carolina Hurricanes', wins: 9, losses: 3, percentage: 0.75, gamesBehind: 0 },
+          ], [], null),
+        ],
+        standings: { entries: [] },
+      },
+      expandedResponse: {
+        id: '7',
+        name: 'Eastern Conference',
+        isConference: null,
+        children: [
+          makeGroup('32', 'Atlantic Division', [
+            { id: '2', name: 'Buffalo Sabres', wins: 8, losses: 4, percentage: 0.667, gamesBehind: 0 },
+            { id: '20', name: 'Tampa Bay Lightning', wins: 7, losses: 5, percentage: 0.583, gamesBehind: 1 },
+          ]),
+          makeGroup('33', 'Metropolitan Division', [
+            { id: '7', name: 'Carolina Hurricanes', wins: 9, losses: 3, percentage: 0.75, gamesBehind: 0 },
+            { id: '12', name: 'New Jersey Devils', wins: 7, losses: 5, percentage: 0.583, gamesBehind: 2 },
+          ]),
+        ],
+        standings: { entries: [] },
+      },
+    },
+  ])('expands $league conference standings into matchup divisions', async ({
+    league,
+    path,
+    teamIds,
+    groupNames,
+    response,
+    expandedResponse,
+  }) => {
+    requestJson.mockImplementation(async url => (
+      url.includes('?group=')
+        ? expandedResponse
+        : response
+    ));
+
+    const groups = await fetchEspnStandings({
+      league,
+      seasonYear: 2026,
+      awayTeam: { id: teamIds[0] },
+      homeTeam: { id: teamIds[1] },
+    });
+
+    expect(groups.map(group => group.name)).toEqual(groupNames);
+    expect(groups.every(group => group.rows.some(row => row.isMatchupTeam))).toBe(true);
+    expect(requestJson).toHaveBeenCalledWith(
+      expect.stringContaining(`/${path}/standings?season=2026`),
+      expect.any(Object),
+    );
+    expect(requestJson).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects unsupported leagues, missing season years, and missing team IDs', async () => {
+    await expect(fetchEspnStandings({ league: 'BL3' })).rejects.toThrow(
+      'Standings are not available for BL3.',
+    );
+    await expect(fetchEspnStandings({
+      league: 'NBA',
+      awayTeam: { id: '1' },
+      homeTeam: { id: '2' },
+    })).rejects.toThrow('season year is missing');
+    await expect(fetchEspnStandings({
+      league: 'NBA',
+      seasonYear: 2027,
+      awayTeam: { id: '1' },
+    })).rejects.toThrow('team IDs are missing');
+    expect(requestJson).not.toHaveBeenCalled();
+  });
+});

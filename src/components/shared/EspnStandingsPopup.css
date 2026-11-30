@@ -1,0 +1,109 @@
+.standings-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 65%);
+}
+
+.standings-modal {
+  position: relative;
+  width: min(100%, 38rem);
+  max-height: min(85vh, 48rem);
+  overflow: auto;
+  padding: 2.8rem 1.25rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #222);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+}
+
+.standings-modal h2 {
+  margin: 0 0 1rem;
+  text-align: center;
+}
+
+.standings-close-btn {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.standings-close-btn:hover,
+.standings-close-btn:focus-visible {
+  background: rgb(127 127 127 / 18%);
+}
+
+.standings-group + .standings-group {
+  margin-top: 1.25rem;
+}
+
+.standings-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.standings-table-scroll {
+  overflow-x: auto;
+}
+
+.standings-modal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.standings-modal th,
+.standings-modal td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid rgb(127 127 127 / 25%);
+  white-space: nowrap;
+}
+
+.standings-modal thead th {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+.standings-modal th:nth-child(2),
+.standings-modal tbody th {
+  text-align: left;
+}
+
+.standings-modal tbody th {
+  font-weight: 400;
+}
+
+.standings-modal .standings-matchup-team > * {
+  font-weight: 700;
+}
+
+.standings-error {
+  color: #b42318;
+}
+
+.league-badge--interactive {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.league-badge--interactive:hover,
+.league-badge--interactive:focus-visible {
+  filter: brightness(1.12);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

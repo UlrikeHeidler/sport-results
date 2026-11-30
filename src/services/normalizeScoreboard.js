@@ -60,6 +60,7 @@ export const normalizeScoreboard = (data, league) => {
         id: event.id,
         league: league.toUpperCase(),
         snapshotFetchedAt,
+        seasonYear: data.leagues?.[0]?.season?.year ?? event.season?.year ?? null,
         seasonType: event.season ? { type: event.season.type, slug: event.season.slug } : null,
         status: normalizeStatus(competition?.status),
         broadcast: competition?.broadcast || null,

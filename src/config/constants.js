@@ -4,26 +4,65 @@
  * to eliminate duplication and provide a single source of truth.
  */
 
-// ESPN API Base URL
-export const ESPN_BASE_URL = 'https://site.api.espn.com/apis/site/v2/sports';
+// ESPN exposes site and standings APIs under separate versioned paths.
+export const ESPN_API_BASE_URL = 'https://site.api.espn.com/apis';
+const ESPN_SITE_API_BASE_URL = `${ESPN_API_BASE_URL}/site/v2/sports`;
+const ESPN_V2_API_BASE_URL = `${ESPN_API_BASE_URL}/v2/sports`;
 
 // API endpoints for different leagues
 export const API_ENDPOINTS = {
-  nfl: `${ESPN_BASE_URL}/football/nfl/scoreboard`,
-  nhl: `${ESPN_BASE_URL}/hockey/nhl/scoreboard`,
-  fcs: `${ESPN_BASE_URL}/football/college-football/scoreboard?groups=81`,
-  fbs: `${ESPN_BASE_URL}/football/college-football/scoreboard?groups=80`,
-  mlb: `${ESPN_BASE_URL}/baseball/mlb/scoreboard`,
-  wbc: `${ESPN_BASE_URL}/baseball/world-baseball-classic/scoreboard`,
-  bundesliga1: `${ESPN_BASE_URL}/soccer/ger.1/scoreboard`,
-  bundesliga2: `${ESPN_BASE_URL}/soccer/ger.2/scoreboard`,
-  dfb_pokal: `${ESPN_BASE_URL}/soccer/ger.dfb_pokal/scoreboard`,
-  ucl: `${ESPN_BASE_URL}/soccer/uefa.champions/scoreboard`,
-  fifa_world: `${ESPN_BASE_URL}/soccer/fifa.world/scoreboard`,
-  nba: `${ESPN_BASE_URL}/basketball/nba/scoreboard`,
-  ncaaw: `${ESPN_BASE_URL}/basketball/womens-college-basketball/scoreboard?groups=50`,
-  ncaam: `${ESPN_BASE_URL}/basketball/mens-college-basketball/scoreboard?groups=50`,
-  mls: `${ESPN_BASE_URL}/soccer/usa.1/scoreboard`
+  nfl: `${ESPN_SITE_API_BASE_URL}/football/nfl/scoreboard`,
+  nhl: `${ESPN_SITE_API_BASE_URL}/hockey/nhl/scoreboard`,
+  fcs: `${ESPN_SITE_API_BASE_URL}/football/college-football/scoreboard?groups=81`,
+  fbs: `${ESPN_SITE_API_BASE_URL}/football/college-football/scoreboard?groups=80`,
+  mlb: `${ESPN_SITE_API_BASE_URL}/baseball/mlb/scoreboard`,
+  wbc: `${ESPN_SITE_API_BASE_URL}/baseball/world-baseball-classic/scoreboard`,
+  bundesliga1: `${ESPN_SITE_API_BASE_URL}/soccer/ger.1/scoreboard`,
+  bundesliga2: `${ESPN_SITE_API_BASE_URL}/soccer/ger.2/scoreboard`,
+  dfb_pokal: `${ESPN_SITE_API_BASE_URL}/soccer/ger.dfb_pokal/scoreboard`,
+  ucl: `${ESPN_SITE_API_BASE_URL}/soccer/uefa.champions/scoreboard`,
+  fifa_world: `${ESPN_SITE_API_BASE_URL}/soccer/fifa.world/scoreboard`,
+  nba: `${ESPN_SITE_API_BASE_URL}/basketball/nba/scoreboard`,
+  ncaaw: `${ESPN_SITE_API_BASE_URL}/basketball/womens-college-basketball/scoreboard?groups=50`,
+  ncaam: `${ESPN_SITE_API_BASE_URL}/basketball/mens-college-basketball/scoreboard?groups=50`,
+  mls: `${ESPN_SITE_API_BASE_URL}/soccer/usa.1/scoreboard`
+};
+
+export const ESPN_STANDINGS_LEAGUES = {
+  nba: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/nba/standings`,
+    expandMatchedGroups: true,
+  },
+  nfl: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/football/nfl/standings`,
+    expandMatchedGroups: true,
+  },
+  nhl: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/hockey/nhl/standings`,
+    expandMatchedGroups: true,
+  },
+  bundesliga1: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/ger.1/standings`,
+    tableFormat: 'points',
+  },
+  bundesliga2: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/ger.2/standings`,
+    tableFormat: 'points',
+  },
+  mls: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/usa.1/standings`,
+    tableFormat: 'points',
+  },
+  ucl: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/uefa.champions/standings`,
+    tableFormat: 'points',
+  },
+  ncaam: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/mens-college-basketball/standings`,
+  },
+  ncaaw: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/womens-college-basketball/standings`,
+  },
 };
 
 export const OPENLIGADB_LEAGUES = ['bl3', 'del', 'del2'];

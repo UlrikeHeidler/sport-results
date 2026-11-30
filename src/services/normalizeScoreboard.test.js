@@ -32,4 +32,23 @@ describe('normalizeScoreboard rankings', () => {
     expect(game.homeTeam.ranking).toBe(12);
     expect(game.awayTeam.ranking).toBe(4);
   });
+
+  it('preserves the ESPN league season year for standings requests', () => {
+    const data = {
+      leagues: [{ season: { year: 2027 } }],
+      events: [{
+        id: 'seasoned-game',
+        date: '2026-11-29T18:00:00Z',
+        competitions: [{
+          status: { type: { name: 'STATUS_SCHEDULED', completed: false } },
+          competitors: [
+            { id: 'away', homeAway: 'away', team: { id: 'away', name: 'Away' } },
+            { id: 'home', homeAway: 'home', team: { id: 'home', name: 'Home' } },
+          ],
+        }],
+      }],
+    };
+
+    expect(normalizeScoreboard(data, 'nba')[0].seasonYear).toBe(2027);
+  });
 });

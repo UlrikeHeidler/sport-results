@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import BaseGameTile from './BaseGameTile';
 
+vi.mock('../../services/espnStandings', () => ({ fetchEspnStandings: vi.fn().mockResolvedValue([]) }));
+
 describe('BaseGameTile power-play marker', () => {
   it.each(['away', 'home'])('places the %s PP badge directly below its logo', side => {
     const awayTeam = { id: 'away-id', name: 'Away Team', abbreviation: 'AWY', score: 1, logo: '/away.png' };
@@ -125,6 +127,46 @@ describe('OpenLigaDB team names', () => {
       'title',
       'Team Two Long Name'
     );
+  });
+});
+
+describe('BaseGameTile ESPN standings badge', () => {
+  const game = {
+    id: 'nba-game',
+    league: 'NBA',
+    date: '2026-10-10T20:00:00Z',
+    status: { type: 'STATUS_SCHEDULED', state: 'pre', completed: false },
+    awayTeam: { id: 'away-id', name: 'Away Team', score: 0 },
+    homeTeam: { id: 'home-id', name: 'Home Team', score: 0 },
+  };
+
+  it.each([
+    'NBA', 'NFL', 'NHL', 'BUNDESLIGA1', 'BUNDESLIGA2', 'MLS', 'UCL', 'NCAAM', 'NCAAW',
+  ])('opens the standings popup for %s when its league badge is clicked', async league => {
+    render(
+      <BaseGameTile
+        game={{ ...game, league }}
+        colorCoding={false}
+        showTeamForm={false}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: `View ${league} standings` }));
+
+    expect(await screen.findByRole('dialog', { name: 'Standings' })).toBeInTheDocument();
+  });
+
+  it('leaves leagues outside the ESPN standings configuration non-interactive', () => {
+    render(
+      <BaseGameTile
+        game={{ ...game, id: 'bl3-game', league: 'BL3' }}
+        colorCoding={false}
+        showTeamForm={false}
+      />
+    );
+
+    expect(screen.getByText('BL3').tagName).toBe('SPAN');
+    expect(screen.queryByRole('button', { name: 'View BL3 standings' })).not.toBeInTheDocument();
   });
 });
 

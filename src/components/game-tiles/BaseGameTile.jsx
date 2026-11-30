@@ -2,7 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { formatGameTime, getStatusClass } from '../../services/gamePresentation';
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
-import { OPENLIGADB_LEAGUES, OPENLIGADB_SHOWSCORRER_LEAGUES } from '../../config/constants';
+import EspnStandingsPopup from '../shared/EspnStandingsPopup';
+import {
+  ESPN_STANDINGS_LEAGUES,
+  OPENLIGADB_LEAGUES,
+  OPENLIGADB_SHOWSCORRER_LEAGUES,
+} from '../../config/constants';
 
 const BaseGameTile = ({
   game,
@@ -20,6 +25,7 @@ const BaseGameTile = ({
   powerPlayTeamId = null,
   onToggleDetailMode
 }) => {
+  const [showStandings, setShowStandings] = useState(false);
   const statusClass = getStatusClass(game.status || {});
   const timeDisplay = formatGameTime(game.date || new Date(), game.status || {}, game.league);
   const leagueColors = getLeagueColors(game.league || 'nfl');
@@ -87,6 +93,10 @@ const BaseGameTile = ({
   const isHockey = /hockey|nhl/i.test(game.league || game.sport || '');
   const isOpenLigaDbGame = OPENLIGADB_LEAGUES.includes(String(game.league || '').toLowerCase());
   const hasOpenLigaDbScorers = OPENLIGADB_SHOWSCORRER_LEAGUES.includes(
+    String(game.league || '').toLowerCase()
+  );
+  const standingsEnabled = Object.hasOwn(
+    ESPN_STANDINGS_LEAGUES,
     String(game.league || '').toLowerCase()
   );
   const hideTeamNames = isOpenLigaDbGame;
@@ -203,12 +213,29 @@ const BaseGameTile = ({
   
   const renderGameStatus = () => (
     <div className={`game-header ${game.id}`}>
-      <span title={game.id} className={`league-badge`} style={colorCoding ? {
-        backgroundColor: leagueColors.primary,
-        color: 'white'
-      } : {}}>
-        {game.league}
-      </span>
+      {standingsEnabled ? (
+        <button
+          type="button"
+          title={`View ${game.league} standings`}
+          className="league-badge league-badge--interactive"
+          style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : {}}
+          aria-haspopup="dialog"
+          aria-label={`View ${game.league} standings`}
+          onClick={event => {
+            event.stopPropagation();
+            setShowStandings(true);
+          }}
+        >
+          {game.league}
+        </button>
+      ) : (
+        <span title={game.id} className="league-badge" style={colorCoding ? {
+          backgroundColor: leagueColors.primary,
+          color: 'white'
+        } : {}}>
+          {game.league}
+        </span>
+      )}
       {(game.seasonType?.type === 1 || game.seasonType?.slug === 'preseason') && (
         <span className="season-phase-badge" style={{
           borderColor: leagueColors.primary,
@@ -327,6 +354,9 @@ const BaseGameTile = ({
         </div>
       )}
 
+      {showStandings && (
+        <EspnStandingsPopup game={game} onClose={() => setShowStandings(false)} />
+      )}
     </div>
   );
 };
