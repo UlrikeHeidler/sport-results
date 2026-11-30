@@ -49,9 +49,9 @@ describe('fetchEspnStandings', () => {
       name: 'Central',
       tableFormat: 'record',
       rows: [
-        { id: '1', name: 'Away Team', abbreviation: null, logo: '', rank: 1, wins: 10, draws: 0, losses: 2, points: null, winPercentage: 0.833, gamesBehind: 0, isMatchupTeam: true },
-        { id: '3', name: 'Other Team', abbreviation: null, logo: '', rank: 2, wins: 8, draws: 0, losses: 4, points: null, winPercentage: 0.667, gamesBehind: 2, isMatchupTeam: false },
-        { id: '2', name: 'Home Team', abbreviation: null, logo: '', rank: 3, wins: 6, draws: 0, losses: 6, points: null, winPercentage: 0.5, gamesBehind: 4, isMatchupTeam: true },
+        { id: '1', name: 'Away Team', abbreviation: null, logo: '', rank: 1, wins: 10, draws: 0, losses: 2, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.833, gamesBehind: 0, note: null, isMatchupTeam: true },
+        { id: '3', name: 'Other Team', abbreviation: null, logo: '', rank: 2, wins: 8, draws: 0, losses: 4, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.667, gamesBehind: 2, note: null, isMatchupTeam: false },
+        { id: '2', name: 'Home Team', abbreviation: null, logo: '', rank: 3, wins: 6, draws: 0, losses: 6, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.5, gamesBehind: 4, note: null, isMatchupTeam: true },
       ],
     }]);
     expect(requestJson).toHaveBeenCalledTimes(1);
@@ -59,6 +59,123 @@ describe('fetchEspnStandings', () => {
       expect.stringContaining('/nba/standings?season=2027'),
       expect.any(Object),
     );
+  });
+
+  describe('games played and goal difference', () => {
+    // The service caches responses by URL, so each test needs its own season.
+    let season = 2300;
+    const matchup = () => ({
+      league: 'BUNDESLIGA1',
+      seasonYear: (season += 1),
+      awayTeam: { id: '124' },
+      homeTeam: { id: '133' },
+    });
+    const table = entries => ({
+      id: '10',
+      name: 'German Bundesliga',
+      children: [{ id: '1', name: '2026-27 German Bundesliga', standings: { entries } }],
+    });
+    const entry = (id, name, stats) => ({ team: { id, displayName: name }, stats });
+
+    it('reads gamesplayed and pointdifferential from the ESPN stats', async () => {
+      requestJson.mockResolvedValue(table([
+        entry('124', 'Borussia Dortmund', [
+          { type: 'gamesplayed', value: 11.0, displayValue: '11' },
+          { type: 'pointdifferential', value: 9.0, displayValue: '+9' },
+          { type: 'points', value: 24.0 },
+        ]),
+        entry('133', 'Schalke 04', [
+          { type: 'gamesplayed', value: 11.0 },
+          { type: 'pointdifferential', value: -13.0, displayValue: '-13' },
+          { type: 'points', value: 7.0 },
+        ]),
+      ]));
+
+      const [group] = await fetchEspnStandings(matchup());
+
+      expect(group.rows[0]).toMatchObject({ gamesPlayed: 11, goalDifference: 9, points: 24 });
+      expect(group.rows[1]).toMatchObject({ gamesPlayed: 11, goalDifference: -13, points: 7 });
+    });
+
+    it('keeps a goal difference of zero', async () => {
+      requestJson.mockResolvedValue(table([
+        entry('124', 'Borussia Dortmund', [{ type: 'pointdifferential', value: 0 }]),
+        entry('133', 'Schalke 04', []),
+      ]));
+
+      const [group] = await fetchEspnStandings(matchup());
+      expect(group.rows[0].goalDifference).toBe(0);
+    });
+
+    it('uses null when the stats are missing', async () => {
+      requestJson.mockResolvedValue(table([
+        entry('124', 'Borussia Dortmund', []),
+        entry('133', 'Schalke 04', [{ type: 'gamesplayed', value: 'n/a' }]),
+      ]));
+
+      const [group] = await fetchEspnStandings(matchup());
+      expect(group.rows[0]).toMatchObject({ gamesPlayed: null, goalDifference: null });
+      expect(group.rows[1]).toMatchObject({ gamesPlayed: null, goalDifference: null });
+    });
+  });
+
+  describe('qualification and relegation zones', () => {
+    // The service caches responses by URL, so each test needs its own season.
+    let season = 2400;
+    const matchup = () => ({
+      league: 'BUNDESLIGA1',
+      seasonYear: (season += 1),
+      awayTeam: { id: '124' },
+      homeTeam: { id: '133' },
+    });
+    const tableWithNote = note => ({
+      id: '10',
+      name: 'German Bundesliga',
+      children: [{
+        id: '1',
+        name: '2026-27 German Bundesliga',
+        standings: {
+          entries: [
+            { team: { id: '124', displayName: 'Borussia Dortmund' }, stats: [], ...(note === undefined ? {} : { note }) },
+            { team: { id: '133', displayName: 'Schalke 04' }, stats: [] },
+          ],
+        },
+      }],
+    });
+
+    it('reads the zone colour and description from the ESPN note', async () => {
+      requestJson.mockResolvedValue(tableWithNote({ color: '#81D6AC', description: 'Champions League', rank: 1 }));
+
+      const [group] = await fetchEspnStandings(matchup());
+
+      expect(group.rows[0].note).toEqual({ color: '#81D6AC', description: 'Champions League' });
+      expect(group.rows[1].note).toBeNull();
+    });
+
+    it('accepts short hex colours and trims whitespace', async () => {
+      requestJson.mockResolvedValue(tableWithNote({ color: ' #abc ', description: '  Europa League  ' }));
+
+      const [group] = await fetchEspnStandings(matchup());
+      expect(group.rows[0].note).toEqual({ color: '#abc', description: 'Europa League' });
+    });
+
+    it.each([
+      ['a named colour', { color: 'red', description: 'Relegation' }],
+      ['a CSS function', { color: 'rgb(0, 0, 0)', description: 'Relegation' }],
+      ['a value that tries to inject CSS', { color: '#fff; background: url(//evil.example/x)', description: 'Relegation' }],
+      ['a url()', { color: 'url(https://evil.example/x.png)', description: 'Relegation' }],
+      ['a non-string colour', { color: 123, description: 'Relegation' }],
+      ['a missing colour', { description: 'Relegation' }],
+      ['a missing description', { color: '#FF7F84' }],
+      ['a blank description', { color: '#FF7F84', description: '   ' }],
+      ['a non-string description', { color: '#FF7F84', description: { text: 'x' } }],
+      ['a note that is not an object', 'Relegation'],
+    ])('ignores %s', async (_label, note) => {
+      requestJson.mockResolvedValue(tableWithNote(note));
+
+      const [group] = await fetchEspnStandings(matchup());
+      expect(group.rows[0].note).toBeNull();
+    });
   });
 
   describe('team logos and abbreviations', () => {

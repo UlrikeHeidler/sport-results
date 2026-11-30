@@ -14,6 +14,11 @@ const formatGamesBehind = value => (
   value == null || !Number.isFinite(value) ? '—' : value === 0 ? '—' : value.toString()
 );
 
+const formatGoalDifference = value => {
+  if (value == null || !Number.isFinite(value)) return '—';
+  return value > 0 ? `+${value}` : String(value);
+};
+
 const getFocusable = container => Array.from(
   container.querySelectorAll('button, [href], input, select, textarea, [tabindex]'),
 ).filter(element => element.tabIndex >= 0 && !element.disabled);
@@ -136,6 +141,14 @@ const EspnStandingsPopup = ({ game, onClose }) => {
   };
 
   const isPoints = activeGroup?.tableFormat === 'points';
+  // Only show these columns when ESPN actually sent the numbers for this table.
+  const showGamesPlayed = isPoints && activeGroup.rows.some(row => row.gamesPlayed != null);
+  const showGoalDifference = isPoints && activeGroup.rows.some(row => row.goalDifference != null);
+  // Qualification and relegation zones, one legend entry per description in table order.
+  const zones = activeGroup
+    ? [...new Map(activeGroup.rows.filter(row => row.note).map(row => [row.note.description, row.note])).values()]
+    : [];
+  const showZones = zones.length > 0;
   const showTabs = !isLoading && !error && groups.length > 1;
 
   return createPortal(
@@ -224,14 +237,16 @@ const EspnStandingsPopup = ({ game, onClose }) => {
               aria-labelledby={groups.length > 1 ? tabId(activeGroup) : undefined}
             >
               <h3 className={groups.length > 1 ? 'standings-sr-only' : undefined}>{activeGroup.name}</h3>
-              <table className="standings-table">
+              <table className={`standings-table${showZones ? ' standings-table--zones' : ''}`}>
                 <thead>
                   <tr>
                     <th scope="col" className="standings-rank">#</th>
                     <th scope="col" className="standings-team">Team</th>
+                    {showGamesPlayed && <th scope="col" title="Games played" aria-label="Games played">GP</th>}
                     <th scope="col">W</th>
                     {isPoints && <th scope="col">D</th>}
                     <th scope="col">L</th>
+                    {showGoalDifference && <th scope="col" title="Goal difference" aria-label="Goal difference">+/-</th>}
                     {isPoints ? (
                       <th scope="col">PTS</th>
                     ) : (
@@ -249,7 +264,24 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                       aria-current={row.isMatchupTeam ? 'true' : undefined}
                       key={row.id}
                     >
-                      <td className="standings-rank">{row.rank}</td>
+                      <td className="standings-rank">
+                        {showZones ? (
+                          <span className="standings-rank-cell">
+                            {row.note ? (
+                              <span
+                                className="standings-zone-dot"
+                                role="img"
+                                aria-label={row.note.description}
+                                title={row.note.description}
+                                style={{ backgroundColor: row.note.color }}
+                              />
+                            ) : (
+                              <span className="standings-zone-dot standings-zone-dot--empty" aria-hidden="true" />
+                            )}
+                            {row.rank}
+                          </span>
+                        ) : row.rank}
+                      </td>
                       <th scope="row" className="standings-team">
                         <span className="standings-team-cell">
                           {row.logo && (
@@ -269,9 +301,11 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                           )}
                         </span>
                       </th>
+                      {showGamesPlayed && <td>{row.gamesPlayed ?? '—'}</td>}
                       <td>{row.wins ?? '—'}</td>
                       {isPoints && <td>{row.draws ?? '—'}</td>}
                       <td>{row.losses ?? '—'}</td>
+                      {showGoalDifference && <td>{formatGoalDifference(row.goalDifference)}</td>}
                       {isPoints ? (
                         <td>{row.points ?? '—'}</td>
                       ) : (
@@ -284,6 +318,20 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                   ))}
                 </tbody>
               </table>
+              {showZones && (
+                <ul className="standings-legend" aria-label="Table zones">
+                  {zones.map(zone => (
+                    <li className="standings-legend-item" key={zone.description}>
+                      <span
+                        className="standings-legend-swatch"
+                        aria-hidden="true"
+                        style={{ backgroundColor: zone.color }}
+                      />
+                      {zone.description}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

@@ -181,6 +181,59 @@
   z-index: 3;
 }
 
+/* Qualification and relegation zones ------------------------------------- */
+
+.standings-table--zones {
+  --standings-rank-width: 3rem;
+}
+
+.standings-rank-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.standings-zone-dot,
+.standings-legend-swatch {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  /* soft outline so the pale ESPN colours stay visible on a white background */
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 40%);
+}
+
+.standings-zone-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+/* Keeps rank numbers lined up in rows that are not in a zone */
+.standings-zone-dot--empty {
+  visibility: hidden;
+}
+
+.standings-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #666);
+}
+
+.standings-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.standings-legend-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
 .standings-team-cell {
   display: inline-flex;
   align-items: center;

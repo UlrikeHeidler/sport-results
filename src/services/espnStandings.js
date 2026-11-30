@@ -25,6 +25,17 @@ const getStatsByType = stats => new Map(
   ]),
 );
 
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+// ESPN marks qualification and relegation places with a note such as
+// { color: '#81D6AC', description: 'Champions League' }. The colour ends up in a style
+// attribute, so only plain hex colours are accepted.
+const getZoneNote = note => {
+  const color = typeof note?.color === 'string' ? note.color.trim() : '';
+  const description = typeof note?.description === 'string' ? note.description.trim() : '';
+  return HEX_COLOR.test(color) && description ? { color, description } : null;
+};
+
 const getStandingRow = (entry, index, matchupTeamIds) => {
   const team = entry.team;
   if (team?.id == null || (!team.displayName && !team.name)) {
@@ -38,9 +49,12 @@ const getStandingRow = (entry, index, matchupTeamIds) => {
     abbreviation: team.abbreviation || null,
     logo: safeImageUrl(team.logos?.[0]?.href ?? team.logo),
     rank: index + 1,
+    note: getZoneNote(entry.note),
     wins: stats.get('wins') ?? null,
     draws: stats.get('ties') ?? null,
     losses: stats.get('losses') ?? null,
+    gamesPlayed: stats.get('gamesplayed') ?? null,
+    goalDifference: stats.get('pointdifferential') ?? null,
     points: stats.get('points') ?? null,
     winPercentage: stats.get('winpercent') ?? null,
     gamesBehind: stats.get('gamesbehind') ?? null,

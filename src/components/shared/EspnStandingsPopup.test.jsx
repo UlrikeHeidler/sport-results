@@ -332,6 +332,196 @@ describe('EspnStandingsPopup design and behavior', () => {
     });
   });
 
+  describe('games played and goal difference (league tables)', () => {
+    const leagueGame = { ...game, league: 'BUNDESLIGA1' };
+    const leagueRow = (overrides = {}) => makeRow({
+      wins: 7,
+      draws: 3,
+      losses: 1,
+      points: 24,
+      gamesPlayed: 11,
+      goalDifference: 9,
+      ...overrides,
+    });
+    const leagueGroup = rows => ({ id: '1', name: 'Bundesliga', tableFormat: 'points', rows });
+    const cellsOf = name => within(screen.getByRole('row', { name }))
+      .getAllByRole('cell')
+      .map(cell => cell.textContent);
+
+    it('adds GP and +/- columns around the results', async () => {
+      fetchEspnStandings.mockResolvedValue([leagueGroup([leagueRow({ name: 'Dortmund' })])]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Bundesliga' });
+
+      expect(screen.getAllByRole('columnheader').map(header => header.textContent))
+        .toEqual(['#', 'Team', 'GP', 'W', 'D', 'L', '+/-', 'PTS']);
+      expect(cellsOf(/Dortmund/)).toEqual(['1', '11', '7', '3', '1', '+9', '24']);
+    });
+
+    it('gives the new headers readable names', async () => {
+      fetchEspnStandings.mockResolvedValue([leagueGroup([leagueRow()])]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Bundesliga' });
+
+      expect(screen.getByRole('columnheader', { name: 'Games played' })).toHaveTextContent('GP');
+      expect(screen.getByRole('columnheader', { name: 'Goal difference' })).toHaveTextContent('+/-');
+    });
+
+    it.each([
+      [9, '+9'],
+      [20, '+20'],
+      [0, '0'],
+      [-4, '-4'],
+      [-14, '-14'],
+      [null, '—'],
+    ])('shows a goal difference of %s as %s', async (value, shown) => {
+      fetchEspnStandings.mockResolvedValue([leagueGroup([
+        leagueRow({ name: 'Dortmund', goalDifference: value }),
+        // keeps the +/- column visible when the row under test has no value
+        leagueRow({ id: '9', name: 'Other', goalDifference: 1 }),
+      ])]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Bundesliga' });
+
+      expect(cellsOf(/Dortmund/)[5]).toBe(shown);
+    });
+
+    it('shows a dash for a single missing games-played value', async () => {
+      fetchEspnStandings.mockResolvedValue([leagueGroup([
+        leagueRow({ name: 'Dortmund', gamesPlayed: null }),
+        leagueRow({ id: '9', name: 'Other' }),
+      ])]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Bundesliga' });
+
+      expect(cellsOf(/Dortmund/)[1]).toBe('—');
+    });
+
+    it('leaves out a column when ESPN sent no numbers for it', async () => {
+      fetchEspnStandings.mockResolvedValue([leagueGroup([
+        leagueRow({ name: 'Dortmund', gamesPlayed: null }),
+        leagueRow({ id: '9', name: 'Other', gamesPlayed: null }),
+      ])]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Bundesliga' });
+
+      expect(screen.queryByRole('columnheader', { name: 'Games played' })).not.toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'Goal difference' })).toBeInTheDocument();
+      expect(cellsOf(/Dortmund/)).toEqual(['1', '7', '3', '1', '+9', '24']);
+    });
+
+    it('does not add the columns to win-loss tables', async () => {
+      fetchEspnStandings.mockResolvedValue([{
+        id: '1',
+        name: 'Central',
+        tableFormat: 'record',
+        rows: [makeRow({ name: 'Away Team', gamesPlayed: 12, goalDifference: 5 })],
+      }]);
+      render(<EspnStandingsPopup game={game} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Central' });
+
+      expect(screen.queryByRole('columnheader', { name: 'Games played' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: 'Goal difference' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('qualification and relegation zones', () => {
+    const leagueGame = { ...game, league: 'BUNDESLIGA1' };
+    const championsLeague = { color: '#81D6AC', description: 'Champions League' };
+    const europaLeague = { color: '#B2BFD0', description: 'Europa League' };
+    const relegation = { color: '#FF7F84', description: 'Relegation' };
+    const zoneRows = () => [
+      makeRow({ id: '1', name: 'Dortmund', rank: 1, note: championsLeague }),
+      makeRow({ id: '2', name: 'Bayern', rank: 2, note: championsLeague }),
+      makeRow({ id: '3', name: 'Leverkusen', rank: 3, note: europaLeague }),
+      makeRow({ id: '4', name: 'Mainz', rank: 4, note: null }),
+      makeRow({ id: '5', name: 'Union', rank: 5, note: relegation }),
+    ];
+    const renderZones = async rows => {
+      fetchEspnStandings.mockResolvedValue([{ id: '1', name: 'Bundesliga', tableFormat: 'points', rows }]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'Bundesliga' });
+    };
+
+    it('marks each zone with a coloured dot that has an accessible name', async () => {
+      await renderZones(zoneRows());
+
+      const dortmund = within(screen.getByRole('row', { name: /Dortmund/ })).getByRole('img');
+      expect(dortmund).toHaveAccessibleName('Champions League');
+      expect(dortmund).toHaveAttribute('title', 'Champions League');
+      expect(dortmund).toHaveStyle({ backgroundColor: '#81D6AC' });
+
+      expect(within(screen.getByRole('row', { name: /Leverkusen/ })).getByRole('img'))
+        .toHaveAccessibleName('Europa League');
+      expect(within(screen.getByRole('row', { name: /Union/ })).getByRole('img'))
+        .toHaveStyle({ backgroundColor: '#FF7F84' });
+    });
+
+    it('keeps rank numbers readable and aligned for teams outside any zone', async () => {
+      await renderZones(zoneRows());
+
+      const mainz = screen.getByRole('row', { name: /Mainz/ });
+      expect(within(mainz).queryByRole('img')).not.toBeInTheDocument();
+      expect(mainz.querySelector('.standings-zone-dot--empty')).toHaveAttribute('aria-hidden', 'true');
+      expect(within(mainz).getAllByRole('cell')[0]).toHaveTextContent('4');
+      expect(within(screen.getByRole('row', { name: /Dortmund/ })).getAllByRole('cell')[0]).toHaveTextContent('1');
+    });
+
+    it('lists each zone once in a legend, in table order', async () => {
+      await renderZones(zoneRows());
+
+      const legend = screen.getByRole('list', { name: 'Table zones' });
+      expect(within(legend).getAllByRole('listitem').map(item => item.textContent))
+        .toEqual(['Champions League', 'Europa League', 'Relegation']);
+      expect(legend.querySelector('.standings-legend-swatch')).toHaveStyle({ backgroundColor: '#81D6AC' });
+      expect(legend.querySelector('.standings-legend-swatch')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('gives the table room for the markers', async () => {
+      await renderZones(zoneRows());
+      expect(document.querySelector('.standings-table')).toHaveClass('standings-table--zones');
+    });
+
+    it('shows no markers or legend when ESPN sent no zones', async () => {
+      await renderZones([
+        makeRow({ id: '1', name: 'Dortmund', rank: 1 }),
+        makeRow({ id: '2', name: 'Bayern', rank: 2, note: null }),
+      ]);
+
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Table zones' })).not.toBeInTheDocument();
+      expect(document.querySelector('.standings-table')).not.toHaveClass('standings-table--zones');
+      expect(within(screen.getByRole('row', { name: /Dortmund/ })).getAllByRole('cell')[0]).toHaveTextContent('1');
+    });
+
+    it('still highlights the matchup teams in a table with zones', async () => {
+      await renderZones([
+        makeRow({ id: '1', name: 'Dortmund', rank: 1, note: championsLeague, isMatchupTeam: true }),
+        makeRow({ id: '2', name: 'Bayern', rank: 2, note: championsLeague }),
+      ]);
+
+      expect(screen.getByRole('row', { name: /Dortmund/ })).toHaveAttribute('aria-current', 'true');
+      expect(screen.getByRole('row', { name: /Bayern/ })).not.toHaveAttribute('aria-current');
+    });
+
+    it('builds the legend for the selected tab only', async () => {
+      fetchEspnStandings.mockResolvedValue([
+        { id: '1', name: 'Group A', tableFormat: 'points', rows: [makeRow({ id: '1', name: 'Dortmund', note: championsLeague })] },
+        { id: '2', name: 'Group B', tableFormat: 'points', rows: [makeRow({ id: '2', name: 'Union', note: relegation })] },
+      ]);
+      render(<EspnStandingsPopup game={leagueGame} onClose={vi.fn()} />);
+      await screen.findByRole('tablist');
+
+      expect(within(screen.getByRole('list', { name: 'Table zones' })).getAllByRole('listitem'))
+        .toHaveLength(1);
+      expect(screen.getByRole('list', { name: 'Table zones' })).toHaveTextContent('Champions League');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Group B' }));
+      expect(screen.getByRole('list', { name: 'Table zones' })).toHaveTextContent('Relegation');
+      expect(screen.getByRole('list', { name: 'Table zones' })).not.toHaveTextContent('Champions League');
+    });
+  });
+
   describe('loading and errors', () => {
     it('shows a skeleton for sighted users and text for screen readers', () => {
       fetchEspnStandings.mockReturnValue(new Promise(() => {}));
