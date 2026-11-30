@@ -1,5 +1,6 @@
 import { normalizeSituation } from './normalizeSituation';
 import { normalizeStatus } from './normalizeStatus';
+import { safeImageUrl } from '../utils/safeUrl';
 
 /**
  * Convert an ESPN scoreboard response into the app's game model.
@@ -70,7 +71,7 @@ export const normalizeScoreboard = (data, league) => {
           abbreviation: homeTeam.team.abbreviation,
           ranking: homeTeam.curatedRank?.current ?? null,
           score: homeTeam.score || '0',
-          logo: homeTeam.team.logo || '',
+          logo: safeImageUrl(homeTeam.team.logo),
           winner: homeTeam.winner ?? false,
           shootoutScore: homeTeam.shootoutScore ?? null,
           hits: homeTeam.hits ?? null,
@@ -83,7 +84,7 @@ export const normalizeScoreboard = (data, league) => {
           abbreviation: awayTeam.team.abbreviation,
           ranking: awayTeam.curatedRank?.current ?? null,
           score: awayTeam.score || '0',
-          logo: awayTeam.team.logo || '',
+          logo: safeImageUrl(awayTeam.team.logo),
           winner: awayTeam.winner ?? false,
           shootoutScore: awayTeam.shootoutScore ?? null,
           hits: awayTeam.hits ?? null,

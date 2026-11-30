@@ -1,5 +1,6 @@
 import { requestJson } from './apiRequest';
 import { OPENLIGADB_LEAGUES } from '../config/constants';
+import { safeImageUrl } from '../utils/safeUrl';
 
 const API_BASE_URL = 'https://api.openligadb.de/getmatchdata';
 const OPENLIGADB_REQUEST_INTERVAL_MS = 60_000;
@@ -267,7 +268,7 @@ export const normalizeOpenLigaMatch = (match, league, now = new Date()) => {
     name: team.teamName,
     abbreviation: team.shortName || team.tla || team.teamName,
     score: String(teamScore),
-    logo: team.teamIconUrl || '',
+    logo: safeImageUrl(team.teamIconUrl),
     winner: Boolean(match.matchIsFinished && teamScore > opponentScore),
   });
 

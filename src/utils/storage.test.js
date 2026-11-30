@@ -58,4 +58,26 @@ describe('settings storage', () => {
     expect(localStorage.getItem('sportsAppSettings')).toBeNull();
     expect(document.cookie).not.toContain('sportsAppSettings=');
   });
+
+  it('drops unknown keys and invalid values from stored settings', () => {
+    localStorage.setItem('sportsAppSettings', JSON.stringify({
+      darkMode: 'yes',
+      selectedLeagues: { not: 'an array' },
+      refreshInterval: 1,
+      hiddenTeams: ['a', 1],
+      rankedOnlyFilters: { ncaam: 'x' },
+      injected: '<script>',
+      colorCoding: false,
+      selectedLeagues2: [],
+    }));
+
+    expect(loadSettings()).toEqual({ colorCoding: false });
+  });
+
+  it('returns null for corrupt or non-object stored settings', () => {
+    localStorage.setItem('sportsAppSettings', '{not json');
+    expect(loadSettings()).toBeNull();
+    localStorage.setItem('sportsAppSettings', '[1,2]');
+    expect(loadSettings()).toBeNull();
+  });
 });
