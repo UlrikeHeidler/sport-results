@@ -38,10 +38,8 @@ This document summarizes the comprehensive code improvements implemented for the
 - **Benefits**: Reliable code quality, regression prevention, development confidence
 
 ### 6. Accessibility Improvements
-- **Created**: Comprehensive accessibility utilities (`src/utils/accessibility.ts`)
-- **Added**: ARIA live regions, keyboard navigation, focus management
-- **Implemented**: Screen reader support and color contrast utilities
-- **Benefits**: WCAG compliance, inclusive user experience, better usability
+- **Removed**: Unused accessibility utility module (`src/utils/accessibility.ts`); nothing in the app imported it
+- **Current behavior**: Accessibility relies on semantic markup and ARIA attributes in the components themselves
 
 ### 7. Bundle Size Optimization
 - **Enhanced**: Vite configuration with code splitting (`vite.config.js`)
@@ -60,10 +58,8 @@ This document summarizes the comprehensive code improvements implemented for the
 - **Guidance**: If a raw-HTML sink is added, sanitize at that sink with DOMPurify
 
 ### 10. Memory Management & Cleanup
-- **Created**: Memory leak detection system (`src/utils/memoryManagement.ts`)
-- **Added**: Optimized hooks for event listeners, timers, and observers
-- **Implemented**: Automatic cleanup and performance monitoring
-- **Benefits**: Prevented memory leaks, better performance, resource optimization
+- **Removed**: Unused memory-management utilities (`src/utils/memoryManagement.ts`); nothing in the app imported them
+- **Current behavior**: Components clean up their own timers, listeners and requests (for example via `AbortController`)
 
 ## 📁 New File Structure
 
@@ -73,8 +69,6 @@ src/
 │   └── index.ts                    # Comprehensive TypeScript definitions
 ├── utils/
 │   ├── errors.ts                   # Enhanced error handling system
-│   ├── accessibility.ts            # Accessibility helpers and ARIA support
-│   ├── memoryManagement.ts        # Memory leak prevention and monitoring
 │   └── __tests__/
 │       └── gameHelpers.test.ts     # Comprehensive test suite
 ├── components/
