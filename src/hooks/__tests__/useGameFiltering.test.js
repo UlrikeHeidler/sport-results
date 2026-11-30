@@ -85,15 +85,46 @@ describe('useGameFiltering — league filtering', () => {
   it('does not hide games from the selected date as yesterday results', () => {
     const yesterday = finalGame('selected-final');
     yesterday.date = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const yesterdayDate = `${yesterday.date.getFullYear()}-${String(yesterday.date.getMonth() + 1).padStart(2, '0')}-${String(yesterday.date.getDate()).padStart(2, '0')}`;
     const { filteredGames } = renderHook(() => useGameFiltering({
       games: { MLB: [yesterday] },
       selectedLeagues: ['MLB'],
       hiddenTeams: [],
       showYesterdayResults: false,
-      selectedDate: '2000-01-02'
+      selectedDate: yesterdayDate
     })).result.current;
 
     expect(filteredGames.map(game => game.id)).toEqual(['selected-final']);
+  });
+
+  it('excludes games from today when a past calendar date is selected', () => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const selectedDate = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+    const games = {
+      BL3: [
+        {
+          ...schedGame('past-game'),
+          league: 'BL3',
+          date: new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 15),
+        },
+        {
+          ...schedGame('today-game'),
+          league: 'BL3',
+          date: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 15),
+        },
+      ],
+    };
+
+    const { filteredGames } = renderHook(() => useGameFiltering({
+      games,
+      selectedLeagues: ['BL3'],
+      hiddenTeams: [],
+      selectedDate,
+    })).result.current;
+
+    expect(filteredGames.map(game => game.id)).toEqual(['past-game']);
   });
 });
 

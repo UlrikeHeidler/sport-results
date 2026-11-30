@@ -26,6 +26,10 @@ export const API_ENDPOINTS = {
   mls: `${ESPN_BASE_URL}/soccer/usa.1/scoreboard`
 };
 
+export const OPENLIGADB_LEAGUES = ['bl3', 'del', 'del2'];
+export const OPENLIGADB_HOCKEY_LEAGUES = ['del', 'del2'];
+export const OPENLIGADB_SHOWSCORRER_LEAGUES = ['bl3'];
+
 // Game status types - consolidated from multiple files
 export const STATUS_TYPES = {
   // Ongoing/Live statuses
@@ -98,6 +102,20 @@ export const LEAGUE_INFO = {
     sport: 'Hockey',
     category: 'professional'
   },
+  del: {
+    name: 'DEL',
+    fullName: 'Deutsche Eishockey Liga',
+    emoji: '🏒',
+    sport: 'Hockey',
+    category: 'professional'
+  },
+  del2: {
+    name: 'DEL2',
+    fullName: 'DEL2',
+    emoji: '🏒',
+    sport: 'Hockey',
+    category: 'professional'
+  },
   mlb: { 
     name: 'MLB', 
     fullName: 'Major League Baseball', 
@@ -123,6 +141,13 @@ export const LEAGUE_INFO = {
     name: 'BL2', 
     fullName: 'German Bundesliga 2', 
     emoji: '⚽', 
+    sport: 'Soccer',
+    category: 'professional'
+  },
+  bl3: {
+    name: '3. Liga',
+    fullName: 'German 3. Liga',
+    emoji: '⚽',
     sport: 'Soccer',
     category: 'professional'
   },
@@ -191,6 +216,18 @@ export const LEAGUE_COLORS = {
     accent: '#FCB514',
     background: '#f0f8ff'
   },
+  del: {
+    primary: '#003A70',
+    secondary: '#FFFFFF',
+    accent: '#D71920',
+    background: '#f0f8ff'
+  },
+  del2: {
+    primary: '#003A70',
+    secondary: '#FFFFFF',
+    accent: '#D71920',
+    background: '#f0f8ff'
+  },
   fcs: {
     primary: '#8B0000',
     secondary: '#FFD700',
@@ -225,6 +262,12 @@ export const LEAGUE_COLORS = {
     primary: '#005CA9',
     secondary: '#FFFFFF',
     accent: '#E30613',
+    background: '#f0f8ff'
+  },
+  bl3: {
+    primary: '#008751',
+    secondary: '#FFFFFF',
+    accent: '#FFD700',
     background: '#f0f8ff'
   },
   dfb_pokal: {
@@ -274,16 +317,16 @@ export const LEAGUE_COLORS = {
 // Sport groups for UI organization
 export const SPORT_GROUPS = [
   { sport: 'Football', leagues: ['nfl', 'fbs', 'fcs'] },
-  { sport: 'Hockey', leagues: ['nhl'] },
+  { sport: 'Hockey', leagues: ['nhl', 'del', 'del2'] },
   { sport: 'Baseball', leagues: ['mlb', 'wbc'] },
-  { sport: 'Soccer', leagues: ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'mls'] },
+  { sport: 'Soccer', leagues: ['bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'mls'] },
   { sport: 'Basketball', leagues: ['nba', 'ncaam', 'ncaaw'] }
 ];
 
 // Available leagues list
 export const AVAILABLE_LEAGUES = [
-  'nfl', 'fbs', 'fcs', 'nhl', 'mlb', 'wbc', 
-  'bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'mls',
+  'nfl', 'fbs', 'fcs', 'nhl', 'del', 'del2', 'mlb', 'wbc',
+  'bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'mls',
   'nba', 'ncaam', 'ncaaw'
 ];
 

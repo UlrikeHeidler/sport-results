@@ -8,6 +8,8 @@ import {
 } from '../config/constants';
 import { normalizeScoreboard } from './normalizeScoreboard';
 import { requestJson } from './apiRequest';
+import { fetchOpenLigaDbGames } from './openLigaDbApi';
+import { OPENLIGADB_LEAGUES } from '../config/constants';
 
 const GAME_SUMMARY_CACHE_TTL_MS = 4000;
 const gameSummaryCache = new Map();
@@ -100,7 +102,13 @@ export const fetchGames = async (league, dateFilter = null, { signal } = {}) => 
   let url;
 
   try {
-    const baseEndpoint = API_ENDPOINTS[league.toLowerCase()];
+    const normalizedLeague = league.toLowerCase();
+    if (OPENLIGADB_LEAGUES.includes(normalizedLeague)) {
+      const selectedDate = dateFilter ? getDateFilter(dateFilter) : getDateString(new Date());
+      return await fetchOpenLigaDbGames(normalizedLeague, selectedDate, { signal });
+    }
+
+    const baseEndpoint = API_ENDPOINTS[normalizedLeague];
     if (!baseEndpoint) {
       throw new ApiError(`Unsupported league: ${league}`);
     }

@@ -17,6 +17,7 @@ export const TeamLogo = ({ team, size = 36 }) => {
     <img 
       src={team.logo}
       alt={`${team.name} logo`}
+      title={team.name}
       className="team-logo"
       loading="lazy"
       decoding="async"

@@ -4,6 +4,7 @@ import { useSoccerTimeline } from '../../hooks/useSoccerTimeline';
 import { SoccerTimeline } from '../shared/SoccerTimeline';
 import './GameTiles.soccer.css';
 import { isGameOngoing } from '../../services/gameUtils';
+import { OPENLIGADB_LEAGUES, OPENLIGADB_SHOWSCORRER_LEAGUES } from '../../config/constants';
 
 // Return the display icon for a timeline event type, or null if it shouldn't appear in the scorer list
 function getEventIcon(typeText) {
@@ -36,7 +37,9 @@ const SoccerGameTile = (props) => {
     game.awayTeam?.score,
     game.situation
   ]);
-  const timeline = useSoccerTimeline(game.league, game.id, snapshotKey);
+  const fetchedTimeline = useSoccerTimeline(game.league, game.id, snapshotKey);
+  const isOpenLigaDbGame = OPENLIGADB_LEAGUES.includes(game.league.toLowerCase());
+  const timeline = isOpenLigaDbGame ? game.goals ?? [] : fetchedTimeline;
   const [activeScorerKey, setActiveScorerKey] = useState(null);
 
   const handleScorerClick = useCallback((key, e) => {
@@ -55,6 +58,11 @@ const SoccerGameTile = (props) => {
 
   const renderAdditionalInfo = () => {
     const { isInDetailMode } = props;
+
+    if (
+      isOpenLigaDbGame &&
+      !OPENLIGADB_SHOWSCORRER_LEAGUES.includes(game.league.toLowerCase())
+    ) return null;
 
     // Goals and cards only — no substitutions in the scorer list
     const scorerEvents = timeline.filter(e => getEventIcon(e.type?.text ?? '') !== null);

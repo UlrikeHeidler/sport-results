@@ -9,6 +9,7 @@ import HockeyGameTile from './HockeyGameTile';
 import SoccerGameTile from './SoccerGameTile';
 import './GameTiles.css';
 import { debug } from '../../utils/logger';
+import { LEAGUE_INFO, OPENLIGADB_LEAGUES } from '../../config/constants';
 
 const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = true, provided, snapshot, showTeamForm = true, isPinned = false, onTogglePin, isInDetailMode = false, onToggleDetailMode }) => {
   // Select the appropriate tile component based on league/sport
@@ -27,11 +28,11 @@ const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = tru
       return FootballGameTile;
     }
     
-    if (league === 'nhl') {
+    if (LEAGUE_INFO[league]?.sport === 'Hockey') {
       return HockeyGameTile;
     }
     
-    if (league === 'mls' || league === 'bundesliga1' || league === 'bundesliga2' || league === 'ucl' || league === 'dfb_pokal' || league === 'fifa_world') {
+    if (league === 'mls' || league === 'bundesliga1' || league === 'bundesliga2' || OPENLIGADB_LEAGUES.includes(league) || league === 'ucl' || league === 'dfb_pokal' || league === 'fifa_world') {
       return SoccerGameTile;
     }
     

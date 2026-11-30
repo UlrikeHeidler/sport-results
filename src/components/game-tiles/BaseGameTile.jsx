@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { formatGameTime, getStatusClass } from '../../services/gamePresentation';
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
+import { OPENLIGADB_LEAGUES, OPENLIGADB_SHOWSCORRER_LEAGUES } from '../../config/constants';
 
 const BaseGameTile = ({
   game,
@@ -84,6 +85,11 @@ const BaseGameTile = ({
   const isFootball = /football|fbs|fcs|ncaaf|nfl|cfb/i.test(game.league || game.sport || '');
   const isBasketball = /nba|ncaam|ncaaw/i.test(game.league || game.sport || '');
   const isHockey = /hockey|nhl/i.test(game.league || game.sport || '');
+  const isOpenLigaDbGame = OPENLIGADB_LEAGUES.includes(String(game.league || '').toLowerCase());
+  const hasOpenLigaDbScorers = OPENLIGADB_SHOWSCORRER_LEAGUES.includes(
+    String(game.league || '').toLowerCase()
+  );
+  const hideTeamNames = isOpenLigaDbGame;
 
   const renderTeamLogo = (team) => {
     const showTimeouts = isInDetailMode && (isFootball || isBasketball) && team?.logo &&
@@ -158,7 +164,9 @@ const BaseGameTile = ({
     const teamInfo = (
       <div className={`team-info${isHome ? ' home' : ''}`}>
         {isHome ? <TeamRanking team={team} /> : teamLogo}
-        <TeamName team={team} game={game} isHome={isHome} showForm={showTeamForm} />
+        {!hideTeamNames && (
+          <TeamName team={team} game={game} isHome={isHome} showForm={showTeamForm} />
+        )}
         {isHome ? teamLogo : <TeamRanking team={team} />}
       </div>
     );
@@ -301,14 +309,19 @@ const BaseGameTile = ({
 
       {/* Debug information removed: avoid noisy console output in render */}
 
-      {!isGameFinal(game.status) && (
+      {(!isGameFinal(game.status) || game.status?.resultsPending) && (
         <div className="game-time">
           {timeDisplay}
         </div>
       )}
 
        {/* Render additional info — shown for live/final games */}
-      {game.status && (isGameOngoing(game.status) || isGameFinal(game.status)) && customRenderAdditionalInfo && !(isInDetailMode && isHockey) && (
+      {game.status &&
+        (!isOpenLigaDbGame || (hasOpenLigaDbScorers && game.goals?.length > 0)) &&
+        !game.status.resultsPending &&
+        (isGameOngoing(game.status) || isGameFinal(game.status)) &&
+        customRenderAdditionalInfo &&
+        !(isInDetailMode && isHockey) && (
         <div className="additional-info-wrapper">
           {customRenderAdditionalInfo()}
         </div>

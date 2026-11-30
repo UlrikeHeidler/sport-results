@@ -2,6 +2,7 @@ import React from 'react';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import GameTile from '../game-tiles/GameTileFactory';
 import DetailPane from '../detail/DetailPane';
+import { OPENLIGADB_LEAGUES } from '../../config/constants';
 import './DateNavigation.css';
 
 const GamesGrid = ({
@@ -46,7 +47,9 @@ const GamesGrid = ({
                 isPinned={pinnedIds.has(gameKey)}
                 onTogglePin={() => togglePin(gameKey)}
                 isInDetailMode={isInDetailMode(gameKey)}
-                onToggleDetailMode={() => toggleDetailMode(gameKey)}
+                onToggleDetailMode={OPENLIGADB_LEAGUES.includes(game.league.toLowerCase())
+                  ? undefined
+                  : () => toggleDetailMode(gameKey)}
               />
             );
           })}
@@ -210,7 +213,12 @@ const ActiveGameLayout = ({
       </div>
     )}
 
-    {!loading && !error && (
+    {!error && (!loading || (
+      filteredGames.length > 0 &&
+      settings.selectedLeagues.some(league =>
+        OPENLIGADB_LEAGUES.includes(league.toLowerCase())
+      )
+    )) && (
       <GamesContent
         filteredGames={filteredGames}
         settings={settings}

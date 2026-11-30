@@ -1,45 +1,36 @@
 # Cookie & Privacy Notice
 ## Data Collection & Storage
-This application **does not use cookies** and **does not collect or transmit personal data** to any server.
+This application does not use analytics, advertising, or tracking technologies. It stores preferences in your browser and contacts sports-data providers directly to retrieve scores. Those requests necessarily disclose connection information (such as your IP address and standard request metadata) to the provider receiving the request.
 
-### What We Store Locally
-The app uses browser **localStorage** (not cookies) to save your preferences on your device only:
+### What We Store in Your Browser
+The app uses browser **localStorage** to save preferences on your device:
 
 - **Zoom level** - Your preferred display size
 - **Selected leagues** - Which sports leagues you want to see
 - **Refresh interval** - How often you want scores to update
 - **Team visibility** - Your favorite teams and hidden teams
 
-This data:
-- ✅ Stays on your device only
-- ✅ Is never transmitted to any server
-- ✅ Is not used for tracking or profiling
-- ✅ Can be cleared anytime via the Settings menu
+The app also uses a **cookie** named `openLigaDbEnabled` to remember whether you opted in to OpenLigaDB. This preference is saved for up to one year. OpenLigaDB access is disabled by default; enabling it allows the app to request 3. Liga, DEL, and DEL2 data. Turning it off prevents further OpenLigaDB requests. Other preferences remain in localStorage.
 
 ### Third-Party Data
-**ESPN API**: This app fetches live sports data from ESPN's public API. All sports data (scores, statistics, team information) is:
-- Owned by ESPN and/or its licensors
-- Retrieved in real-time for display purposes only
-- Not stored or collected by this application
-- Subject to ESPN's Terms of Use
+**ESPN**: Most supported leagues use ESPN's public API. When the app fetches those leagues, your browser sends requests directly to ESPN. ESPN's handling of request data and its sports data is governed by ESPN's own terms and policies.
+
+**OpenLigaDB**: 3. Liga, DEL, and DEL2 use the [OpenLigaDB API](https://www.openligadb.de/). Requests are made only when OpenLigaDB is enabled and one of those leagues is selected. The app requests season data and limits requests to at most one per minute. OpenLigaDB data is made available under the Open Database License (ODbL) 1.0. OpenLigaDB's handling of request data is governed by its own policies.
+
+Sports data is retrieved for display and may be cached temporarily in memory while the app is running. The app does not upload your settings, favorites, or browsing activity to either sports-data provider.
 
 **No Tracking**: We do not use:
-- ❌ Google Analytics or similar analytics tools
-- ❌ Advertising cookies or pixels
-- ❌ User profiling or behavioral tracking
-- ❌ Social media tracking scripts
-- ❌ Any third-party data collection services
-
-### Legal Compliance
-Under GDPR, ePrivacy Directive, and similar privacy laws, **strictly necessary storage** (like saving user preferences for functionality) does not require consent. This application only uses such necessary local storage.
+- Google Analytics or similar analytics tools
+- Advertising or tracking pixels
+- User profiling or behavioral tracking
+- Social media tracking scripts
 
 ### Your Rights
 You maintain full control over your data:
-- **Access**: All data is stored in your browser's localStorage
-- **Deletion**: Clear all settings via the Settings menu or browser tools
-- **Portability**: Data is stored in standard JSON format in localStorage
+- **Access and portability**: Preferences are stored in your browser's localStorage; the OpenLigaDB opt-in is stored in a cookie
+- **Deletion**: Clear app settings via the Settings menu, or remove the app's localStorage and cookie through your browser
 
 ### Questions?
-This is an educational project with no commercial purpose. We respect your privacy by design - we simply don't collect data.
+This is an educational project with no commercial purpose. The app does not operate its own analytics or data-collection service.
 
 For more information, see the License tab.

@@ -102,6 +102,155 @@ describe('BaseGameTile power-play marker', () => {
   });
 });
 
+describe('OpenLigaDB team names', () => {
+  it.each(['BL3', 'DEL', 'DEL2'])('hides inline team names and exposes them on %s logos', league => {
+    const game = {
+      id: 'openliga-game',
+      league,
+      date: '2026-10-10T20:00:00Z',
+      status: { type: 'STATUS_FINAL', state: 'post', completed: true },
+      awayTeam: { id: 'away-id', name: 'Team One Long Name', abbreviation: 'Team One Long Name', score: 1, logo: '/away.png' },
+      homeTeam: { id: 'home-id', name: 'Team Two Long Name', abbreviation: 'Team Two Long Name', score: 2, logo: '/home.png' },
+    };
+
+    render(<BaseGameTile game={game} colorCoding={false} showTeamForm={false} />);
+
+    expect(screen.queryByText('Team One Long Name')).not.toBeInTheDocument();
+    expect(screen.queryByText('Team Two Long Name')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Team One Long Name logo' })).toHaveAttribute(
+      'title',
+      'Team One Long Name'
+    );
+    expect(screen.getByRole('img', { name: 'Team Two Long Name logo' })).toHaveAttribute(
+      'title',
+      'Team Two Long Name'
+    );
+  });
+});
+
+describe('OpenLigaDB pending results display', () => {
+  it('shows dashes and the pending-results label instead of kickoff time', () => {
+    const game = {
+      id: 'pending-game',
+      league: 'DEL2',
+      date: new Date('2026-10-10T20:00:00Z'),
+      status: {
+        type: 'STATUS_FINAL',
+        completed: true,
+        resultsPending: true,
+        shortDetail: 'completed - pending results',
+      },
+      awayTeam: { id: 'away-id', name: 'Away', abbreviation: 'Away', score: '-', logo: '/away.png' },
+      homeTeam: { id: 'home-id', name: 'Home', abbreviation: 'Home', score: '-', logo: '/home.png' },
+    };
+
+    const { container } = render(
+      <BaseGameTile
+        game={game}
+        colorCoding={false}
+        showTeamForm={false}
+        renderAdditionalInfo={() => <div data-testid="additional-info">League detail</div>}
+      />
+    );
+
+    expect(screen.getAllByText('-')).toHaveLength(2);
+    expect(screen.getByText('completed - pending results')).toBeInTheDocument();
+    expect(screen.queryByText(/8:00 PM/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('additional-info')).not.toBeInTheDocument();
+    expect(container.querySelector('.additional-info-wrapper')).toBeNull();
+  });
+});
+
+describe('OpenLigaDB additional info', () => {
+  it.each(['DEL', 'DEL2'])('hides additional info for %s in every game state', league => {
+    const additionalInfo = () => <div data-testid="additional-info">League detail</div>;
+    const baseGame = {
+      id: `${league}-game`,
+      league,
+      date: new Date('2026-10-10T20:00:00Z'),
+      awayTeam: { id: 'away-id', name: 'Away', abbreviation: 'Away', score: 0 },
+      homeTeam: { id: 'home-id', name: 'Home', abbreviation: 'Home', score: 0 },
+    };
+    const { container, rerender } = render(
+      <BaseGameTile
+        game={{ ...baseGame, status: { type: 'STATUS_SCHEDULED', completed: false } }}
+        colorCoding={false}
+        showTeamForm={false}
+        renderAdditionalInfo={additionalInfo}
+      />
+    );
+
+    for (const status of [
+      { type: 'STATUS_SCHEDULED', completed: false },
+      { type: 'STATUS_IN_PROGRESS', completed: false },
+      { type: 'STATUS_FINAL', completed: true },
+    ]) {
+      rerender(
+        <BaseGameTile
+          game={{ ...baseGame, status }}
+          colorCoding={false}
+          showTeamForm={false}
+          renderAdditionalInfo={additionalInfo}
+        />
+      );
+
+      expect(container.querySelector('.additional-info-wrapper')).toBeNull();
+      expect(screen.queryByTestId('additional-info')).not.toBeInTheDocument();
+    }
+  });
+
+  it('allows the BL3 soccer scorer info wrapper', () => {
+    const game = {
+      id: 'BL3-game',
+      league: 'BL3',
+      date: new Date('2026-10-10T20:00:00Z'),
+      status: { type: 'STATUS_FINAL', completed: true },
+      goals: [{ team: 'home-id', type: { text: 'Goal' }, minute: "10'", description: 'Scorer' }],
+      awayTeam: { id: 'away-id', name: 'Away', abbreviation: 'Away', score: 0 },
+      homeTeam: { id: 'home-id', name: 'Home', abbreviation: 'Home', score: 1 },
+    };
+
+    const { container } = render(
+      <BaseGameTile
+        game={game}
+        colorCoding={false}
+        showTeamForm={false}
+        renderAdditionalInfo={() => <div data-testid="additional-info">Goal scorer</div>}
+      />
+    );
+
+    expect(container.querySelector('.additional-info-wrapper')).toBeInTheDocument();
+    expect(screen.getByTestId('additional-info')).toHaveTextContent('Goal scorer');
+  });
+
+  it.each([
+    ['live', { type: 'STATUS_IN_PROGRESS', completed: false }],
+    ['finished', { type: 'STATUS_FINAL', completed: true }],
+  ])('hides BL3 additional info when a %s game has no goals', (_state, status) => {
+    const game = {
+      id: 'BL3-game-no-goals',
+      league: 'BL3',
+      date: new Date('2026-10-10T20:00:00Z'),
+      status,
+      goals: [],
+      awayTeam: { id: 'away-id', name: 'Away', abbreviation: 'Away', score: 0 },
+      homeTeam: { id: 'home-id', name: 'Home', abbreviation: 'Home', score: 0 },
+    };
+
+    const { container } = render(
+      <BaseGameTile
+        game={game}
+        colorCoding={false}
+        showTeamForm={false}
+        renderAdditionalInfo={() => <div data-testid="additional-info">Goal scorer</div>}
+      />
+    );
+
+    expect(container.querySelector('.additional-info-wrapper')).toBeNull();
+    expect(screen.queryByTestId('additional-info')).not.toBeInTheDocument();
+  });
+});
+
 describe('BaseGameTile pin button', () => {
   const finishedGame = {
     id: 'finished-game',

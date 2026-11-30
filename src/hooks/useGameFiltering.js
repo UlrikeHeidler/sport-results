@@ -44,6 +44,8 @@ export const useGameFiltering = ({
 }) => {
   const filteredAndSortedGames = useMemo(() => {
     const allGames = [];
+    const todayDate = getLocalDateInputValue();
+    const isHistoricalDate = selectedDate && selectedDate !== todayDate;
 
     // Combine all games from selected leagues
     selectedLeagues.forEach(league => {
@@ -57,6 +59,12 @@ export const useGameFiltering = ({
       const homeTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.homeTeam.id).toLowerCase());
       const awayTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.awayTeam.id).toLowerCase());
       if (homeTeamHidden || awayTeamHidden) return false;
+      if (isHistoricalDate) {
+        const gameDate = game.date instanceof Date ? game.date : new Date(game.date);
+        if (!Number.isFinite(gameDate.getTime()) || getLocalDateInputValue(gameDate) !== selectedDate) {
+          return false;
+        }
+      }
       const showingToday = !selectedDate || selectedDate === getLocalDateInputValue();
       if (!showYesterdayResults && showingToday && isYesterdayGame(game)) return false;
       const rankedFilter = Object.entries(RANKED_GAME_FILTERS).find(([, filter]) =>

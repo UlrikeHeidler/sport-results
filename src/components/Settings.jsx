@@ -8,7 +8,9 @@ const Settings = ({
   isOpen,
   onClose,
   availableTeams,
-  onClearStorage
+  onClearStorage,
+  openLigaDbEnabled,
+  onOpenLigaDbEnabledChange
 }) => {
   const [localSettings, setLocalSettings] = useState(settings);
 
@@ -32,6 +34,7 @@ const Settings = ({
 
   const handleReset = () => {
     setLocalSettings(DEFAULT_SETTINGS);
+    onOpenLigaDbEnabledChange(false);
   };
 
   const handleClearStorage = () => {
@@ -114,6 +117,21 @@ const Settings = ({
               />
               <span>Show team form indicators</span>
             </label>
+          </div>
+
+          <div className="setting-group">
+            <h3>🏟️ OpenLigaDB</h3>
+            <label className="display-option">
+              <input
+                type="checkbox"
+                checked={openLigaDbEnabled}
+                onChange={event => onOpenLigaDbEnabledChange(event.target.checked)}
+              />
+              <span>Enable OpenLigaDB data (3. Liga, DEL, DEL2)</span>
+            </label>
+            <p className="setting-description">
+              This opt-in switch is saved in a cookie. Turning it off immediately disables requests and removes 3. Liga from the league selector.
+            </p>
           </div>
 
           {/* Hidden Teams */}

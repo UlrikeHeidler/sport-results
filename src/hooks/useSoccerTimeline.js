@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchGameSummary } from '../services/sportsApi';
 import { AppError, ErrorSeverity, errorHandler, isAbortError } from '../utils/errors';
+import { OPENLIGADB_LEAGUES } from '../config/constants';
 
 /**
  * Hook to fetch and filter timeline events for a soccer game
@@ -13,6 +14,11 @@ export function useSoccerTimeline(league, eventId, snapshotKey) {
   const [timeline, setTimeline] = useState([]);
 
   useEffect(() => {
+    if (OPENLIGADB_LEAGUES.includes(league.toLowerCase())) {
+      setTimeline([]);
+      return undefined;
+    }
+
     const controller = new AbortController();
     async function fetchTimeline() {
       try {

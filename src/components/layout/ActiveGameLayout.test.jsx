@@ -12,7 +12,12 @@ vi.mock('@hello-pangea/dnd', () => ({
 }));
 
 vi.mock('../game-tiles/GameTileFactory', () => ({
-  default: ({ game }) => <div data-testid="game-tile">{game.id}</div>
+  default: ({ game, onToggleDetailMode }) => (
+    <div data-testid="game-tile">
+      {game.id}
+      {onToggleDetailMode && <button aria-label={`Open ${game.id} details`} />}
+    </div>
+  )
 }));
 
 vi.mock('../detail/DetailPane', () => ({
@@ -76,5 +81,42 @@ describe('ActiveGameLayout', () => {
 
     expect(screen.getByTestId('detail-pane')).toHaveTextContent('one');
     expect(screen.getByTestId('game-tile')).toHaveTextContent('two');
+  });
+
+  it.each(['BL3', 'DEL', 'DEL2'])(
+    'disables the detail action for %s but keeps it for ESPN games',
+    openLigaLeague => {
+    render(<ActiveGameLayout {...makeProps({
+      filteredGames: [game('openliga', openLigaLeague), game('espn', 'NHL')]
+    })} />);
+
+    expect(screen.queryByRole('button', { name: 'Open openliga details' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open espn details' })).toBeInTheDocument();
+    }
+  );
+
+  it('shows OpenLigaDB games as they arrive while other provider requests are pending', () => {
+    render(<ActiveGameLayout {...makeProps({
+      filteredGames: [game('del-game', 'DEL')],
+      settings: {
+        ...makeProps().settings,
+        selectedLeagues: ['del', 'del2']
+      },
+      loading: true
+    })} />);
+
+    expect(screen.getByText('Loading games... (Incremental Mode)')).toBeInTheDocument();
+    expect(screen.getByTestId('game-tile')).toHaveTextContent('del-game');
+    expect(screen.queryByText(/OpenLigaDB data:/)).not.toBeInTheDocument();
+  });
+
+  it('preserves the existing loading behavior for ESPN-only selections', () => {
+    render(<ActiveGameLayout {...makeProps({
+      filteredGames: [game('nhl-game')],
+      loading: true
+    })} />);
+
+    expect(screen.getByText('Loading games... (Incremental Mode)')).toBeInTheDocument();
+    expect(screen.queryByTestId('game-tile')).not.toBeInTheDocument();
   });
 });

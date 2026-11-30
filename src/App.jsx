@@ -24,11 +24,18 @@ import { useGameFiltering } from './hooks/useGameFiltering';
 import { useDetailMode } from './hooks/useDetailMode';
 import { fetchAllGames, getDateInputValue } from './services/sportsApi';
 import { extractTeams } from './services/gameUtils';
-import { AVAILABLE_LEAGUES } from './config/constants';
+import { AVAILABLE_LEAGUES, OPENLIGADB_LEAGUES } from './config/constants';
 
 function App() {
   // Custom hooks for state management
-  const { settings, handleSettingsChange, handleLeagueToggle, handleClearSettings } = useSettings();
+  const {
+    settings,
+    openLigaDbEnabled,
+    handleOpenLigaDbEnabledChange,
+    handleSettingsChange,
+    handleLeagueToggle,
+    handleClearSettings
+  } = useSettings();
   const {
     headerExpanded,
     setHeaderExpanded,
@@ -413,7 +420,9 @@ function App() {
                     selectedLeagues={settings.selectedLeagues}
                     onLeagueToggle={handleLeagueToggle}
                     onSelectLeagues={handleSelectLeagues}
-                    availableLeagues={AVAILABLE_LEAGUES}
+                    availableLeagues={AVAILABLE_LEAGUES.filter(
+                      league => !OPENLIGADB_LEAGUES.includes(league) || openLigaDbEnabled
+                    )}
                     rankedOnlyFilters={settings.rankedOnlyFilters}
                     onRankedOnlyFilterChange={handleRankedOnlyFilterChange}
                   />
@@ -486,6 +495,8 @@ function App() {
         onClose={() => setShowSettings(false)}
         availableTeams={availableTeams}
         onClearStorage={handleClearSettingsWithToast}
+        openLigaDbEnabled={openLigaDbEnabled}
+        onOpenLigaDbEnabledChange={handleOpenLigaDbEnabledChange}
       />
 
       <InfoModal

@@ -3,6 +3,39 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import LeagueSelector from './LeagueSelector';
 
 describe('LeagueSelector ranked-only filters', () => {
+  it('offers the 3. Liga as a selectable soccer league', () => {
+    const onLeagueToggle = vi.fn();
+    render(
+      <LeagueSelector
+        selectedLeagues={[]}
+        onLeagueToggle={onLeagueToggle}
+        onSelectLeagues={vi.fn()}
+        availableLeagues={['bl3']}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '3. Liga' }));
+    expect(onLeagueToggle).toHaveBeenCalledWith('bl3');
+  });
+
+  it('offers DEL and DEL2 in the hockey group', () => {
+    const onLeagueToggle = vi.fn();
+    render(
+      <LeagueSelector
+        selectedLeagues={[]}
+        onLeagueToggle={onLeagueToggle}
+        onSelectLeagues={vi.fn()}
+        availableLeagues={['del', 'del2']}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'DEL' }));
+    fireEvent.click(screen.getByRole('button', { name: 'DEL2' }));
+
+    expect(onLeagueToggle).toHaveBeenNthCalledWith(1, 'del');
+    expect(onLeagueToggle).toHaveBeenNthCalledWith(2, 'del2');
+  });
+
   it('pairs T25 switches with the corresponding league chips', () => {
     const onRankedOnlyFilterChange = vi.fn();
     const { container } = render(

@@ -15,4 +15,8 @@ Important notes for visitors
 Acknowledgements
 - This project was developed as a collaboration between a human developer and AI tools — a vibe-coding experiment that prioritized iteration and learning.
 
+Sports data
+- Most leagues use ESPN's public API. The German 3. Liga, DEL, and DEL2 use [OpenLigaDB](https://www.openligadb.de/), with data made available under the Open Database License (ODbL) 1.0.
+- OpenLigaDB access is disabled by default. When enabled in Settings, the app requests its data separately from ESPN and limits OpenLigaDB requests to at most one per minute.
+
 If you made it this far: thanks for being curious. The journey was the point, and I hope parts of this repo help you learn something too: https://github.com/UlrikeHeidler/sport-results

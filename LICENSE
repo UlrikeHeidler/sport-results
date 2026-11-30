@@ -34,22 +34,28 @@ Full license text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
 
 ## Third-Party Data Notice
 
-This application displays sports data retrieved from ESPN's public API. All sports
-data, including but not limited to scores, statistics, team information, and game
-schedules, is the property of ESPN and/or its licensors. 
+This application displays sports data from third-party providers. The app's
+software license does not apply to third-party sports data, trademarks, or other
+provider materials.
+
+Most leagues use ESPN's public API. ESPN data and marks remain subject to ESPN's
+terms and the rights of ESPN and its licensors. This project is not affiliated
+with, endorsed by, or sponsored by ESPN. ESPN is a trademark of ESPN, Inc.
+
+Data for Germany's 3. Liga, DEL, and DEL2 is provided by OpenLigaDB
+(https://www.openligadb.de/) under the Open Database License (ODbL) 1.0.
+OpenLigaDB attribution and share-alike requirements may apply to use or
+redistribution of that database and its contents. See the ODbL 1.0 license at
+https://opendatacommons.org/licenses/odbl/1-0/ for details.
 
 The developer of this software:
-- Does not own, claim ownership of, or have any rights to the sports data
+- Does not claim ownership of third-party sports data
 - Provides this software as-is for educational and informational purposes
 - Makes no representations or warranties regarding the accuracy, completeness, 
   or reliability of any data obtained from third-party sources
-- Is not affiliated with, endorsed by, or sponsored by ESPN
 
 Users of this software are responsible for:
-- Complying with ESPN's Terms of Use and API usage policies
+- Complying with the applicable terms and policies of the relevant data provider
 - Understanding that sports data is provided by third parties and may be subject 
   to their own terms and conditions
 - Using the data in accordance with all applicable laws and regulations
-
-ESPN is a trademark of ESPN, Inc. This project is not affiliated with or 
-endorsed by ESPN.

@@ -27,8 +27,16 @@ vi.mock('../../config/constants', async (importOriginal) => {
   };
 });
 
+vi.mock('../../services/openLigaDbApi', () => ({
+  isOpenLigaDbEnabled: vi.fn(() => false),
+  setOpenLigaDbEnabled: vi.fn()
+}));
+
+import { isOpenLigaDbEnabled, setOpenLigaDbEnabled } from '../../services/openLigaDbApi';
+
 beforeEach(() => {
   vi.clearAllMocks();
+  isOpenLigaDbEnabled.mockReturnValue(false);
   // Provide a minimal document stub if running in node
   if (typeof document !== 'undefined') {
     document.documentElement.removeAttribute('data-theme');
@@ -54,6 +62,16 @@ describe('useSettings — initial load', () => {
     expect(result.current.settings.darkMode).toBe(true);
     // Defaults not in storage are preserved
     expect(result.current.settings.colorCoding).toBe(true);
+  });
+
+  it('removes previously saved 3. Liga selection while the cookie opt-in is off', async () => {
+    loadSettings.mockReturnValue({ selectedLeagues: ['mlb', 'bl3'] });
+    const { result } = renderHook(() => useSettings());
+
+    await act(async () => {});
+
+    expect(result.current.settings.selectedLeagues).toEqual(['mlb']);
+    expect(result.current.openLigaDbEnabled).toBe(false);
   });
 });
 
@@ -90,12 +108,47 @@ describe('useSettings — handleSettingsChange', () => {
 // ─── handleLeagueToggle ───────────────────────────────────────────────────────
 
 describe('useSettings — handleLeagueToggle', () => {
+  it('does not add 3. Liga while OpenLigaDB is disabled', () => {
+    const { result } = renderHook(() => useSettings());
+    act(() => result.current.handleLeagueToggle('bl3'));
+
+    expect(result.current.settings.selectedLeagues).not.toContain('bl3');
+  });
+
   it('adds a league that is not currently selected', () => {
     const { result } = renderHook(() => useSettings());
     act(() => {
       result.current.handleLeagueToggle('nhl');
     });
     expect(result.current.settings.selectedLeagues).toContain('nhl');
+  });
+
+  describe('useSettings — OpenLigaDB preference', () => {
+    it('immediately enables the provider and persists its opt-in cookie', () => {
+      const { result } = renderHook(() => useSettings());
+
+      act(() => result.current.handleOpenLigaDbEnabledChange(true));
+
+      expect(result.current.openLigaDbEnabled).toBe(true);
+      expect(setOpenLigaDbEnabled).toHaveBeenCalledWith(true);
+    });
+
+    it('immediately disables the provider and removes 3. Liga from selected leagues', () => {
+      const { result } = renderHook(() => useSettings());
+      act(() => {
+        result.current.handleSettingsChange({
+          ...result.current.settings,
+          selectedLeagues: ['mlb', 'bl3']
+        });
+      });
+      act(() => {
+        result.current.handleOpenLigaDbEnabledChange(false);
+      });
+
+      expect(result.current.openLigaDbEnabled).toBe(false);
+      expect(result.current.settings.selectedLeagues).toEqual(['mlb']);
+      expect(setOpenLigaDbEnabled).toHaveBeenCalledWith(false);
+    });
   });
 
   it('removes a league that is already selected', () => {
