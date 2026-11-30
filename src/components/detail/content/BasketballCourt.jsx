@@ -1,13 +1,20 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import courtSvg from '../../../../public/basketball-court.svg';
 import nbaCourtSvg from '../../../../public/nba-light.svg';
 import ncaamCourtSvg from '../../../../public/ncaam-light.svg';
 import ncaawCourtSvg from '../../../../public/ncaaw-light.svg';
 import './BasketballCourt.css';
 
-// ESPN NBA shot coordinates are relative to the attacking basket.
-// Sentinel for free-throw / unknown positions.
-const NBA_FREE_THROW_DISTANCE = 15;
+// ESPN's play coordinates (NBA and college) are relative to the basket being attacked:
+// x runs 0-50 across the court and y is the distance in feet from the RIM CENTRE (not the
+// baseline), so a dunk is y ≈ 0-1 and y < 0 is behind the rim. The rim sits 5.25 ft in front
+// of the baseline, which is what the court art is drawn from.
+const RIM_FROM_BASELINE = 5.25;
+// The free-throw line is 19 ft from the baseline, i.e. 13.75 ft from the rim centre.
+const FREE_THROW_FROM_RIM = 13.75;
+const COURT_LENGTH = 94;
+const COURT_WIDTH = 50;
 const PERSPECTIVE_COURT_W = 722;
 const PERSPECTIVE_COURT_TOP = 120;
 const PERSPECTIVE_COURT_H = 130;
@@ -51,6 +58,22 @@ function normalizeShotToSide(rawY, side) {
   if (side === 'left' && rawY > 47) return 94 - rawY;
   if (side === 'right' && rawY < 47) return 94 - rawY;
   return rawY;
+}
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+const isOffensiveFoul = play =>
+  /(^|[^a-z])(offensive|charge)([^a-z]|$)/i.test(play.type?.text ?? '');
+
+/**
+ * The side (basket) a play's coordinate is measured from. For shots, blocks and turnovers that
+ * is the acting team's own attacking basket. A defensive foul (shooting, personal, loose ball…)
+ * happens at the basket the *opponent* is attacking, so it belongs on the opponent's half.
+ */
+function getAttackingSide(play, kind, game) {
+  const side = getSide(play, game);
+  if (!side || kind !== 'foul' || isOffensiveFoul(play)) return side;
+  return side === 'left' ? 'right' : 'left';
 }
 
 function getSide(play, game) {
@@ -190,34 +213,56 @@ function FoulMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
   );
 }
 
+const TOOLTIP_GAP = 12;
+const TOOLTIP_VIEWPORT_MARGIN = 8;
+
+/**
+ * Rendered in a portal with fixed positioning so it is never clipped by the court's
+ * rounded/overflow-hidden container or by the scrolling detail pane. The court strip is
+ * shorter than the tooltip, so it has to be free to extend past it.
+ */
 function CourtTooltip({ tooltip, game }) {
-  const { play, pctX, pctY } = tooltip;
+  const { play, anchorX, anchorY } = tooltip;
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
   const time = [PERIOD_LABEL(play.period?.number ?? 1), play.clock?.displayValue].filter(Boolean).join(' ');
   const logo = getPlayTeamLogo(play, game);
 
-  const flipX = pctX > 0.65;
-  const flipY = pctY > 0.6;
-  const style = {
-    left:   flipX ? 'auto' : `calc(${pctX * 100}% + 8px)`,
-    right:  flipX ? `calc(${(1 - pctX) * 100}% + 8px)` : 'auto',
-    top:    flipY ? 'auto' : `calc(${pctY * 100}% + 6px)`,
-    bottom: flipY ? `calc(${(1 - pctY) * 100}% + 6px)` : 'auto',
-  };
+  // Measure before paint, then place beside the marker and keep it inside the viewport.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const viewportW = document.documentElement.clientWidth;
+    const viewportH = window.innerHeight;
+    const margin = TOOLTIP_VIEWPORT_MARGIN;
+    let left = anchorX + TOOLTIP_GAP;
+    if (left + width > viewportW - margin) left = anchorX - TOOLTIP_GAP - width;
+    left = clamp(left, margin, Math.max(margin, viewportW - width - margin));
+    const top = clamp(anchorY - height / 2, margin, Math.max(margin, viewportH - height - margin));
+    setPos({ left, top });
+  }, [anchorX, anchorY, play]);
 
-  return (
-    <div className="court-tooltip" style={style}>
+  return createPortal(
+    <div
+      ref={ref}
+      className="court-tooltip"
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
+    >
       <div className="court-tooltip-header">
         {logo && <img src={logo} className="court-tooltip-logo" alt="" />}
         {time && <span className="court-tooltip-time">{time}</span>}
       </div>
-      <div className="court-tooltip-type">{play.type?.text ?? '—'}</div>
+      <div className="court-tooltip-type">{formatPlayType(play)}</div>
       {play.text && <div className="court-tooltip-desc">{play.text}</div>}
-    </div>
+    </div>,
+    document.body
   );
 }
 
 export function BasketballCourt({ plays = [], isLive, game }) {
   const [tooltip, setTooltip] = useState(null);
+  const containerRef = useRef(null);
   const league = game?.league?.toLowerCase();
   const isCollegeBasketball = ['ncaam', 'ncaaw'].includes(league);
   const isNbaBasketball = league === 'nba';
@@ -232,8 +277,8 @@ export function BasketballCourt({ plays = [], isLive, game }) {
   }[league] ?? courtSvg;
 
   // Pre-compute normalized SVG coordinates for every charted play.
-  // Away team → left half; home team → right half.
-  // NBA coordinates measure distance from the attacking basket.
+  // Away team → left half; home team → right half (fouls: the half of the team being fouled).
+  // ESPN coordinates measure distance from the rim of the basket being attacked.
   const markers = useMemo(() => {
     const chartedPlays = plays.filter(play => {
       const kind = getCourtMarkerKind(play);
@@ -242,26 +287,31 @@ export function BasketballCourt({ plays = [], isLive, game }) {
     const display = isLive ? chartedPlays.slice(-10) : chartedPlays;
     const n = display.length;
     return display.map((play, idx) => {
-      const side = getSide(play, game);
       const kind = getCourtMarkerKind(play);
+      const side = getSide(play, game);
       const { x: rx, y: ry } = isValidCoord(play.coordinate)
         && (!isFreeThrowPlay(play) || hasFreeThrowPosition(play))
         ? play.coordinate
         : {
-          x: 25,
-          y: isNbaBasketball
-            ? NBA_FREE_THROW_DISTANCE
+          x: COURT_WIDTH / 2,
+          y: isPerspectiveCourt
+            ? FREE_THROW_FROM_RIM
             : side === 'right' ? 75 : 19,
         };
-      const courtY = isNbaBasketball && side
-        ? side === 'right' ? 94 - ry : ry
-        : normalizeShotToSide(ry, side);
-      const { sx, sy } = isPerspectiveCourt
-        ? toPerspectiveSvg(rx, courtY)
-        : {
-          sx: (courtY / 94) * 940,
-          sy: ((50 - rx) / 50) * 500,
-        };
+      let sx;
+      let sy;
+      if (isPerspectiveCourt) {
+        // Distance from the baseline of the basket being attacked, then mirrored for the right half.
+        const fromBaseline = clamp(ry + RIM_FROM_BASELINE, 0, COURT_LENGTH);
+        const courtY = getAttackingSide(play, kind, game) === 'right'
+          ? COURT_LENGTH - fromBaseline
+          : fromBaseline;
+        ({ sx, sy } = toPerspectiveSvg(clamp(rx, 0, COURT_WIDTH), courtY));
+      } else {
+        const courtY = normalizeShotToSide(ry, side);
+        sx = (courtY / 94) * 940;
+        sy = ((50 - rx) / 50) * 500;
+      }
       return {
         play, sx, sy, kind,
         made: isMadeShot(play),
@@ -270,16 +320,29 @@ export function BasketballCourt({ plays = [], isLive, game }) {
           : (play.scoringPlay ? 1 : 0.7),
       };
     });
-  }, [plays, isLive, game, isPerspectiveCourt, isNbaBasketball]);
+  }, [plays, isLive, game, isPerspectiveCourt]);
 
   const handleActivate = useCallback((sx, sy, play) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
     setTooltip({
       play,
-      pctX: sx / viewWidth,
-      pctY: (sy - viewTop) / viewHeight,
+      anchorX: rect.left + (sx / viewWidth) * rect.width,
+      anchorY: rect.top + ((sy - viewTop) / viewHeight) * rect.height,
     });
   }, [viewWidth, viewHeight, viewTop]);
   const handleDeactivate = useCallback(() => setTooltip(null), []);
+
+  // The tooltip is anchored in viewport coordinates, so drop it if the page moves underneath it.
+  useEffect(() => {
+    if (!tooltip) return undefined;
+    window.addEventListener('scroll', handleDeactivate, true);
+    window.addEventListener('resize', handleDeactivate);
+    return () => {
+      window.removeEventListener('scroll', handleDeactivate, true);
+      window.removeEventListener('resize', handleDeactivate);
+    };
+  }, [tooltip, handleDeactivate]);
 
   const shotMarkers = markers.filter(marker => !['foul', 'turnover'].includes(marker.kind));
   const madeCount = shotMarkers.filter(marker => marker.made).length;
@@ -300,6 +363,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
       </div>
       <div
         className={`bball-court-container${isCollegeBasketball ? ' college-court' : ''}${isPerspectiveCourt ? ' perspective-court' : ''}`}
+        ref={containerRef}
         onMouseLeave={handleDeactivate}
         style={isPerspectiveCourt ? { aspectRatio: `${PERSPECTIVE_COURT_W} / ${PERSPECTIVE_COURT_H}` } : undefined}
       >
@@ -464,7 +528,7 @@ export function ScoringList({ plays, game }) {
             <span className="bball-play-time">{time}</span>
             <TeamLogo logo={logo} size={14} />
             <span className="bball-play-body">
-              <span className="bball-play-type">{play.type?.text ?? '—'}</span>
+              <span className="bball-play-type">{formatPlayType(play)}</span>
               {play.text && <span className="bball-play-desc">{play.text}</span>}
             </span>
             <span className="bball-play-score">{play.awayScore}–{play.homeScore}</span>

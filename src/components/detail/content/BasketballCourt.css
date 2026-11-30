@@ -82,8 +82,9 @@
 /* ── Tooltip ────────────────────────────────────────────────────────────── */
 
 .court-tooltip {
-  position: absolute;
-  z-index: 10;
+  /* Fixed + portalled to <body> (see CourtTooltip) so no ancestor can clip it. */
+  position: fixed;
+  z-index: 10000;
   background: rgba(17, 24, 39, 0.92);
   color: #fff;
   border-radius: 6px;

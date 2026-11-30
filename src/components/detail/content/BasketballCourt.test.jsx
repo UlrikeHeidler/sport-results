@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BasketballCourt, PlayList } from './BasketballCourt';
 
@@ -71,7 +71,8 @@ describe('BasketballCourt', () => {
     expect(container.querySelector('.bball-court-container')).toHaveClass('college-court');
     const position = container.querySelector('.made-shot-marker').getAttribute('transform');
     const [x, y] = position.match(/[0-9.]+/g).map(Number);
-    expect(x).toBeCloseTo(361.1, 1);
+    // Home attacks the right basket: 47 ft from the rim = 52.25 ft from baseline = 41.75 ft from the left baseline.
+    expect(x).toBeCloseTo(331.08, 1);
     expect(y).toBeCloseTo(181.21, 2);
   });
 
@@ -139,9 +140,10 @@ describe('BasketballCourt', () => {
     expect(container.querySelector('.bball-court-overlay').getAttribute('viewBox')).toBe('0 120 722 130');
     expect(container.querySelector('.bball-court-container')).toHaveClass('perspective-court');
     expect(container.querySelector('.bball-court-container').style.aspectRatio).toBe('722 / 130');
-    expect(positions[0][0]).toBeCloseTo(98.05, 2);
-    expect(positions[1][0]).toBeCloseTo(624.15, 2);
-    expect(positions[2][0]).toBeCloseTo(361.1, 1);
+    // ESPN's y is measured from the rim, which is 5.25 ft in front of the baseline.
+    expect(positions[0][0]).toBeCloseTo(128.07, 2);
+    expect(positions[1][0]).toBeCloseTo(594.13, 2);
+    expect(positions[2][0]).toBeCloseTo(391.12, 2);
     expect(positions.every(([, y]) => Number.isFinite(y))).toBe(true);
   });
 
@@ -230,7 +232,7 @@ describe('BasketballCourt', () => {
         team: { id: 'home' },
         shootingPlay: true,
         scoringPlay: false,
-        coordinate: { x: 10, y: 74 },
+        coordinate: { x: 10, y: 20 },
         type: { text: 'Jump Shot' }
       },
     ];
@@ -247,11 +249,12 @@ describe('BasketballCourt', () => {
   });
 
   it('projects college shot coordinates onto the SVG court perspective corners', () => {
+    // y = -5.25 is the baseline itself (rim-relative); y = 88.75 is the opposite baseline.
     const plays = [
-      { id: 'far-top', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 50, y: 0 } },
-      { id: 'far-bottom', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 0, y: 0 } },
-      { id: 'near-bottom', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 0, y: 94 } },
-      { id: 'near-top', team: { id: 'unknown' }, shootingPlay: true, coordinate: { x: 50, y: 94 } },
+      { id: 'far-top', team: { id: 'away' }, shootingPlay: true, coordinate: { x: 50, y: -5.25 } },
+      { id: 'far-bottom', team: { id: 'away' }, shootingPlay: true, coordinate: { x: 0, y: -5.25 } },
+      { id: 'near-bottom', team: { id: 'away' }, shootingPlay: true, coordinate: { x: 0, y: 88.75 } },
+      { id: 'near-top', team: { id: 'away' }, shootingPlay: true, coordinate: { x: 50, y: 88.75 } },
     ];
     const { container } = render(
       <BasketballCourt plays={plays} game={{ ...game, league: 'NCAAM' }} />
@@ -347,5 +350,107 @@ describe('BasketballCourt', () => {
 
     expect(markers).toHaveLength(2);
     expect(markers[0].getAttribute('transform')).toBe(markers[1].getAttribute('transform'));
+  });
+
+  describe('rim-relative coordinates', () => {
+    const getPos = el => el.getAttribute('transform').match(/-?[0-9.]+/g).map(Number);
+    const render_ = (plays, league = 'NBA') =>
+      render(<BasketballCourt plays={plays} game={{ ...game, league }} />).container;
+
+    it.each(['NBA', 'NCAAM'])('draws a dunk (y = 0) at the rim, not behind it, for %s', league => {
+      const c = render_([
+        { id: 'a', team: { id: 'away' }, shootingPlay: true, coordinate: { x: 25, y: 0 } },
+        { id: 'h', team: { id: 'home' }, shootingPlay: true, coordinate: { x: 25, y: 0 } },
+      ], league);
+      const [away, home] = [...c.querySelectorAll('.missed-shot-marker')].map(getPos);
+      expect(away[0]).toBeCloseTo(122.35, 1);   // rim floor point, left basket
+      expect(home[0]).toBeCloseTo(599.85, 1);   // rim floor point, right basket
+    });
+
+    it('places a defensive foul on the half the opponent is attacking', () => {
+      const c = render_([
+        { id: 'shot-away', team: { id: 'away' }, shootingPlay: true, coordinate: { x: 25, y: 2 } },
+        // Home defends the left basket, so its shooting foul is measured from that basket.
+        { id: 'foul-home', team: { id: 'home' }, coordinate: { x: 25, y: 2 }, type: { text: 'Shooting Foul' }, text: 'Home shooting foul' },
+      ]);
+      const shot = getPos(c.querySelector('.missed-shot-marker'));
+      const foul = getPos(c.querySelector('.foul-marker'));
+      expect(foul[0]).toBeCloseTo(shot[0], 2);
+    });
+
+    it('keeps an offensive foul on its own team half', () => {
+      const c = render_([
+        { id: 'o-foul', team: { id: 'home' }, coordinate: { x: 25, y: 2 }, type: { text: 'Offensive Foul' }, text: 'Home offensive foul' },
+        { id: 'p-foul', team: { id: 'home' }, coordinate: { x: 25, y: 2 }, type: { text: 'Personal Foul' }, text: 'Home personal foul' },
+      ]);
+      const [offensive, personal] = [...c.querySelectorAll('.foul-marker')].map(getPos);
+      expect(offensive[0]).toBeGreaterThan(361);  // right half
+      expect(personal[0]).toBeLessThan(361);      // left half (away team is attacking)
+    });
+
+    it('draws the free-throw placeholder on the free-throw line', () => {
+      const c = render_([
+        { id: 'ft', team: { id: 'away' }, type: { text: 'MadeFreeThrow' }, text: 'Player misses free throw 1 of 2', shootingPlay: true },
+      ]);
+      expect(getPos(c.querySelector('.missed-shot-marker'))[0]).toBeCloseTo(200.98, 1);
+    });
+  });
+
+  describe('marker tooltip', () => {
+    const plays = [
+      {
+        id: 'layup',
+        team: { id: 'home' },
+        shootingPlay: true,
+        scoringPlay: true,
+        scoreValue: 2,
+        coordinate: { x: 25, y: 1 },
+        period: { number: 1 },
+        clock: { displayValue: '17:52' },
+        type: { text: 'LayUpShot' },
+        text: 'Player makes layup',
+      },
+    ];
+
+    it('renders outside the clipped court container so it cannot be cut off', () => {
+      const { container } = render(<BasketballCourt plays={plays} game={{ ...game, league: 'NBA' }} />);
+      fireEvent.mouseEnter(container.querySelector('.made-shot-marker'));
+
+      const tooltip = document.body.querySelector('.court-tooltip');
+      expect(tooltip).not.toBeNull();
+      expect(container.querySelector('.bball-court-container').contains(tooltip)).toBe(false);
+      expect(tooltip.parentElement).toBe(document.body);
+      expect(tooltip).toHaveTextContent('LayUpShot');
+      expect(tooltip).toHaveTextContent('Q1 17:52');
+    });
+
+    it('is removed when the pointer leaves the court or the page scrolls', () => {
+      const { container } = render(<BasketballCourt plays={plays} game={{ ...game, league: 'NBA' }} />);
+      fireEvent.mouseEnter(container.querySelector('.made-shot-marker'));
+      fireEvent.mouseLeave(container.querySelector('.bball-court-container'));
+      expect(document.body.querySelector('.court-tooltip')).toBeNull();
+
+      fireEvent.mouseEnter(container.querySelector('.made-shot-marker'));
+      expect(document.body.querySelector('.court-tooltip')).not.toBeNull();
+      fireEvent.scroll(window);
+      expect(document.body.querySelector('.court-tooltip')).toBeNull();
+    });
+
+    it('labels free throws as "Free Throw" in the tooltip', () => {
+      const ftPlays = [{
+        id: 'ft',
+        team: { id: 'home' },
+        type: { text: 'MadeFreeThrow' },
+        text: 'Player misses free throw 2 of 2',
+        shootingPlay: true,
+        coordinate: { x: 25, y: 0 },
+      }];
+      const { container } = render(<BasketballCourt plays={ftPlays} game={{ ...game, league: 'NBA' }} />);
+      fireEvent.mouseEnter(container.querySelector('.missed-shot-marker'));
+
+      const type = document.body.querySelector('.court-tooltip-type');
+      expect(type).toHaveTextContent('Free Throw');
+      expect(type).not.toHaveTextContent('MadeFreeThrow');
+    });
   });
 });

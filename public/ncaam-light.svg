@@ -190,6 +190,10 @@
       .st20 {
         fill: #c1c1c1;
       }
+      #stands,
+      #banner {
+        display: none;
+      }
     </style>
     <linearGradient id="linear-gradient" x1="293.74" y1="1687.98" x2="191.24" y2="1642.98" gradientTransform="translate(361 -1417)" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#000" stop-opacity="0"/>
