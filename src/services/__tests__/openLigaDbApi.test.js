@@ -136,7 +136,7 @@ describe('OpenLigaDB 3. Liga integration', () => {
       type: 'STATUS_FINAL',
       completed: true,
       resultsPending: true,
-      shortDetail: 'completed - pending results',
+      shortDetail: 'pending results',
     });
     expect(game.homeTeam.score).toBe('-');
     expect(game.awayTeam.score).toBe('-');
@@ -245,27 +245,53 @@ describe('OpenLigaDB 3. Liga integration', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('limits requests across seasons to at most one per minute', async () => {
+  it('loads one request per league immediately, then limits updates globally to one per minute', async () => {
     vi.useFakeTimers();
+    const startupResponses = [];
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [],
     });
+    for (let index = 0; index < 3; index += 1) {
+      fetchMock.mockImplementationOnce(() => new Promise(resolve => {
+        startupResponses.push(resolve);
+      }));
+    }
     vi.stubGlobal('fetch', fetchMock);
 
-    await fetchOpenLigaDbGames('bl3', '20260807');
-    const nextSeasonRequest = fetchOpenLigaDbGames('del', '20260807');
-    await Promise.resolve();
+    const startupRequests = Promise.all([
+      fetchOpenLigaDbGames('bl3', '20260807'),
+      fetchOpenLigaDbGames('del', '20260807'),
+      fetchOpenLigaDbGames('del2', '20260807'),
+    ]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.openligadb.de/getmatchdata/bl3/2026',
+      'https://api.openligadb.de/getmatchdata/del/2026',
+      'https://api.openligadb.de/getmatchdata/del2/2026',
+    ]);
+    startupResponses.forEach(resolve => resolve({
+      ok: true,
+      json: async () => [],
+    }));
+    await startupRequests;
+
+    const firstUpdate = fetchOpenLigaDbGames('bl3', '20270807');
+    const secondUpdate = fetchOpenLigaDbGames('del', '20270807');
     await vi.advanceTimersByTimeAsync(59_999);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
-    await nextSeasonRequest;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[0][0]).toContain('/bl3/2026');
-    expect(fetchMock.mock.calls[1][0]).toContain('/del/2026');
+    await vi.advanceTimersByTimeAsync(1);
+    await firstUpdate;
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await secondUpdate;
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it('does not request data while the cookie opt-in is disabled', async () => {
@@ -289,7 +315,7 @@ describe('OpenLigaDB 3. Liga integration', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const firstRequest = fetchOpenLigaDbGames('bl3', '20260807');
-    const queuedRequest = fetchOpenLigaDbGames('del2', '20270807');
+    const queuedRequest = fetchOpenLigaDbGames('bl3', '20270807');
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     setOpenLigaDbEnabled(false);
 

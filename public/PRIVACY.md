@@ -15,7 +15,7 @@ The app also uses a **cookie** named `openLigaDbEnabled` to remember whether you
 ### Third-Party Data
 **ESPN**: Most supported leagues use ESPN's public API. When the app fetches those leagues, your browser sends requests directly to ESPN. ESPN's handling of request data and its sports data is governed by ESPN's own terms and policies.
 
-**OpenLigaDB**: 3. Liga, DEL, and DEL2 use the [OpenLigaDB API](https://www.openligadb.de/). Requests are made only when OpenLigaDB is enabled and one of those leagues is selected. The app requests season data and limits requests to at most one per minute. OpenLigaDB data is made available under the Open Database License (ODbL) 1.0. OpenLigaDB's handling of request data is governed by its own policies.
+**OpenLigaDB**: 3. Liga, DEL, and DEL2 use the [OpenLigaDB API](https://www.openligadb.de/). Requests are made only when OpenLigaDB is enabled and one of those leagues is selected. At startup, the app makes one season-data request per selected OpenLigaDB league. Subsequent requests are limited to one per minute globally. OpenLigaDB data is made available under the Open Database License (ODbL) 1.0. OpenLigaDB's handling of request data is governed by its own policies.
 
 Sports data is retrieved for display and may be cached temporarily in memory while the app is running. The app does not upload your settings, favorites, or browsing activity to either sports-data provider.
 

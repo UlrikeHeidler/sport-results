@@ -18,7 +18,7 @@ export const getBreakLabel = status => {
 
 const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
   try {
-    if (status?.resultsPending) return 'completed - pending results';
+    if (status?.resultsPending) return 'pending results';
 
     if (league && String(league).toLowerCase() === 'mlb') {
       if (isGameOngoing(status) || isGameFinal(status)) return '';

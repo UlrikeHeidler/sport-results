@@ -39,7 +39,7 @@ The CI lint configuration checks security-sensitive JavaScript constructs. The
 repository's broader legacy ESLint configuration currently reports existing
 findings and is not used as a blocking CI gate.
 
-Supported leagues: NFL, FBS, FCS (College Football), NHL, DEL, DEL2, MLB, WBC (World Baseball Classic), NBA, NCAAM, NCAAW, MLS, Bundesliga 1 & 2, 3. Liga, DFB-Pokal, UEFA Champions League, and FIFA World Cup. Most leagues use ESPN's public API; 3. Liga, DEL, and DEL2 use [OpenLigaDB](https://www.openligadb.de/) under ODbL 1.0. OpenLigaDB access is disabled by default and must be explicitly enabled in Settings; the opt-in is stored in a cookie. Requests to OpenLigaDB are limited to one per minute.
+Supported leagues: NFL, FBS, FCS (College Football), NHL, DEL, DEL2, MLB, WBC (World Baseball Classic), NBA, NCAAM, NCAAW, MLS, Bundesliga 1 & 2, 3. Liga, DFB-Pokal, UEFA Champions League, and FIFA World Cup. Most leagues use ESPN's public API; 3. Liga, DEL, and DEL2 use [OpenLigaDB](https://www.openligadb.de/) under ODbL 1.0. OpenLigaDB access is disabled by default and must be explicitly enabled in Settings; the opt-in is stored in a cookie. On startup, the app requests data once for each selected OpenLigaDB league; subsequent OpenLigaDB requests are limited to one per minute globally.
 
 Contributing
 - Pull requests are welcome if you want to help harden pieces of this project.

@@ -8,6 +8,7 @@ const ENABLED_COOKIE = 'openLigaDbEnabled';
 const OPENLIGADB_TIME_ZONE = 'Europe/Berlin';
 const seasonCache = new Map();
 const pendingSeasonRequests = new Map();
+const startupRequestedLeagues = new Set();
 let requestQueue = Promise.resolve();
 let lastRequestStartedAt = null;
 let enabled = typeof document !== 'undefined' && document.cookie
@@ -31,44 +32,61 @@ export const setOpenLigaDbEnabled = value => {
     enablementController = new AbortController();
     seasonCache.clear();
     pendingSeasonRequests.clear();
+    startupRequestedLeagues.clear();
   }
 };
 
-const requestOpenLigaDb = endpoint => {
+const requestOpenLigaDb = (endpoint, league) => {
   const requestController = enablementController;
+  let releaseQueue;
+  const release = () => {
+    releaseQueue?.();
+    releaseQueue = null;
+  };
   const request = requestQueue.then(async () => {
-    if (!enabled || requestController.signal.aborted) {
-      throw new DOMException('OpenLigaDB access is disabled.', 'AbortError');
-    }
-
-    if (lastRequestStartedAt !== null) {
-      const waitMs = Math.max(
-        0,
-        lastRequestStartedAt + OPENLIGADB_REQUEST_INTERVAL_MS - Date.now()
-      );
-      if (waitMs > 0) {
-        await new Promise((resolve, reject) => {
-          const timeoutId = setTimeout(() => {
-            requestController.signal.removeEventListener('abort', abort);
-            resolve();
-          }, waitMs);
-          const abort = () => {
-            clearTimeout(timeoutId);
-            reject(new DOMException('OpenLigaDB access is disabled.', 'AbortError'));
-          };
-          requestController.signal.addEventListener('abort', abort, { once: true });
-        });
+    try {
+      if (!enabled || requestController.signal.aborted) {
+        throw new DOMException('OpenLigaDB access is disabled.', 'AbortError');
       }
-    }
 
-    if (!enabled || requestController.signal.aborted) {
-      throw new DOMException('OpenLigaDB access is disabled.', 'AbortError');
-    }
+      const isStartupRequest = !startupRequestedLeagues.has(league);
+      if (!isStartupRequest && lastRequestStartedAt !== null) {
+        const waitMs = Math.max(
+          0,
+          lastRequestStartedAt + OPENLIGADB_REQUEST_INTERVAL_MS - Date.now()
+        );
+        if (waitMs > 0) {
+          await new Promise((resolve, reject) => {
+            const timeoutId = setTimeout(() => {
+              requestController.signal.removeEventListener('abort', abort);
+              resolve();
+            }, waitMs);
+            const abort = () => {
+              clearTimeout(timeoutId);
+              reject(new DOMException('OpenLigaDB access is disabled.', 'AbortError'));
+            };
+            requestController.signal.addEventListener('abort', abort, { once: true });
+          });
+        }
+      }
 
-    lastRequestStartedAt = Date.now();
-    return requestJson(endpoint, { signal: requestController.signal });
+      if (!enabled || requestController.signal.aborted) {
+        throw new DOMException('OpenLigaDB access is disabled.', 'AbortError');
+      }
+
+      startupRequestedLeagues.add(league);
+      lastRequestStartedAt = Date.now();
+      const response = requestJson(endpoint, { signal: requestController.signal });
+      release();
+      return response;
+    } catch (error) {
+      release();
+      throw error;
+    }
   });
-  requestQueue = request.then(() => undefined, () => undefined);
+  requestQueue = new Promise(resolve => {
+    releaseQueue = resolve;
+  });
   return request;
 };
 
@@ -264,7 +282,7 @@ export const normalizeOpenLigaMatch = (match, league, now = new Date()) => {
       completed: isCompleted,
       resultsPending,
       shortDetail: resultsPending
-        ? 'completed - pending results'
+        ? 'pending results'
         : match.matchIsFinished ? 'Final' : isLive ? 'Live' : 'Scheduled',
     },
     homeTeam: createTeam(match.team1, score.home, score.away),
@@ -291,7 +309,7 @@ const fetchSeasonGames = async (league, seasonYear, signal) => {
     let request;
     request = (async () => {
       try {
-        const data = await requestOpenLigaDb(endpoint);
+        const data = await requestOpenLigaDb(endpoint, league);
         if (!Array.isArray(data)) {
           throw new TypeError('OpenLigaDB returned an invalid match list.');
         }
@@ -333,6 +351,7 @@ export const fetchOpenLigaDbGames = async (
 export const clearOpenLigaDbCache = () => {
   seasonCache.clear();
   pendingSeasonRequests.clear();
+  startupRequestedLeagues.clear();
   requestQueue = Promise.resolve();
   lastRequestStartedAt = null;
 };

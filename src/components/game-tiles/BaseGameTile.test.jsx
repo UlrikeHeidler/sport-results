@@ -138,7 +138,7 @@ describe('OpenLigaDB pending results display', () => {
         type: 'STATUS_FINAL',
         completed: true,
         resultsPending: true,
-        shortDetail: 'completed - pending results',
+        shortDetail: 'pending results',
       },
       awayTeam: { id: 'away-id', name: 'Away', abbreviation: 'Away', score: '-', logo: '/away.png' },
       homeTeam: { id: 'home-id', name: 'Home', abbreviation: 'Home', score: '-', logo: '/home.png' },
@@ -154,7 +154,7 @@ describe('OpenLigaDB pending results display', () => {
     );
 
     expect(screen.getAllByText('-')).toHaveLength(2);
-    expect(screen.getByText('completed - pending results')).toBeInTheDocument();
+    expect(screen.getByText('pending results')).toBeInTheDocument();
     expect(screen.queryByText(/8:00 PM/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('additional-info')).not.toBeInTheDocument();
     expect(container.querySelector('.additional-info-wrapper')).toBeNull();
