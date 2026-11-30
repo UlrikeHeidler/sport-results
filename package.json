@@ -10,7 +10,8 @@
     "lint": "eslint --config eslint.ci.config.js src",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:ci": "vitest --run"
+    "test:ci": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
   },
   "keywords": [
     "sports",
@@ -45,6 +46,7 @@
     "@typescript-eslint/eslint-plugin": "^8.70.0",
     "@typescript-eslint/parser": "^8.70.0",
     "@vitejs/plugin-react": "^6.0.3",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.39.5",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",

@@ -12,22 +12,28 @@ export default defineConfig({
     css: true,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      // Count every source file, including ones no test imports, so the numbers are honest.
+      include: ['src/**/*.{js,jsx,ts,tsx}'],
       exclude: [
         'node_modules/',
         'src/test/',
+        'src/types/',
+        'src/main.jsx',
+        '**/*.test.*',
+        '**/__tests__/**',
         '**/*.d.ts',
         '**/*.config.*',
         'dist/',
         'coverage/',
       ],
+      // Ratchet: set just below the current numbers so coverage can't silently drop.
+      // Raise these as tests are added.
       thresholds: {
-        global: {
-          branches: 80,
-          functions: 80,
-          lines: 80,
-          statements: 80,
-        },
+        statements: 55,
+        branches: 48,
+        functions: 50,
+        lines: 58,
       },
     },
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
