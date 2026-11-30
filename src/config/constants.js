@@ -416,6 +416,10 @@ export const DEFAULT_SETTINGS = {
     'nba', 'ncaam', 'ncaaw'
   ],
   hiddenTeams: [],
+  // Team ids (league + team id, like hiddenTeams) whose games get a star, plus the display names
+  // remembered for them so the settings list can label a favorite that is not playing today.
+  favoriteTeams: [],
+  favoriteTeamNames: {},
   colorCoding: true,
   showTeamForm: true,
   darkMode: false,

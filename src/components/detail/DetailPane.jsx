@@ -50,6 +50,7 @@ const DetailPane = ({
   showTeamForm,
   isPinned,
   onTogglePin,
+  isFavorite = false,
   onClose,
   refreshInterval = 30,
   onRecordsUpdate,
@@ -135,6 +136,7 @@ const DetailPane = ({
           showTeamForm={showTeamForm}
           isPinned={isPinned}
           onTogglePin={onTogglePin}
+          isFavorite={isFavorite}
           isInDetailMode={true}
         />
       </div>

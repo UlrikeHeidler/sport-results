@@ -11,6 +11,9 @@ const SETTING_VALIDATORS = {
   refreshInterval: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 5 && v <= 3600,
   selectedLeagues: isStringArray,
   hiddenTeams: isStringArray,
+  favoriteTeams: isStringArray,
+  favoriteTeamNames: (v) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(item => typeof item === 'string'),
   colorCoding: isBoolean,
   showTeamForm: isBoolean,
   darkMode: isBoolean,

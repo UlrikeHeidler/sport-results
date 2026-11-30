@@ -34,6 +34,18 @@ export const extractTeams = (gamesData) => {
   return teams.sort((a, b) => a.name.localeCompare(b.name));
 };
 
+/**
+ * Team ids are `${league}${teamId}` (see extractTeams), compared case-insensitively.
+ * A game counts as a favorite when either team is in the list.
+ */
+export const isFavoriteGame = (game, favoriteTeams) => {
+  if (!game || !Array.isArray(favoriteTeams) || favoriteTeams.length === 0) return false;
+  const favorites = new Set(favoriteTeams.map(id => String(id).toLowerCase()));
+  return [game.homeTeam, game.awayTeam].some(
+    team => team?.id != null && favorites.has(`${game.league}${team.id}`.toLowerCase())
+  );
+};
+
 export const getDateInCurrentUsersTimezone = (dateStr, serverTimezone) => {
   const nowAsStringInServerTimezone = new Date().toLocaleString('en-US', { timeZone: serverTimezone });
   const serverTimestamp = new Date(nowAsStringInServerTimezone).getTime();

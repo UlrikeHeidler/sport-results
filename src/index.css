@@ -570,6 +570,24 @@ html {
   display: none;
 }
 
+/* Favorite-team star: bright red fill, dark outline (drawn in the SVG). */
+.favorite-star {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding-left: 4px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.favorite-star--mobile {
+  display: none;
+}
+
+[data-theme="dark"] .favorite-star svg {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7));
+}
+
 .pin-btn:hover {
   opacity: 0.7;
 }
@@ -1462,8 +1480,21 @@ html {
 }
 
 @media (max-width: 480px) {
-  .pin-btn--desktop {
+  .pin-btn--desktop,
+  .favorite-star--desktop {
     display: none;
+  }
+
+  .teams > .favorite-star--mobile {
+    display: inline-flex;
+    position: static;
+    margin-left: auto;
+    min-height: 2rem;
+  }
+
+  /* The star takes the free space; the pin sits right next to it. */
+  .teams > .favorite-star--mobile + .pin-btn--mobile {
+    margin-left: 0;
   }
 
   .teams > .pin-btn--mobile {

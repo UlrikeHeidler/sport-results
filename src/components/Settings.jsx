@@ -2,6 +2,64 @@ import React, { useState } from 'react';
 import './Settings.css';
 import { DEFAULT_SETTINGS } from '../config/constants';
 
+/**
+ * Selected-team tags, a search box and a checkbox list. Used for both hidden and favorite teams.
+ * `labelFor(id)` resolves the tag text for ids that are not in the loaded team list.
+ */
+const TeamPicker = ({ availableTeams, selectedIds, onToggle, labelFor, searchPlaceholder, removeTitle }) => {
+  const [searchFilter, setSearchFilter] = useState('');
+  const query = searchFilter.toLowerCase();
+
+  return (
+    <>
+      {selectedIds.length > 0 && (
+        <div className="hidden-team-tags">
+          {selectedIds.map(teamId => {
+            const label = labelFor(teamId);
+            return (
+              <span key={teamId} className="hidden-team-tag">
+                {label}
+                <button
+                  className="hidden-team-tag-remove"
+                  onClick={() => onToggle(teamId)}
+                  title={removeTitle(label)}
+                >×</button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      <div className="search-filter">
+        <input
+          type="text"
+          placeholder={searchPlaceholder}
+          onChange={(e) => setSearchFilter(e.target.value)}
+          className="search-input"
+        />
+      </div>
+      <div className="hidden-teams-list">
+        {availableTeams
+          .filter(team =>
+            query
+              ? team.name.toLowerCase().includes(query) || team.league.toLowerCase().includes(query)
+              : true
+          )
+          .map(team => (
+            <label key={team.id} className="team-option">
+              <input
+                type="checkbox"
+                checked={selectedIds.includes(team.id)}
+                onChange={() => onToggle(team.id)}
+              />
+              <span>{team.name} ({team.league})</span>
+            </label>
+          ))
+        }
+      </div>
+    </>
+  );
+};
+
 const Settings = ({
   settings,
   onSettingsChange,
@@ -18,7 +76,6 @@ const Settings = ({
   React.useEffect(() => {
     setLocalSettings(settings);
   }, [settings]);
-  const [searchFilter, setSearchFilter] = useState('');
 
   const toggleSetting = (settingName) => {
     setLocalSettings(prev => ({
@@ -55,6 +112,23 @@ const Settings = ({
         ? prev.hiddenTeams.filter(id => id !== teamId)
         : [...prev.hiddenTeams, teamId]
     }));
+  };
+
+  const favoriteTeams = localSettings.favoriteTeams ?? [];
+  const favoriteTeamNames = localSettings.favoriteTeamNames ?? {};
+
+  const toggleFavoriteTeam = (teamId) => {
+    setLocalSettings(prev => {
+      const current = prev.favoriteTeams ?? [];
+      const names = { ...(prev.favoriteTeamNames ?? {}) };
+      if (current.includes(teamId)) {
+        delete names[teamId];
+        return { ...prev, favoriteTeams: current.filter(id => id !== teamId), favoriteTeamNames: names };
+      }
+      const team = availableTeams.find(t => t.id === teamId);
+      if (team) names[teamId] = `${team.name} (${team.league})`;
+      return { ...prev, favoriteTeams: [...current, teamId], favoriteTeamNames: names };
+    });
   };
 
   if (!isOpen) return null;
@@ -134,60 +208,37 @@ const Settings = ({
             </p>
           </div>
 
+          {/* Favorite Teams */}
+          <div className="setting-group">
+            <h3>⭐ Favorite Teams</h3>
+            <p className="setting-description">
+              Games with a favorite team get a red star next to the pin
+            </p>
+            <TeamPicker
+              availableTeams={availableTeams}
+              selectedIds={favoriteTeams}
+              onToggle={toggleFavoriteTeam}
+              labelFor={teamId =>
+                availableTeams.find(t => t.id === teamId)?.name ?? favoriteTeamNames[teamId] ?? teamId}
+              searchPlaceholder="Search favorite teams..."
+              removeTitle={label => `Remove ${label} from favorites`}
+            />
+          </div>
+
           {/* Hidden Teams */}
           <div className="setting-group">
             <h3>👁️ Hidden Teams</h3>
             <p className="setting-description">
               Select teams to hide from the results display
             </p>
-            {/* Hidden team tags */}
-            {localSettings.hiddenTeams.length > 0 && (
-              <div className="hidden-team-tags">
-                {localSettings.hiddenTeams.map(teamId => {
-                  const team = availableTeams.find(t => t.id === teamId);
-                  const label = team ? team.name : teamId;
-                  return (
-                    <span key={teamId} className="hidden-team-tag">
-                      {label}
-                      <button
-                        className="hidden-team-tag-remove"
-                        onClick={() => toggleHiddenTeam(teamId)}
-                        title={`Unhide ${label}`}
-                      >×</button>
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-            {/* Search Filter */}
-            <div className="search-filter">
-              <input
-                type="text"
-                placeholder="Search teams..."
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className="search-input"
-              />
-            </div>
-            <div className="hidden-teams-list">
-              {availableTeams
-                .filter(team => 
-                  searchFilter
-                    ? team.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
-                      team.league.toLowerCase().includes(searchFilter.toLowerCase())
-                    : true
-                )
-                .map(team => (
-                  <label key={team.id} className="team-option">
-                    <input
-                      type="checkbox"
-                      checked={localSettings.hiddenTeams.includes(team.id)}
-                      onChange={() => toggleHiddenTeam(team.id)}
-                    />
-                    <span>{team.name} ({team.league})</span>
-                  </label>
-                ))
-              }
-            </div>
+            <TeamPicker
+              availableTeams={availableTeams}
+              selectedIds={localSettings.hiddenTeams}
+              onToggle={toggleHiddenTeam}
+              labelFor={teamId => availableTeams.find(t => t.id === teamId)?.name ?? teamId}
+              searchPlaceholder="Search teams..."
+              removeTitle={label => `Unhide ${label}`}
+            />
           </div>
         </div>
 

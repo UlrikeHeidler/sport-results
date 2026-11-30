@@ -3,6 +3,7 @@ import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import GameTile from '../game-tiles/GameTileFactory';
 import DetailPane from '../detail/DetailPane';
 import { OPENLIGADB_LEAGUES } from '../../config/constants';
+import { isFavoriteGame } from '../../services/gameUtils';
 import './DateNavigation.css';
 
 const GamesGrid = ({
@@ -46,6 +47,7 @@ const GamesGrid = ({
                 showTeamForm={settings.showTeamForm}
                 isPinned={pinnedIds.has(gameKey)}
                 onTogglePin={() => togglePin(gameKey)}
+                isFavorite={isFavoriteGame(game, settings.favoriteTeams)}
                 isInDetailMode={isInDetailMode(gameKey)}
                 onToggleDetailMode={OPENLIGADB_LEAGUES.includes(game.league.toLowerCase())
                   ? undefined
@@ -77,6 +79,7 @@ const GameDetailPane = ({
       showTeamForm={settings.showTeamForm}
       isPinned={pinnedIds.has(gameKey)}
       onTogglePin={() => togglePin(gameKey)}
+      isFavorite={isFavoriteGame(game, settings.favoriteTeams)}
       onClose={() => toggleDetailMode(gameKey)}
       refreshInterval={settings.refreshInterval}
       onRecordsUpdate={(homeRecord, awayRecord) =>

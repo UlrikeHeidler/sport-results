@@ -22,6 +22,7 @@ const BaseGameTile = ({
   isDragging = false,
   isPinned = false,
   onTogglePin,
+  isFavorite = false,
   isInDetailMode = false,
   powerPlayTeamId = null,
   onToggleDetailMode
@@ -201,6 +202,26 @@ const BaseGameTile = ({
     return null;
   }
 
+  // Shown when either team is one of the user's favorites (chosen in Settings).
+  const renderFavoriteStar = className => isFavorite && (
+    <span
+      className={`favorite-star ${className}`}
+      role="img"
+      aria-label="Favorite team"
+      title="Favorite team"
+    >
+      <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
+        <polygon
+          points="12,2.2 14.9,8.6 21.9,9.3 16.6,14 18.2,20.9 12,17.3 5.8,20.9 7.4,14 2.1,9.3 9.1,8.6"
+          fill="#ff1f1f"
+          stroke="#222"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+
   const renderPinButton = className => onTogglePin && (!isGameFinal(game.status) || isPinned) && (
     <button
       className={`pin-btn ${className}${isPinned ? ' pin-btn--active' : ''}`}
@@ -271,6 +292,7 @@ const BaseGameTile = ({
           🔎
         </button>
       )}
+      {renderFavoriteStar('favorite-star--desktop')}
       {renderPinButton('pin-btn--desktop')}
     </div>
   );
@@ -332,6 +354,7 @@ const BaseGameTile = ({
           @
         </div>
         {renderTeam(game.homeTeam, true)}
+        {renderFavoriteStar('favorite-star--mobile')}
         {renderPinButton('pin-btn--mobile')}
       </div>
 
