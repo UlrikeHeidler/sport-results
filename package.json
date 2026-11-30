@@ -6,14 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:copy-public": "cp -R public dist || true",
     "preview": "vite preview",
     "lint": "eslint --config eslint.ci.config.js src",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:ci": "vitest --run",
-    "predeploy": "npm run build && npm run build:copy-public",
-    "deploy": "gh-pages -d dist"
+    "test:ci": "vitest --run"
   },
   "keywords": [
     "sports",

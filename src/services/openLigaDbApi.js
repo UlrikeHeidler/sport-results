@@ -21,7 +21,7 @@ export const isOpenLigaDbEnabled = () => enabled;
 export const setOpenLigaDbEnabled = value => {
   const nextEnabled = Boolean(value);
   if (typeof document !== 'undefined') {
-    document.cookie = `${ENABLED_COOKIE}=${nextEnabled}; Max-Age=31536000; path=/; SameSite=Lax`;
+    document.cookie = `${ENABLED_COOKIE}=${nextEnabled}; Max-Age=31536000; path=/; SameSite=Lax; Secure`;
   }
 
   if (enabled === nextEnabled) return;

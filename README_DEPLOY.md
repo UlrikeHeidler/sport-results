@@ -1,25 +1,15 @@
 # Deploying to GitHub Pages
 
-This project is configured to deploy the production `dist/` build to GitHub Pages using the `gh-pages` package.
+The site is built and deployed by GitHub Actions (`.github/workflows/deploy.yml`). After the CI workflow succeeds on a push to `master`, the workflow builds the app and publishes `dist/` using the GitHub Pages deployment actions.
 
-Steps to deploy:
+One-time setup:
 
-1. Ensure the repository `git` remote is set to `https://github.com/<owner>/sport-results.git` (replace `<owner>` if different).
-2. Install dependencies (if not installed):
+1. In the repository, go to **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 
-```bash
-npm install
-```
-
-3. Build and deploy:
-
-```bash
-npm run deploy
-```
-
-This runs `npm run build` (via the `predeploy` script) and then publishes the `dist/` folder to the `gh-pages` branch.
+After that, every push to `master` that passes CI is deployed automatically. There is no `gh-pages` branch and no manual deploy script.
 
 Notes:
-- The app `base` URL has been set to `/sport-results/` in `vite.config.js` so assets load correctly on GitHub Pages.
+- The app `base` URL is set to `/sport-results/` in `vite.config.js` so assets load correctly on GitHub Pages.
+- GitHub Pages cannot set response headers, so the Content-Security-Policy is injected as a `<meta>` tag at build time (see `cspPlugin` in `vite.config.js`). If you add a new API host, add it to `connect-src` there.
 - The `homepage` field in `package.json` points to `https://UlrikeHeidler.github.io/sport-results` — update this if you deploy under a different owner or repo name.
-- If you prefer to publish from the `docs/` folder on `main`/`master` instead of `gh-pages` branch, update the `deploy` script and build output accordingly.
