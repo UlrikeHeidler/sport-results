@@ -250,12 +250,17 @@ const EspnStandingsPopup = ({ game, onClose }) => {
     document.getElementById(tabId(panels[next]))?.focus();
   };
 
+  // 'points' = soccer (W D L PTS), 'hockey' = W L OTL PTS, anything else is a win-loss table.
   const isPoints = activeGroup?.tableFormat === 'points';
+  const isHockey = activeGroup?.tableFormat === 'hockey';
+  const hasPoints = isPoints || isHockey;
+  const isRecord = Boolean(activeGroup) && !hasPoints;
   // Only show these columns when ESPN actually sent the numbers for this table.
-  const showGamesPlayed = isPoints && activeGroup.rows.some(row => row.gamesPlayed != null);
+  const showGamesPlayed = hasPoints && activeGroup.rows.some(row => row.gamesPlayed != null);
+  const showOvertimeLosses = isHockey && activeGroup.rows.some(row => row.overtimeLosses != null);
   const showGoalDifference = isPoints && activeGroup.rows.some(row => row.goalDifference != null);
-  const showPercentage = Boolean(activeGroup) && !isPoints && activeGroup.rows.some(row => row.winPercentage != null);
-  const showGamesBehind = Boolean(activeGroup) && !isPoints && activeGroup.rows.some(row => row.gamesBehind != null);
+  const showPercentage = isRecord && activeGroup.rows.some(row => row.winPercentage != null);
+  const showGamesBehind = isRecord && activeGroup.rows.some(row => row.gamesBehind != null);
   // Qualification and relegation zones, one legend entry per description in table order.
   const zones = activeGroup
     ? [...new Map(activeGroup.rows.filter(row => row.note).map(row => [row.note.description, row.note])).values()]
@@ -369,8 +374,9 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                     <th scope="col">W</th>
                     {isPoints && <th scope="col">D</th>}
                     <th scope="col">L</th>
+                    {showOvertimeLosses && <th scope="col" title="Overtime losses" aria-label="Overtime losses">OTL</th>}
                     {showGoalDifference && <th scope="col" title="Goal difference" aria-label="Goal difference">+/-</th>}
-                    {isPoints && <th scope="col">PTS</th>}
+                    {hasPoints && <th scope="col">PTS</th>}
                     {showPercentage && <th scope="col">PCT</th>}
                     {showGamesBehind && <th scope="col">GB</th>}
                   </tr>
@@ -405,8 +411,9 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                       <td>{row.wins ?? '—'}</td>
                       {isPoints && <td>{row.draws ?? '—'}</td>}
                       <td>{row.losses ?? '—'}</td>
+                      {showOvertimeLosses && <td>{row.overtimeLosses ?? '—'}</td>}
                       {showGoalDifference && <td>{formatGoalDifference(row.goalDifference)}</td>}
-                      {isPoints && <td>{row.points ?? '—'}</td>}
+                      {hasPoints && <td>{row.points ?? '—'}</td>}
                       {showPercentage && <td>{formatPercentage(row.winPercentage)}</td>}
                       {showGamesBehind && <td>{formatGamesBehind(row.gamesBehind)}</td>}
                     </tr>

@@ -32,6 +32,8 @@ export const ESPN_STANDINGS_LEAGUES = {
   nba: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/nba/standings`,
     expandMatchedGroups: true,
+    // ESPN does not send the teams in standings order; the NBA ranks by winning percentage.
+    sortBy: 'winpercent',
   },
   nfl: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/football/nfl/standings`,
@@ -40,6 +42,11 @@ export const ESPN_STANDINGS_LEAGUES = {
   nhl: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/hockey/nhl/standings`,
     expandMatchedGroups: true,
+    // Show the conference table next to the divisions, and use the hockey columns and ordering
+    // (GP, W, L, OTL, PTS; ranked by points).
+    includeConferences: true,
+    tableFormat: 'hockey',
+    sortBy: 'hockey',
   },
   bundesliga1: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/ger.1/standings`,
@@ -55,6 +62,10 @@ export const ESPN_STANDINGS_LEAGUES = {
   },
   ucl: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/uefa.champions/standings`,
+    tableFormat: 'points',
+  },
+  fifa_world: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/fifa.world/standings`,
     tableFormat: 'points',
   },
   // College sports: conference standings plus the polls (AP Top 25, Coaches, ...) that rank teams.

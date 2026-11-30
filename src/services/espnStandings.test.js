@@ -49,9 +49,9 @@ describe('fetchEspnStandings', () => {
       name: 'Central',
       tableFormat: 'record',
       rows: [
-        { id: '1', name: 'Away Team', abbreviation: null, logo: '', rank: 1, wins: 10, draws: 0, losses: 2, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.833, gamesBehind: 0, note: null, isMatchupTeam: true },
-        { id: '3', name: 'Other Team', abbreviation: null, logo: '', rank: 2, wins: 8, draws: 0, losses: 4, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.667, gamesBehind: 2, note: null, isMatchupTeam: false },
-        { id: '2', name: 'Home Team', abbreviation: null, logo: '', rank: 3, wins: 6, draws: 0, losses: 6, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.5, gamesBehind: 4, note: null, isMatchupTeam: true },
+        { id: '1', name: 'Away Team', abbreviation: null, logo: '', rank: 1, wins: 10, draws: 0, losses: 2, overtimeLosses: null, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.833, gamesBehind: 0, note: null, isMatchupTeam: true },
+        { id: '3', name: 'Other Team', abbreviation: null, logo: '', rank: 2, wins: 8, draws: 0, losses: 4, overtimeLosses: null, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.667, gamesBehind: 2, note: null, isMatchupTeam: false },
+        { id: '2', name: 'Home Team', abbreviation: null, logo: '', rank: 3, wins: 6, draws: 0, losses: 6, overtimeLosses: null, gamesPlayed: null, goalDifference: null, points: null, winPercentage: 0.5, gamesBehind: 4, note: null, isMatchupTeam: true },
       ],
     }]);
     expect(requestJson).toHaveBeenCalledTimes(1);
@@ -59,6 +59,621 @@ describe('fetchEspnStandings', () => {
       expect.stringContaining('/nba/standings?season=2027'),
       expect.any(Object),
     );
+  });
+
+  describe('table order', () => {
+    // The service caches responses by URL, so each test needs its own season.
+    let season = 2500;
+    const matchup = (league = 'MLS') => ({
+      league,
+      seasonYear: (season += 1),
+      awayTeam: { id: '1' },
+      homeTeam: { id: '2' },
+    });
+    const team = (id, name, stats = {}) => ({
+      team: { id: String(id), displayName: name },
+      stats: Object.entries(stats).map(([type, value]) => ({ type, value })),
+    });
+    const conference = entries => ({
+      id: '9',
+      name: 'MLS',
+      children: [{ id: '1', name: 'Eastern Conference', standings: { entries } }],
+    });
+    const namesIn = async (response, league) => {
+      requestJson.mockResolvedValue(response);
+      const [group] = await fetchEspnStandings(matchup(league));
+      return group.rows.map(row => [row.rank, row.name]);
+    };
+
+    it('sorts a table that ESPN sent out of order by ESPN rank', async () => {
+      const order = await namesIn(conference([
+        team(3, 'Third', { rank: 3, points: 10 }),
+        team(1, 'First', { rank: 1, points: 30 }),
+        team(4, 'Fourth', { rank: 4, points: 5 }),
+        team(2, 'Second', { rank: 2, points: 20 }),
+      ]));
+
+      expect(order).toEqual([[1, 'First'], [2, 'Second'], [3, 'Third'], [4, 'Fourth']]);
+    });
+
+    it('trusts the ESPN rank over the points when they disagree (ESPN applies its own tie-breakers)', async () => {
+      const order = await namesIn(conference([
+        team(1, 'Behind on points', { rank: 2, points: 30 }),
+        team(2, 'Ahead on tie-breaker', { rank: 1, points: 30 }),
+      ]));
+
+      expect(order.map(([, name]) => name)).toEqual(['Ahead on tie-breaker', 'Behind on points']);
+    });
+
+    it('falls back to points, then wins, then goal difference when there is no rank', async () => {
+      const order = await namesIn(conference([
+        team(1, 'Low points', { points: 20, wins: 6, pointdifferential: 4 }),
+        team(2, 'Most wins', { points: 30, wins: 9, pointdifferential: 1 }),
+        team(3, 'Better goal difference', { points: 30, wins: 8, pointdifferential: 12 }),
+        team(4, 'Fewer wins', { points: 30, wins: 8, pointdifferential: 2 }),
+      ]));
+
+      expect(order.map(([, name]) => name))
+        .toEqual(['Most wins', 'Better goal difference', 'Fewer wins', 'Low points']);
+      expect(order.map(([rank]) => rank)).toEqual([1, 2, 3, 4]);
+    });
+
+    it('ignores ranks that carry no information', async () => {
+      const allZero = await namesIn(conference([
+        team(1, 'A', { rank: 0, points: 10 }),
+        team(2, 'B', { rank: 0, points: 30 }),
+      ]));
+      const allSame = await namesIn(conference([
+        team(1, 'A', { rank: 1, points: 10 }),
+        team(2, 'B', { rank: 1, points: 30 }),
+      ]));
+
+      expect(allZero.map(([, name]) => name)).toEqual(['B', 'A']);
+      expect(allSame.map(([, name]) => name)).toEqual(['B', 'A']);
+    });
+
+    it('falls back to points when only some teams have a rank', async () => {
+      const order = await namesIn(conference([
+        team(1, 'Ranked low', { rank: 5, points: 10 }),
+        team(2, 'No rank', { points: 40 }),
+        team(3, 'Ranked high', { rank: 1, points: 25 }),
+      ]));
+
+      expect(order.map(([, name]) => name)).toEqual(['No rank', 'Ranked high', 'Ranked low']);
+    });
+
+    it('keeps the order ESPN sent for teams that are fully level', async () => {
+      const order = await namesIn(conference([
+        team(1, 'Sent first', { points: 20, wins: 5, pointdifferential: 3 }),
+        team(2, 'Sent second', { points: 20, wins: 5, pointdifferential: 3 }),
+        team(3, 'Sent third', { points: 20, wins: 5, pointdifferential: 3 }),
+      ]));
+
+      expect(order.map(([, name]) => name)).toEqual(['Sent first', 'Sent second', 'Sent third']);
+    });
+
+    it('puts teams without any numbers last and does not crash', async () => {
+      const order = await namesIn(conference([
+        team(1, 'No numbers'),
+        team(2, 'Has points', { points: 3 }),
+      ]));
+
+      expect(order.map(([, name]) => name)).toEqual(['Has points', 'No numbers']);
+    });
+
+    it('moves the matchup flag along with the team', async () => {
+      requestJson.mockResolvedValue(conference([
+        team(1, 'Away team', { rank: 3 }),
+        team(5, 'Leader', { rank: 1 }),
+        team(2, 'Home team', { rank: 2 }),
+      ]));
+
+      const [group] = await fetchEspnStandings(matchup());
+
+      expect(group.rows.map(row => [row.rank, row.name, row.isMatchupTeam])).toEqual([
+        [1, 'Leader', false],
+        [2, 'Home team', true],
+        [3, 'Away team', true],
+      ]);
+    });
+
+    it('sorts every group of a competition on its own', async () => {
+      requestJson.mockResolvedValue({
+        id: '1',
+        name: 'FIFA World Cup',
+        children: [
+          { id: 'A', name: 'Group A', standings: { entries: [team(1, 'A2', { rank: 2 }), team(9, 'A1', { rank: 1 })] } },
+          { id: 'B', name: 'Group B', standings: { entries: [team(2, 'B2', { points: 1 }), team(8, 'B1', { points: 6 })] } },
+        ],
+      });
+
+      const groups = await fetchEspnStandings(matchup('FIFA_WORLD'));
+
+      expect(groups.map(group => group.rows.map(row => row.name))).toEqual([['A1', 'A2'], ['B1', 'B2']]);
+    });
+
+    it('does not re-order win-loss tables of leagues that did not opt in, even with rank stats', async () => {
+      requestJson.mockResolvedValue({
+        id: '2',
+        name: 'AFC East',
+        standings: {
+          entries: [
+            team(1, 'Sent first', { rank: 9, wins: 1, losses: 9, winpercent: 0.1 }),
+            team(2, 'Sent second', { rank: 1, wins: 9, losses: 1, winpercent: 0.9 }),
+          ],
+        },
+      });
+
+      const [group] = await fetchEspnStandings(matchup('NFL'));
+      expect(group.rows.map(row => row.name)).toEqual(['Sent first', 'Sent second']);
+    });
+
+    it('does not re-order NHL tables, which rank by points rather than winning percentage', async () => {
+      requestJson.mockResolvedValue({
+        id: '2',
+        name: 'Atlantic',
+        standings: {
+          entries: [
+            // ESPN's order is by points; sorting by winning percentage would swap these two
+            team(1, 'More points', { points: 45, winpercent: 0.5 }),
+            team(2, 'Better percentage', { points: 40, winpercent: 0.6 }),
+          ],
+        },
+      });
+
+      const [group] = await fetchEspnStandings(matchup('NHL'));
+      expect(group.rows.map(row => row.name)).toEqual(['More points', 'Better percentage']);
+    });
+  });
+
+  describe('NBA table order', () => {
+    let season = 2700;
+    const matchup = () => ({
+      league: 'NBA',
+      seasonYear: (season += 1),
+      awayTeam: { id: '1' },
+      homeTeam: { id: '2' },
+    });
+    const team = (id, name, stats = {}) => ({
+      team: { id: String(id), displayName: name },
+      stats: Object.entries(stats).map(([type, value]) => ({ type, value })),
+    });
+    const division = entries => ({ id: '2', name: 'Central', standings: { entries } });
+    const namesIn = async entries => {
+      requestJson.mockResolvedValue(division(entries));
+      const [group] = await fetchEspnStandings(matchup());
+      return group.rows.map(row => [row.rank, row.name]);
+    };
+
+    it('sorts a division that ESPN sent out of order by winning percentage', async () => {
+      const order = await namesIn([
+        team(3, 'Third', { winpercent: 0.4, wins: 8, losses: 12 }),
+        team(1, 'First', { winpercent: 0.75, wins: 15, losses: 5 }),
+        team(4, 'Fourth', { winpercent: 0.1, wins: 2, losses: 18 }),
+        team(2, 'Second', { winpercent: 0.6, wins: 12, losses: 8 }),
+      ]);
+
+      expect(order).toEqual([[1, 'First'], [2, 'Second'], [3, 'Third'], [4, 'Fourth']]);
+    });
+
+    it('breaks ties by games behind, then by wins, then by the order ESPN sent', async () => {
+      const order = await namesIn([
+        team(1, 'Sent first, level', { winpercent: 0.5, gamesbehind: 3, wins: 10 }),
+        team(2, 'Fewer games behind', { winpercent: 0.5, gamesbehind: 2, wins: 8 }),
+        team(3, 'More wins', { winpercent: 0.5, gamesbehind: 3, wins: 12 }),
+        team(4, 'Sent last, level', { winpercent: 0.5, gamesbehind: 3, wins: 10 }),
+      ]);
+
+      expect(order.map(([, name]) => name)).toEqual([
+        'Fewer games behind',
+        'More wins',
+        'Sent first, level',
+        'Sent last, level',
+      ]);
+    });
+
+    it('keeps the order ESPN sent when a team has no winning percentage', async () => {
+      const order = await namesIn([
+        team(1, 'Sent first', { winpercent: 0.2 }),
+        team(2, 'Sent second', {}),
+        team(3, 'Sent third', { winpercent: 0.9 }),
+      ]);
+
+      expect(order.map(([, name]) => name)).toEqual(['Sent first', 'Sent second', 'Sent third']);
+    });
+
+    it('sorts each division after the conference has been expanded', async () => {
+      requestJson.mockImplementation(async url => {
+        if (url.includes('group=5')) {
+          return {
+            id: '5',
+            name: 'Eastern Conference',
+            isConference: true,
+            children: [
+              { id: '2', name: 'Central', standings: { entries: [
+                team(9, 'Central bottom', { winpercent: 0.2 }),
+                team(1, 'Central top', { winpercent: 0.8 }),
+              ] } },
+              { id: '9', name: 'Southeast', standings: { entries: [
+                team(8, 'Southeast bottom', { winpercent: 0.3 }),
+                team(2, 'Southeast top', { winpercent: 0.7 }),
+              ] } },
+            ],
+          };
+        }
+        return {
+          id: '7',
+          name: 'NBA',
+          children: [{
+            id: '5',
+            name: 'Eastern Conference',
+            isConference: true,
+            standings: { entries: [team(1, 'Central top', { winpercent: 0.8 }), team(2, 'Southeast top', { winpercent: 0.7 })] },
+          }],
+        };
+      });
+
+      const groups = await fetchEspnStandings(matchup());
+
+      expect(groups.map(group => [group.name, group.rows.map(row => row.name)])).toEqual([
+        ['Central', ['Central top', 'Central bottom']],
+        ['Southeast', ['Southeast top', 'Southeast bottom']],
+      ]);
+    });
+
+    it('marks the matchup teams after sorting', async () => {
+      requestJson.mockResolvedValue(division([
+        team(1, 'Away team', { winpercent: 0.3 }),
+        team(5, 'Leader', { winpercent: 0.9 }),
+        team(2, 'Home team', { winpercent: 0.6 }),
+      ]));
+
+      const [group] = await fetchEspnStandings(matchup());
+
+      expect(group.rows.map(row => [row.rank, row.name, row.isMatchupTeam])).toEqual([
+        [1, 'Leader', false],
+        [2, 'Home team', true],
+        [3, 'Away team', true],
+      ]);
+    });
+  });
+
+  describe('NHL standings', () => {
+    let season = 2800;
+    const matchup = (awayId = '1', homeId = '2') => ({
+      league: 'NHL',
+      seasonYear: (season += 1),
+      awayTeam: { id: awayId },
+      homeTeam: { id: homeId },
+    });
+    const team = (id, name, stats = {}) => ({
+      team: { id: String(id), displayName: name },
+      stats: Object.entries(stats).map(([type, value]) => ({ type, value })),
+    });
+    const withNamedStat = (id, name, stat) => ({ team: { id: String(id), displayName: name }, stats: [stat] });
+    const divisionTable = entries => ({ id: '2', name: 'Atlantic Division', standings: { entries } });
+    const rowsOf = async entries => {
+      requestJson.mockResolvedValue(divisionTable(entries));
+      const [group] = await fetchEspnStandings(matchup());
+      return group.rows;
+    };
+
+    describe('conference and division tables', () => {
+      const conferenceFlow = ({ east, west, atlantic, metro, pacific }) => {
+        requestJson.mockImplementation(async url => {
+          if (url.includes('group=7')) {
+            return {
+              id: '7',
+              name: 'Eastern Conference',
+              children: [
+                { id: '32', name: 'Atlantic Division', standings: { entries: atlantic } },
+                { id: '33', name: 'Metropolitan Division', standings: { entries: metro } },
+              ],
+            };
+          }
+          if (url.includes('group=8')) {
+            return {
+              id: '8',
+              name: 'Western Conference',
+              children: [{ id: '40', name: 'Pacific Division', standings: { entries: pacific } }],
+            };
+          }
+          return {
+            id: '9',
+            name: 'NHL',
+            children: [
+              { id: '7', name: 'Eastern Conference', isConference: true, standings: { entries: east } },
+              { id: '8', name: 'Western Conference', isConference: true, standings: { entries: west } },
+            ],
+          };
+        });
+      };
+
+      it('shows each matching conference after its divisions, with the hockey table format', async () => {
+        const atlantic = [team(1, 'Buffalo', { points: 30 }), team(5, 'Boston', { points: 28 })];
+        const metro = [team(6, 'Carolina', { points: 31 }), team(7, 'Devils', { points: 20 })];
+        conferenceFlow({
+          east: [...atlantic, ...metro],
+          west: [team(2, 'Vegas', { points: 33 }), team(9, 'Utah', { points: 25 })],
+          atlantic,
+          metro,
+          pacific: [team(2, 'Vegas', { points: 33 }), team(9, 'Utah', { points: 25 })],
+        });
+
+        const groups = await fetchEspnStandings(matchup('1', '2'));
+
+        // Buffalo (Atlantic, East) at Vegas (Pacific, West)
+        expect(groups.map(group => group.name)).toEqual([
+          'Atlantic Division',
+          'Eastern Conference',
+          'Pacific Division',
+          'Western Conference',
+        ]);
+        expect(groups.every(group => group.tableFormat === 'hockey')).toBe(true);
+        expect(groups.every(group => group.rows.some(row => row.isMatchupTeam))).toBe(true);
+      });
+
+      it('shows one conference and its division when both teams are from the same division', async () => {
+        const atlantic = [team(1, 'Buffalo', { points: 30 }), team(2, 'Boston', { points: 28 })];
+        const metro = [team(6, 'Carolina', { points: 31 })];
+        conferenceFlow({
+          east: [...atlantic, ...metro],
+          west: [team(9, 'Utah', { points: 25 })],
+          atlantic,
+          metro,
+          pacific: [team(9, 'Utah', { points: 25 })],
+        });
+
+        const groups = await fetchEspnStandings(matchup('1', '2'));
+
+        expect(groups.map(group => group.name)).toEqual(['Atlantic Division', 'Eastern Conference']);
+      });
+
+      it('lists every team of the conference, sorted by points', async () => {
+        const atlantic = [team(1, 'Buffalo', { points: 30 }), team(5, 'Boston', { points: 28 })];
+        const metro = [team(6, 'Carolina', { points: 31 }), team(2, 'Rangers', { points: 20 })];
+        conferenceFlow({
+          // ESPN sends the conference in division order, not table order
+          east: [...atlantic, ...metro],
+          west: [team(9, 'Utah', { points: 25 })],
+          atlantic,
+          metro,
+          pacific: [],
+        });
+
+        const groups = await fetchEspnStandings(matchup('1', '2'));
+        const conference = groups.find(group => group.name === 'Eastern Conference');
+
+        expect(conference.rows.map(row => [row.rank, row.name])).toEqual([
+          [1, 'Carolina'],
+          [2, 'Buffalo'],
+          [3, 'Boston'],
+          [4, 'Rangers'],
+        ]);
+        expect(conference.rows.filter(row => row.isMatchupTeam).map(row => row.name)).toEqual(['Buffalo', 'Rangers']);
+      });
+
+      it('falls back to the conference table when ESPN has no division data', async () => {
+        requestJson.mockImplementation(async url => (url.includes('group=7')
+          ? { id: '7', name: 'Eastern Conference', standings: { entries: [] } }
+          : {
+            id: '9',
+            name: 'NHL',
+            children: [{
+              id: '7',
+              name: 'Eastern Conference',
+              isConference: true,
+              standings: { entries: [team(1, 'Buffalo', { points: 30 }), team(2, 'Boston', { points: 28 })] },
+            }],
+          }));
+
+        const groups = await fetchEspnStandings(matchup('1', '2'));
+
+        expect(groups.map(group => [group.name, group.tableFormat])).toEqual([['Eastern Conference', 'hockey']]);
+      });
+
+      it('does not add conference tables for other leagues', async () => {
+        requestJson.mockImplementation(async url => (url.includes('group=7')
+          ? {
+            id: '7',
+            name: 'Eastern Conference',
+            children: [{ id: '2', name: 'Central', standings: { entries: [team(1, 'A', { winpercent: 0.6 }), team(2, 'B', { winpercent: 0.5 })] } }],
+          }
+          : {
+            id: '9',
+            name: 'NBA',
+            children: [{
+              id: '7',
+              name: 'Eastern Conference',
+              isConference: true,
+              standings: { entries: [team(1, 'A', { winpercent: 0.6 }), team(2, 'B', { winpercent: 0.5 })] },
+            }],
+          }));
+
+        const groups = await fetchEspnStandings({ ...matchup('1', '2'), league: 'NBA' });
+        expect(groups.map(group => group.name)).toEqual(['Central']);
+      });
+    });
+
+    describe('overtime losses', () => {
+      it.each([
+        ['type otlosses', { type: 'otlosses', value: 4 }],
+        ['type overtimelosses', { type: 'overtimelosses', value: 4 }],
+        ['an uppercase type', { type: 'OTLosses', value: 4 }],
+        ['name overtimeLosses', { type: 'something', name: 'overtimeLosses', value: 4 }],
+        ['abbreviation OTL', { type: 'something', abbreviation: 'OTL', value: 4 }],
+      ])('reads the overtime losses from %s', async (_label, stat) => {
+        const rows = await rowsOf([withNamedStat(1, 'Buffalo', stat), team(2, 'Boston')]);
+        expect(rows[0].overtimeLosses).toBe(4);
+        expect(rows[1].overtimeLosses).toBeNull();
+      });
+
+      it('keeps a zero', async () => {
+        const rows = await rowsOf([team(1, 'Buffalo', { otlosses: 0 }), team(2, 'Boston')]);
+        expect(rows[0].overtimeLosses).toBe(0);
+      });
+
+      it.each([
+        ['junk', { type: 'otlosses', value: 'n/a' }],
+        ['a missing value', { type: 'otlosses' }],
+      ])('is null for %s', async (_label, stat) => {
+        const rows = await rowsOf([withNamedStat(1, 'Buffalo', stat), team(2, 'Boston')]);
+        expect(rows[0].overtimeLosses).toBeNull();
+      });
+
+      it('keeps regulation losses as sent when they do not include the overtime losses', async () => {
+        // 20 + 7 + 5 = 32 games, so losses (7) already exclude the 5 overtime losses
+        const rows = await rowsOf([
+          team(1, 'Buffalo', { wins: 20, losses: 7, otlosses: 5, gamesplayed: 32, points: 45 }),
+          team(2, 'Boston'),
+        ]);
+
+        expect(rows[0]).toMatchObject({ wins: 20, losses: 7, overtimeLosses: 5, gamesPlayed: 32, points: 45 });
+      });
+
+      it('separates overtime losses that ESPN already counted in the losses', async () => {
+        // 20 + 12 = 32 games, so the 12 losses contain the 5 overtime losses
+        const rows = await rowsOf([
+          team(1, 'Buffalo', { wins: 20, losses: 12, otlosses: 5, gamesplayed: 32, points: 45 }),
+          team(2, 'Boston'),
+        ]);
+
+        expect(rows[0]).toMatchObject({ wins: 20, losses: 7, overtimeLosses: 5 });
+      });
+
+      it.each([
+        ['there are no overtime losses', { wins: 20, losses: 12, otlosses: 0, gamesplayed: 32 }],
+        ['the games played are unknown', { wins: 20, losses: 12, otlosses: 5 }],
+        ['the stat is missing', { wins: 20, losses: 12, gamesplayed: 32 }],
+      ])('leaves the losses alone when %s', async (_label, stats) => {
+        const rows = await rowsOf([team(1, 'Buffalo', stats), team(2, 'Boston')]);
+        expect(rows[0].losses).toBe(12);
+      });
+    });
+
+    describe('order', () => {
+      it('sorts a table that ESPN sent out of order by points', async () => {
+        const rows = await rowsOf([
+          team(3, 'Third', { points: 20 }),
+          team(1, 'First', { points: 40 }),
+          team(2, 'Second', { points: 30 }),
+        ]);
+
+        expect(rows.map(row => [row.rank, row.name])).toEqual([[1, 'First'], [2, 'Second'], [3, 'Third']]);
+      });
+
+      it('puts the team with fewer games played first when points are level', async () => {
+        const rows = await rowsOf([
+          team(1, 'More games', { points: 30, gamesplayed: 28, wins: 14 }),
+          team(2, 'Fewer games', { points: 30, gamesplayed: 26, wins: 12 }),
+        ]);
+
+        expect(rows.map(row => row.name)).toEqual(['Fewer games', 'More games']);
+      });
+
+      it('then prefers more wins, then the better goal difference', async () => {
+        const rows = await rowsOf([
+          team(1, 'Fewer wins', { points: 30, gamesplayed: 26, wins: 12, pointdifferential: 10 }),
+          team(2, 'More wins', { points: 30, gamesplayed: 26, wins: 14, pointdifferential: 1 }),
+          team(3, 'Better difference', { points: 30, gamesplayed: 26, wins: 12, pointdifferential: 15 }),
+        ]);
+
+        expect(rows.map(row => row.name)).toEqual(['More wins', 'Better difference', 'Fewer wins']);
+      });
+
+      it('uses the ESPN rank when it is available', async () => {
+        const rows = await rowsOf([
+          team(1, 'Rank two', { rank: 2, points: 50 }),
+          team(2, 'Rank one', { rank: 1, points: 40 }),
+        ]);
+
+        expect(rows.map(row => row.name)).toEqual(['Rank one', 'Rank two']);
+      });
+    });
+
+    it('reads games played and points for the hockey table', async () => {
+      const rows = await rowsOf([
+        team(1, 'Buffalo', { gamesplayed: 32, points: 45, wins: 20, losses: 7, otlosses: 5 }),
+        team(2, 'Boston'),
+      ]);
+
+      expect(rows[0]).toMatchObject({ gamesPlayed: 32, points: 45, wins: 20, losses: 7, overtimeLosses: 5 });
+    });
+  });
+
+  describe('competitions with groups', () => {
+    let season = 2600;
+    const matchup = league => ({
+      league,
+      seasonYear: (season += 1),
+      awayTeam: { id: '10' },
+      homeTeam: { id: '20' },
+    });
+    const entry = (id, name, points) => ({
+      team: { id: String(id), displayName: name },
+      stats: [{ type: 'points', value: points }],
+    });
+
+    it('reads the World Cup group tables from the FIFA World Cup endpoint', async () => {
+      requestJson.mockResolvedValue({
+        id: '4',
+        name: 'FIFA World Cup',
+        children: [
+          { id: '1', name: 'Group A', standings: { entries: [entry(10, 'Mexico', 6), entry(11, 'Poland', 3)] } },
+          { id: '2', name: 'Group B', standings: { entries: [entry(20, 'Canada', 4), entry(21, 'Italy', 1)] } },
+          { id: '3', name: 'Group C', standings: { entries: [entry(30, 'Brazil', 9), entry(31, 'Serbia', 0)] } },
+        ],
+      });
+
+      const groups = await fetchEspnStandings(matchup('FIFA_WORLD'));
+
+      expect(requestJson).toHaveBeenCalledWith(
+        expect.stringMatching(/\/soccer\/fifa\.world\/standings\?season=\d+$/),
+        expect.any(Object),
+      );
+      // only the groups that contain one of the two teams
+      expect(groups.map(group => [group.name, group.tableFormat])).toEqual([
+        ['Group A', 'points'],
+        ['Group B', 'points'],
+      ]);
+      expect(groups[0].rows.map(row => row.isMatchupTeam)).toEqual([true, false]);
+      expect(groups[1].rows.map(row => row.isMatchupTeam)).toEqual([true, false]);
+    });
+
+    it('shows a single group when both teams play in it', async () => {
+      requestJson.mockResolvedValue({
+        id: '4',
+        name: 'FIFA World Cup',
+        children: [
+          { id: '1', name: 'Group A', standings: { entries: [entry(10, 'Mexico', 6), entry(20, 'Canada', 3)] } },
+          { id: '2', name: 'Group B', standings: { entries: [entry(30, 'Brazil', 9), entry(31, 'Serbia', 0)] } },
+        ],
+      });
+
+      const groups = await fetchEspnStandings(matchup('FIFA_WORLD'));
+      expect(groups.map(group => group.name)).toEqual(['Group A']);
+    });
+
+    it('reads the Champions League table from the UEFA Champions League endpoint', async () => {
+      requestJson.mockResolvedValue({
+        id: '2',
+        name: 'UEFA Champions League',
+        children: [{
+          id: '1',
+          name: 'League Phase',
+          standings: { entries: [entry(20, 'Arsenal', 7), entry(10, 'Bayern', 9)] },
+        }],
+      });
+
+      const [group] = await fetchEspnStandings(matchup('UCL'));
+
+      expect(requestJson).toHaveBeenCalledWith(
+        expect.stringMatching(/\/soccer\/uefa\.champions\/standings\?season=\d+$/),
+        expect.any(Object),
+      );
+      expect(group.tableFormat).toBe('points');
+      expect(group.rows.map(row => [row.rank, row.name])).toEqual([[1, 'Bayern'], [2, 'Arsenal']]);
+    });
   });
 
   describe('games played and goal difference', () => {
@@ -417,7 +1032,8 @@ describe('fetchEspnStandings', () => {
       league: 'NHL',
       path: 'hockey/nhl',
       teamIds: ['2', '7'],
-      groupNames: ['Atlantic Division', 'Metropolitan Division'],
+      // the conference table follows its divisions
+      groupNames: ['Atlantic Division', 'Metropolitan Division', 'Eastern Conference'],
       response: {
         id: '9',
         name: 'NHL',

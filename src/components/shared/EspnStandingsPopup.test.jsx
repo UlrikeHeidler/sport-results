@@ -528,6 +528,105 @@ describe('EspnStandingsPopup design and behavior', () => {
     });
   });
 
+  describe('NHL tables', () => {
+    const nhlGame = { ...game, league: 'NHL' };
+    const hockeyRow = (overrides = {}) => makeRow({
+      wins: 20,
+      losses: 7,
+      overtimeLosses: 5,
+      gamesPlayed: 32,
+      points: 45,
+      winPercentage: 0.625,
+      gamesBehind: 3,
+      ...overrides,
+    });
+    const hockeyGroup = (name, rows, extra = {}) => ({ id: name, name, tableFormat: 'hockey', rows, ...extra });
+    const renderHockey = async groups => {
+      fetchEspnStandings.mockResolvedValue(groups);
+      render(<EspnStandingsPopup game={nhlGame} onClose={vi.fn()} />);
+      await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    };
+    const cellsOf = name => within(screen.getByRole('row', { name }))
+      .getAllByRole('cell')
+      .map(cell => cell.textContent);
+
+    it('shows GP, W, L, OTL and PTS, without PCT or GB', async () => {
+      await renderHockey([hockeyGroup('Atlantic Division', [hockeyRow({ name: 'Buffalo' })])]);
+
+      expect(screen.getAllByRole('columnheader').map(header => header.textContent))
+        .toEqual(['#', 'Team', 'GP', 'W', 'L', 'OTL', 'PTS']);
+      expect(screen.queryByRole('columnheader', { name: 'GB' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: 'PCT' })).not.toBeInTheDocument();
+      expect(cellsOf(/Buffalo/)).toEqual(['1', '32', '20', '7', '5', '45']);
+    });
+
+    it('does not add the soccer draw or goal difference columns', async () => {
+      await renderHockey([hockeyGroup('Atlantic Division', [hockeyRow({ name: 'Buffalo', draws: 2, goalDifference: 9 })])]);
+
+      expect(screen.queryByRole('columnheader', { name: 'D' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: 'Goal difference' })).not.toBeInTheDocument();
+    });
+
+    it('names the overtime losses column for screen readers', async () => {
+      await renderHockey([hockeyGroup('Atlantic Division', [hockeyRow()])]);
+
+      expect(screen.getByRole('columnheader', { name: 'Overtime losses' })).toHaveTextContent('OTL');
+      expect(screen.getByRole('columnheader', { name: 'Games played' })).toHaveTextContent('GP');
+    });
+
+    it.each([
+      ['overtime losses', { overtimeLosses: null }, 'OTL'],
+      ['games played', { gamesPlayed: null }, 'GP'],
+    ])('leaves out the %s column when ESPN sent no numbers', async (_label, overrides, header) => {
+      await renderHockey([hockeyGroup('Atlantic Division', [
+        hockeyRow({ name: 'Buffalo', ...overrides }),
+        hockeyRow({ id: '9', name: 'Boston', ...overrides }),
+      ])]);
+
+      expect(screen.queryByRole('columnheader', { name: header })).not.toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'PTS' })).toBeInTheDocument();
+    });
+
+    it('shows a dash for a single missing value', async () => {
+      await renderHockey([hockeyGroup('Atlantic Division', [
+        hockeyRow({ name: 'Buffalo', overtimeLosses: null, points: null }),
+        hockeyRow({ id: '9', name: 'Boston' }),
+      ])]);
+
+      expect(cellsOf(/Buffalo/)).toEqual(['1', '32', '20', '7', '—', '—']);
+    });
+
+    it('shows the division and the conference as tabs', async () => {
+      await renderHockey([
+        hockeyGroup('Atlantic Division', [hockeyRow({ name: 'Buffalo', isMatchupTeam: true })]),
+        hockeyGroup('Eastern Conference', [
+          hockeyRow({ id: '8', name: 'Carolina', points: 50 }),
+          hockeyRow({ name: 'Buffalo', rank: 2, isMatchupTeam: true }),
+        ]),
+      ]);
+
+      expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Atlantic Division', 'Eastern Conference']);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Eastern Conference' }));
+
+      expect(screen.getByRole('heading', { name: 'Eastern Conference' })).toBeInTheDocument();
+      expect(screen.getAllByRole('columnheader').map(header => header.textContent))
+        .toEqual(['#', 'Team', 'GP', 'W', 'L', 'OTL', 'PTS']);
+      expect(cellsOf(/Carolina/)[0]).toBe('1');
+      expect(screen.getByRole('row', { name: /Buffalo/ })).toHaveAttribute('aria-current', 'true');
+    });
+
+    it('still shows playoff zones in a hockey table', async () => {
+      await renderHockey([hockeyGroup('Eastern Conference', [
+        hockeyRow({ name: 'Buffalo', note: { color: '#81D6AC', description: 'Playoff spot' } }),
+        hockeyRow({ id: '9', name: 'Boston', rank: 2 }),
+      ])]);
+
+      expect(within(screen.getByRole('row', { name: /Buffalo/ })).getByRole('img')).toHaveAccessibleName('Playoff spot');
+      expect(screen.getByRole('list', { name: 'Table zones' })).toHaveTextContent('Playoff spot');
+    });
+  });
+
   describe('college standings and rankings', () => {
     const collegeGame = {
       id: 'college-1',

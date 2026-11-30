@@ -141,7 +141,8 @@ describe('BaseGameTile ESPN standings badge', () => {
   };
 
   it.each([
-    'NBA', 'NFL', 'NHL', 'BUNDESLIGA1', 'BUNDESLIGA2', 'MLS', 'UCL', 'NCAAM', 'NCAAW',
+    'NBA', 'NFL', 'NHL', 'BUNDESLIGA1', 'BUNDESLIGA2', 'MLS', 'UCL', 'FIFA_WORLD',
+    'FBS', 'FCS', 'NCAAM', 'NCAAW',
   ])('opens the standings popup for %s when its league badge is clicked', async league => {
     render(
       <BaseGameTile

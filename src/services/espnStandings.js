@@ -20,6 +20,83 @@ const getZoneNote = note => {
   return HEX_COLOR.test(color) && description ? { color, description } : null;
 };
 
+// Orders two possibly missing numbers; missing values always sort last.
+const compareNumbers = (a, b, direction) => {
+  if (a === b) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  return direction === 'asc' ? a - b : b - a;
+};
+
+// ESPN does not promise that the entries of a points table arrive in table order, so sort them:
+// by ESPN's own `rank` stat when every team has a real one, otherwise by the league's
+// tie-breakers. Ties keep the order ESPN sent.
+const sortByRankOrTieBreakers = (entries, compareStats) => {
+  const keyed = entries.map((entry, index) => ({ entry, index, stats: getStatsByType(entry.stats) }));
+  const ranks = keyed.map(item => item.stats.get('rank'));
+  const usableRanks = ranks.every(rank => rank != null && rank > 0) && new Set(ranks).size > 1;
+
+  const compare = usableRanks
+    ? (a, b) => compareNumbers(a.stats.get('rank'), b.stats.get('rank'), 'asc')
+    : compareStats;
+
+  return keyed.sort((a, b) => compare(a, b) || a.index - b.index).map(item => item.entry);
+};
+
+const compareStat = (a, b, type, direction) => compareNumbers(a.stats.get(type), b.stats.get(type), direction);
+
+// Soccer: points, then wins, then goal difference.
+const sortPointsEntries = entries => sortByRankOrTieBreakers(
+  entries,
+  (a, b) => compareStat(a, b, 'points', 'desc')
+    || compareStat(a, b, 'wins', 'desc')
+    || compareStat(a, b, 'pointdifferential', 'desc'),
+);
+
+// Hockey: points, then fewer games played, then wins, then goal difference.
+const sortHockeyEntries = entries => sortByRankOrTieBreakers(
+  entries,
+  (a, b) => compareStat(a, b, 'points', 'desc')
+    || compareStat(a, b, 'gamesplayed', 'asc')
+    || compareStat(a, b, 'wins', 'desc')
+    || compareStat(a, b, 'pointdifferential', 'desc'),
+);
+
+// Win-loss tables ranked by winning percentage (NBA). Only used for leagues that opt in with
+// `sortBy: 'winpercent'`, because other leagues rank by points or their own tie-break rules.
+// Ties, and tables where any team has no percentage, keep the order ESPN sent.
+const sortWinPercentEntries = entries => {
+  const keyed = entries.map((entry, index) => ({ entry, index, stats: getStatsByType(entry.stats) }));
+  if (keyed.some(item => item.stats.get('winpercent') == null)) return entries;
+
+  return keyed
+    .sort((a, b) => compareNumbers(a.stats.get('winpercent'), b.stats.get('winpercent'), 'desc')
+      || compareNumbers(a.stats.get('gamesbehind'), b.stats.get('gamesbehind'), 'asc')
+      || compareNumbers(a.stats.get('wins'), b.stats.get('wins'), 'desc')
+      || a.index - b.index)
+    .map(item => item.entry);
+};
+
+const SORTERS = {
+  points: sortPointsEntries,
+  hockey: sortHockeyEntries,
+  winpercent: sortWinPercentEntries,
+};
+
+// Hockey awards a point for losing in overtime or a shootout. ESPN names that stat differently
+// in different places, so accept the known spellings of its type, name and abbreviation.
+const OVERTIME_LOSS_NAMES = new Set(['otlosses', 'overtimelosses', 'otloss', 'overtimeloss', 'otl']);
+
+const getOvertimeLosses = entry => {
+  const stat = (Array.isArray(entry.stats) ? entry.stats : []).find(item => (
+    OVERTIME_LOSS_NAMES.has(String(item?.type ?? '').toLowerCase())
+    || OVERTIME_LOSS_NAMES.has(String(item?.name ?? '').toLowerCase())
+    || String(item?.abbreviation ?? '').toUpperCase() === 'OTL'
+  ));
+  const value = Number(stat?.value);
+  return stat?.value != null && Number.isFinite(value) ? value : null;
+};
+
 const getStandingRow = (entry, index, matchupTeamIds) => {
   const team = entry.team;
   if (team?.id == null || (!team.displayName && !team.name)) {
@@ -27,6 +104,16 @@ const getStandingRow = (entry, index, matchupTeamIds) => {
   }
 
   const stats = getStatsByType(entry.stats);
+  const wins = stats.get('wins') ?? null;
+  const gamesPlayed = stats.get('gamesplayed') ?? null;
+  const overtimeLosses = getOvertimeLosses(entry);
+  let losses = stats.get('losses') ?? null;
+  // If wins + losses already add up to every game played, ESPN counted the overtime losses in
+  // `losses`; take them out so the two are shown separately.
+  if (overtimeLosses > 0 && losses != null && wins != null && gamesPlayed != null
+    && wins + losses === gamesPlayed) {
+    losses -= overtimeLosses;
+  }
   return {
     id: String(team.id),
     name: team.displayName || team.name,
@@ -34,10 +121,11 @@ const getStandingRow = (entry, index, matchupTeamIds) => {
     logo: safeImageUrl(team.logos?.[0]?.href ?? team.logo),
     rank: index + 1,
     note: getZoneNote(entry.note),
-    wins: stats.get('wins') ?? null,
+    wins,
     draws: stats.get('ties') ?? null,
-    losses: stats.get('losses') ?? null,
-    gamesPlayed: stats.get('gamesplayed') ?? null,
+    losses,
+    overtimeLosses,
+    gamesPlayed,
     goalDifference: stats.get('pointdifferential') ?? null,
     points: stats.get('points') ?? null,
     winPercentage: stats.get('winpercent') ?? null,
@@ -46,12 +134,13 @@ const getStandingRow = (entry, index, matchupTeamIds) => {
   };
 };
 
-const getMatchingStandingsGroups = (group, matchupTeamIds) => {
+const getMatchingStandingsGroups = (group, matchupTeamIds, sortMode) => {
   const entries = group.standings?.entries;
   if (Array.isArray(entries) && entries.length > 0) {
-    const rows = entries.map((entry, index) => getStandingRow(entry, index, matchupTeamIds));
+    const orderedEntries = SORTERS[sortMode] ? SORTERS[sortMode](entries) : entries;
+    const rows = orderedEntries.map((entry, index) => getStandingRow(entry, index, matchupTeamIds));
     const childGroups = Array.isArray(group.children)
-      ? group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds))
+      ? group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds, sortMode))
       : [];
     if (childGroups.length) return childGroups;
     return rows.some(row => row.isMatchupTeam)
@@ -66,7 +155,7 @@ const getMatchingStandingsGroups = (group, matchupTeamIds) => {
   }
 
   if (Array.isArray(group.children) && group.children.length > 0) {
-    return group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds));
+    return group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds, sortMode));
   }
 
   if (Array.isArray(entries)) return [];
@@ -96,8 +185,10 @@ export const fetchEspnStandings = async (game, { signal } = {}) => {
   const url = new URL(config.standingsEndpoint);
   url.searchParams.set('season', String(seasonYear));
   const data = await requestCachedJson(url.toString(), { signal });
-  const matchingGroups = getMatchingStandingsGroups(data, matchupTeamIds)
-    .map(group => ({ ...group, tableFormat: config.tableFormat || 'record' }));
+  const tableFormat = config.tableFormat || 'record';
+  const sortMode = config.sortBy ?? (tableFormat === 'points' ? 'points' : undefined);
+  const matchingGroups = getMatchingStandingsGroups(data, matchupTeamIds, sortMode)
+    .map(group => ({ ...group, tableFormat }));
   if (!matchingGroups.length) {
     throw new Error('ESPN standings did not include either matchup team.');
   }
@@ -108,8 +199,11 @@ export const fetchEspnStandings = async (game, { signal } = {}) => {
     groupUrl.searchParams.set('group', group.id);
     groupUrl.searchParams.set('season', String(seasonYear));
     const groupData = await requestCachedJson(groupUrl.toString(), { signal });
-    const childGroups = getMatchingStandingsGroups(groupData, matchupTeamIds);
-    return childGroups.length ? childGroups : [group];
+    const childGroups = getMatchingStandingsGroups(groupData, matchupTeamIds, sortMode)
+      .map(child => ({ ...child, tableFormat }));
+    if (!childGroups.length) return [group];
+    // Leagues that want it (NHL) show the conference table after its divisions.
+    return config.includeConferences ? [...childGroups, group] : childGroups;
   }));
 
   return [...new Map(expandedGroups.flat().map(group => [group.id, group])).values()]
