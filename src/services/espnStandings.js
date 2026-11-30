@@ -1,22 +1,6 @@
 import { ESPN_STANDINGS_LEAGUES } from '../config/constants';
-import { requestJson } from './apiRequest';
+import { requestCachedJson } from './cachedJson';
 import { safeImageUrl } from '../utils/safeUrl';
-
-const CACHE_TTL_MS = 60_000;
-const responseCache = new Map();
-
-const requestCachedJson = async (url, { signal } = {}) => {
-  if (signal?.aborted) {
-    throw signal.reason || new DOMException('The request was aborted.', 'AbortError');
-  }
-
-  const cached = responseCache.get(url);
-  if (cached && cached.expiresAt > Date.now()) return cached.data;
-
-  const data = await requestJson(url, { signal });
-  responseCache.set(url, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-  return data;
-};
 
 const getStatsByType = stats => new Map(
   (Array.isArray(stats) ? stats : []).map(stat => [

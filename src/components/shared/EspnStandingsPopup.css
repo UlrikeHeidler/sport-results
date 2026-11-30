@@ -269,6 +269,86 @@
   box-shadow: inset 3px 0 0 var(--accent-color, #4caf50);
 }
 
+/* Rankings (polls) -------------------------------------------------------- */
+
+.standings-polls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.6rem;
+}
+
+.standings-poll-btn {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border-color, rgb(127 127 127 / 40%));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.standings-poll-btn:hover,
+.standings-poll-btn:focus-visible {
+  background: rgb(127 127 127 / 18%);
+}
+
+/* Inverted colours keep the selected poll readable in both themes */
+.standings-poll-btn--active,
+.standings-poll-btn--active:hover,
+.standings-poll-btn--active:focus-visible {
+  border-color: var(--text-color, #222);
+  background: var(--text-color, #222);
+  color: var(--card-bg, #fff);
+  font-weight: 700;
+}
+
+.standings-change {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.standings-change--up {
+  color: #1a7f37;
+}
+
+.standings-change--down {
+  color: #cf222e;
+}
+
+.standings-change--same,
+.standings-change--new {
+  color: var(--text-secondary, #666);
+}
+
+.standings-change--same {
+  font-weight: 400;
+}
+
+[data-theme="dark"] .standings-change--up {
+  color: #3fb950;
+}
+
+[data-theme="dark"] .standings-change--down {
+  color: #f85149;
+}
+
+.standings-notice {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+}
+
+.standings-notice-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Loading skeleton -------------------------------------------------------- */
 
 .standings-skeleton {

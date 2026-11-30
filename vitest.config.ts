@@ -30,10 +30,10 @@ export default defineConfig({
       // Ratchet: set just below the current numbers so coverage can't silently drop.
       // Raise these as tests are added.
       thresholds: {
-        statements: 65,
-        branches: 55,
-        functions: 61,
-        lines: 68,
+        statements: 67,
+        branches: 58,
+        functions: 64,
+        lines: 70,
       },
     },
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],

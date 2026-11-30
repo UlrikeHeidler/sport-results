@@ -57,11 +57,23 @@ export const ESPN_STANDINGS_LEAGUES = {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/uefa.champions/standings`,
     tableFormat: 'points',
   },
+  // College sports: conference standings plus the polls (AP Top 25, Coaches, ...) that rank teams.
+  // The groups match the ones used for the scoreboards above (80 = FBS, 81 = FCS).
+  fbs: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/football/college-football/standings?group=80`,
+    rankingsEndpoint: `${ESPN_SITE_API_BASE_URL}/football/college-football/rankings`,
+  },
+  fcs: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/football/college-football/standings?group=81`,
+    rankingsEndpoint: `${ESPN_SITE_API_BASE_URL}/football/college-football/rankings?group=81`,
+  },
   ncaam: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/mens-college-basketball/standings`,
+    rankingsEndpoint: `${ESPN_SITE_API_BASE_URL}/basketball/mens-college-basketball/rankings`,
   },
   ncaaw: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/womens-college-basketball/standings`,
+    rankingsEndpoint: `${ESPN_SITE_API_BASE_URL}/basketball/womens-college-basketball/rankings`,
   },
 };
 

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchEspnStandings } from '../../services/espnStandings';
+import { canShowRankings, fetchEspnRankings } from '../../services/espnRankings';
 import { LEAGUE_INFO } from '../../config/constants';
 import './EspnStandingsPopup.css';
 
 const SKELETON_ROWS = 8;
+const RANKINGS_PANEL_ID = '__rankings';
 
 const formatPercentage = value => (
   value == null || !Number.isFinite(value) ? '—' : value.toFixed(3).replace(/^0/, '')
@@ -19,16 +21,96 @@ const formatGoalDifference = value => {
   return value > 0 ? `+${value}` : String(value);
 };
 
+// How a team moved since the previous poll. A positive change means it moved up.
+const getRankChange = row => {
+  if (row.previousRank == null) return { kind: 'new', label: 'NEW', description: 'New in the poll' };
+  const change = row.previousRank - row.rank;
+  if (change > 0) return { kind: 'up', label: `▲${change}`, description: `Up ${change}` };
+  if (change < 0) return { kind: 'down', label: `▼${-change}`, description: `Down ${-change}` };
+  return { kind: 'same', label: '—', description: 'No change' };
+};
+
+const getErrorMessage = error => (error instanceof Error ? error.message : 'Unable to load standings.');
+
+const isAbortError = error => error?.name === 'AbortError';
+
 const getFocusable = container => Array.from(
   container.querySelectorAll('button, [href], input, select, textarea, [tabindex]'),
 ).filter(element => element.tabIndex >= 0 && !element.disabled);
 
+const TeamCell = ({ row }) => (
+  <th scope="row" className="standings-team">
+    <span className="standings-team-cell">
+      {row.logo && (
+        <img
+          className="standings-team-logo"
+          src={row.logo}
+          alt=""
+          width="20"
+          height="20"
+          loading="lazy"
+          onError={event => { event.currentTarget.style.display = 'none'; }}
+        />
+      )}
+      <span className="standings-team-name">{row.name}</span>
+      {row.abbreviation && row.abbreviation !== row.name && (
+        <span className="standings-team-abbr" aria-hidden="true">{row.abbreviation}</span>
+      )}
+    </span>
+  </th>
+);
+
+const RankingsTable = ({ poll }) => {
+  const showRecord = poll.rows.some(row => row.record);
+  const showPoints = poll.rows.some(row => row.points != null);
+  const showChange = poll.rows.some(row => row.previousRank != null);
+
+  return (
+    <table className="standings-table standings-table--rankings">
+      <thead>
+        <tr>
+          <th scope="col" className="standings-rank">#</th>
+          <th scope="col" className="standings-team">Team</th>
+          {showRecord && <th scope="col">Record</th>}
+          {showPoints && <th scope="col">Pts</th>}
+          {showChange && <th scope="col" title="Change since the last poll" aria-label="Change since the last poll">Chg</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {poll.rows.map(row => {
+          const change = getRankChange(row);
+          return (
+            <tr
+              className={row.isMatchupTeam ? 'standings-matchup-team' : ''}
+              aria-current={row.isMatchupTeam ? 'true' : undefined}
+              key={row.id}
+            >
+              <td className="standings-rank">{row.rank}</td>
+              <TeamCell row={row} />
+              {showRecord && <td>{row.record ?? '—'}</td>}
+              {showPoints && <td>{row.points ?? '—'}</td>}
+              {showChange && (
+                <td className={`standings-change standings-change--${change.kind}`}>
+                  <span aria-label={change.description} title={change.description}>{change.label}</span>
+                </td>
+              )}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+};
+
 const EspnStandingsPopup = ({ game, onClose }) => {
   const [groups, setGroups] = useState([]);
+  const [polls, setPolls] = useState([]);
   const [error, setError] = useState('');
+  const [standingsNotice, setStandingsNotice] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [activeGroupId, setActiveGroupId] = useState(null);
+  const [activePanelId, setActivePanelId] = useState(null);
+  const [activePollId, setActivePollId] = useState(null);
   const dialogRef = useRef(null);
   const bodyRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -40,18 +122,37 @@ const EspnStandingsPopup = ({ game, onClose }) => {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    const { signal } = controller;
 
     setIsLoading(true);
     setError('');
+    setStandingsNotice('');
 
-    fetchEspnStandings(game, { signal: controller.signal })
-      .then(result => {
-        if (active) setGroups(result);
-      })
+    // A broken rankings request must never hide the standings, and the other way round.
+    const standingsRequest = fetchEspnStandings(game, { signal }).then(
+      result => ({ groups: result, message: '' }),
+      requestError => {
+        if (isAbortError(requestError)) throw requestError;
+        return { groups: [], message: getErrorMessage(requestError) };
+      },
+    );
+    const rankingsRequest = (canShowRankings(game) ? fetchEspnRankings(game, { signal }) : Promise.resolve([]))
       .catch(requestError => {
-        if (active && requestError?.name !== 'AbortError') {
-          setError(requestError instanceof Error ? requestError.message : 'Unable to load standings.');
-        }
+        if (isAbortError(requestError)) throw requestError;
+        return [];
+      });
+
+    Promise.all([standingsRequest, rankingsRequest])
+      .then(([standings, rankings]) => {
+        if (!active) return;
+        setGroups(standings.groups);
+        setPolls(rankings);
+        // With rankings to show, a standings failure becomes a notice instead of blocking the popup.
+        setError(rankings.length > 0 ? '' : standings.message);
+        setStandingsNotice(rankings.length > 0 ? standings.message : '');
+      })
+      .catch(() => {
+        // Only aborted requests get here, and the popup is already gone or reloading.
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -109,17 +210,26 @@ const EspnStandingsPopup = ({ game, onClose }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const activeGroup = groups.find(group => group.id === activeGroupId) ?? groups[0];
+  // One tab per conference/division group, plus one for the polls when a team is ranked.
+  const panels = [
+    ...groups.map(group => ({ id: group.id, label: group.name })),
+    ...(polls.length > 0 ? [{ id: RANKINGS_PANEL_ID, label: 'Rankings' }] : []),
+  ];
+  const currentPanelId = panels.some(panel => panel.id === activePanelId) ? activePanelId : panels[0]?.id;
+  const isRankingsActive = currentPanelId === RANKINGS_PANEL_ID;
+  const activeGroup = isRankingsActive ? undefined : groups.find(group => group.id === currentPanelId);
+  const activePoll = polls.find(poll => poll.id === activePollId) ?? polls[0];
 
   // Bring the matchup teams into view in long tables.
   useEffect(() => {
     if (isLoading || error) return;
     bodyRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: 'center' });
-  }, [isLoading, error, activeGroup]);
+  }, [isLoading, error, currentPanelId, activePollId]);
 
   const headingId = `standings-title-${game.id}`;
   const panelId = `${headingId}-panel`;
-  const tabId = group => `${headingId}-tab-${group.id}`;
+  const tabId = panel => `${headingId}-tab-${panel.id}`;
+  const currentPanel = panels.find(panel => panel.id === currentPanelId);
 
   const leagueName = LEAGUE_INFO[String(game.league ?? '').toLowerCase()]?.fullName ?? game.league;
   const matchup = game.awayTeam?.name && game.homeTeam?.name
@@ -127,29 +237,33 @@ const EspnStandingsPopup = ({ game, onClose }) => {
     : null;
 
   const handleTabKeyDown = event => {
-    const index = groups.indexOf(activeGroup);
+    const index = panels.indexOf(currentPanel);
     let next;
-    if (event.key === 'ArrowRight') next = (index + 1) % groups.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + groups.length) % groups.length;
+    if (event.key === 'ArrowRight') next = (index + 1) % panels.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + panels.length) % panels.length;
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = groups.length - 1;
+    else if (event.key === 'End') next = panels.length - 1;
     else return;
 
     event.preventDefault();
-    setActiveGroupId(groups[next].id);
-    document.getElementById(tabId(groups[next]))?.focus();
+    setActivePanelId(panels[next].id);
+    document.getElementById(tabId(panels[next]))?.focus();
   };
 
   const isPoints = activeGroup?.tableFormat === 'points';
   // Only show these columns when ESPN actually sent the numbers for this table.
   const showGamesPlayed = isPoints && activeGroup.rows.some(row => row.gamesPlayed != null);
   const showGoalDifference = isPoints && activeGroup.rows.some(row => row.goalDifference != null);
+  const showPercentage = Boolean(activeGroup) && !isPoints && activeGroup.rows.some(row => row.winPercentage != null);
+  const showGamesBehind = Boolean(activeGroup) && !isPoints && activeGroup.rows.some(row => row.gamesBehind != null);
   // Qualification and relegation zones, one legend entry per description in table order.
   const zones = activeGroup
     ? [...new Map(activeGroup.rows.filter(row => row.note).map(row => [row.note.description, row.note])).values()]
     : [];
   const showZones = zones.length > 0;
-  const showTabs = !isLoading && !error && groups.length > 1;
+  const hasTabs = panels.length > 1;
+  const showTabs = !isLoading && !error && hasTabs;
+  const showBody = !isLoading && !error;
 
   return createPortal(
     <div
@@ -185,21 +299,21 @@ const EspnStandingsPopup = ({ game, onClose }) => {
 
         {showTabs && (
           <div className="standings-tabs" role="tablist" aria-label="Standings groups" onKeyDown={handleTabKeyDown}>
-            {groups.map(group => {
-              const selected = group.id === activeGroup.id;
+            {panels.map(panel => {
+              const selected = panel.id === currentPanelId;
               return (
                 <button
-                  key={group.id}
-                  id={tabId(group)}
+                  key={panel.id}
+                  id={tabId(panel)}
                   type="button"
                   role="tab"
                   className={`standings-tab${selected ? ' standings-tab--active' : ''}`}
                   aria-selected={selected}
                   aria-controls={panelId}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => setActiveGroupId(group.id)}
+                  onClick={() => setActivePanelId(panel.id)}
                 >
-                  {group.name}
+                  {panel.label}
                 </button>
               );
             })}
@@ -227,16 +341,25 @@ const EspnStandingsPopup = ({ game, onClose }) => {
             </div>
           )}
 
-          {!isLoading && !error && groups.length === 0 && <p>No standings available.</p>}
+          {showBody && standingsNotice && (
+            <p className="standings-error standings-notice">
+              Standings are unavailable right now ({standingsNotice}).{' '}
+              <button className="standings-notice-retry" type="button" onClick={() => setAttempt(count => count + 1)}>
+                Try again
+              </button>
+            </p>
+          )}
 
-          {!isLoading && !error && activeGroup && (
+          {showBody && panels.length === 0 && <p>No standings available.</p>}
+
+          {showBody && activeGroup && (
             <div
               className="standings-group"
               id={panelId}
-              role={groups.length > 1 ? 'tabpanel' : undefined}
-              aria-labelledby={groups.length > 1 ? tabId(activeGroup) : undefined}
+              role={hasTabs ? 'tabpanel' : undefined}
+              aria-labelledby={hasTabs ? tabId(currentPanel) : undefined}
             >
-              <h3 className={groups.length > 1 ? 'standings-sr-only' : undefined}>{activeGroup.name}</h3>
+              <h3 className={hasTabs ? 'standings-sr-only' : undefined}>{activeGroup.name}</h3>
               <table className={`standings-table${showZones ? ' standings-table--zones' : ''}`}>
                 <thead>
                   <tr>
@@ -247,14 +370,9 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                     {isPoints && <th scope="col">D</th>}
                     <th scope="col">L</th>
                     {showGoalDifference && <th scope="col" title="Goal difference" aria-label="Goal difference">+/-</th>}
-                    {isPoints ? (
-                      <th scope="col">PTS</th>
-                    ) : (
-                      <>
-                        <th scope="col">PCT</th>
-                        <th scope="col">GB</th>
-                      </>
-                    )}
+                    {isPoints && <th scope="col">PTS</th>}
+                    {showPercentage && <th scope="col">PCT</th>}
+                    {showGamesBehind && <th scope="col">GB</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -282,38 +400,15 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                           </span>
                         ) : row.rank}
                       </td>
-                      <th scope="row" className="standings-team">
-                        <span className="standings-team-cell">
-                          {row.logo && (
-                            <img
-                              className="standings-team-logo"
-                              src={row.logo}
-                              alt=""
-                              width="20"
-                              height="20"
-                              loading="lazy"
-                              onError={event => { event.currentTarget.style.display = 'none'; }}
-                            />
-                          )}
-                          <span className="standings-team-name">{row.name}</span>
-                          {row.abbreviation && row.abbreviation !== row.name && (
-                            <span className="standings-team-abbr" aria-hidden="true">{row.abbreviation}</span>
-                          )}
-                        </span>
-                      </th>
+                      <TeamCell row={row} />
                       {showGamesPlayed && <td>{row.gamesPlayed ?? '—'}</td>}
                       <td>{row.wins ?? '—'}</td>
                       {isPoints && <td>{row.draws ?? '—'}</td>}
                       <td>{row.losses ?? '—'}</td>
                       {showGoalDifference && <td>{formatGoalDifference(row.goalDifference)}</td>}
-                      {isPoints ? (
-                        <td>{row.points ?? '—'}</td>
-                      ) : (
-                        <>
-                          <td>{formatPercentage(row.winPercentage)}</td>
-                          <td>{formatGamesBehind(row.gamesBehind)}</td>
-                        </>
-                      )}
+                      {isPoints && <td>{row.points ?? '—'}</td>}
+                      {showPercentage && <td>{formatPercentage(row.winPercentage)}</td>}
+                      {showGamesBehind && <td>{formatGamesBehind(row.gamesBehind)}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -332,6 +427,33 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                   ))}
                 </ul>
               )}
+            </div>
+          )}
+
+          {showBody && isRankingsActive && activePoll && (
+            <div
+              className="standings-group"
+              id={panelId}
+              role={hasTabs ? 'tabpanel' : undefined}
+              aria-labelledby={hasTabs ? tabId(currentPanel) : undefined}
+            >
+              <h3 className={hasTabs ? 'standings-sr-only' : undefined}>{activePoll.name}</h3>
+              {polls.length > 1 && (
+                <div className="standings-polls" role="group" aria-label="Poll">
+                  {polls.map(poll => (
+                    <button
+                      key={poll.id}
+                      type="button"
+                      className={`standings-poll-btn${poll.id === activePoll.id ? ' standings-poll-btn--active' : ''}`}
+                      aria-pressed={poll.id === activePoll.id}
+                      onClick={() => setActivePollId(poll.id)}
+                    >
+                      {poll.shortName}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <RankingsTable poll={activePoll} />
             </div>
           )}
         </div>

@@ -2,9 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EspnStandingsPopup from './EspnStandingsPopup';
 import { fetchEspnStandings } from '../../services/espnStandings';
+import { fetchEspnRankings } from '../../services/espnRankings';
 import { LEAGUE_INFO } from '../../config/constants';
 
 vi.mock('../../services/espnStandings', () => ({ fetchEspnStandings: vi.fn() }));
+// canShowRankings stays real, so only ranked games in leagues with polls ask for rankings.
+vi.mock('../../services/espnRankings', async importOriginal => ({
+  ...(await importOriginal()),
+  fetchEspnRankings: vi.fn(),
+}));
 
 describe('EspnStandingsPopup', () => {
   beforeEach(() => {
@@ -519,6 +525,376 @@ describe('EspnStandingsPopup design and behavior', () => {
       fireEvent.click(screen.getByRole('tab', { name: 'Group B' }));
       expect(screen.getByRole('list', { name: 'Table zones' })).toHaveTextContent('Relegation');
       expect(screen.getByRole('list', { name: 'Table zones' })).not.toHaveTextContent('Champions League');
+    });
+  });
+
+  describe('college standings and rankings', () => {
+    const collegeGame = {
+      id: 'college-1',
+      league: 'FBS',
+      awayTeam: { id: '1', name: 'Georgia', ranking: 1 },
+      homeTeam: { id: '2', name: 'Auburn', ranking: null },
+    };
+    const conference = (name = 'SEC', rows) => ({
+      id: name,
+      name,
+      tableFormat: 'record',
+      rows: rows ?? [
+        makeRow({ id: '1', name: 'Georgia', rank: 1, wins: 9, losses: 0, winPercentage: 1, gamesBehind: null, isMatchupTeam: true }),
+        makeRow({ id: '2', name: 'Auburn', rank: 2, wins: 5, losses: 4, winPercentage: 0.556, gamesBehind: null, isMatchupTeam: true }),
+      ],
+    });
+    const pollRow = (id, name, rank, extra = {}) => ({
+      id: String(id),
+      name,
+      abbreviation: null,
+      logo: '',
+      rank,
+      previousRank: rank,
+      points: 1500 - rank * 10,
+      record: '9-0',
+      isMatchupTeam: false,
+      ...extra,
+    });
+    const makePoll = (name, rows, extra = {}) => ({ id: name, name, shortName: name, rows, ...extra });
+    const apPoll = () => makePoll('AP Top 25', [
+      pollRow(1, 'Georgia', 1, { isMatchupTeam: true, previousRank: 2 }),
+      pollRow(7, 'Texas', 2, { previousRank: 1 }),
+      pollRow(8, 'Ohio State', 3, { previousRank: 3 }),
+      pollRow(9, 'Oregon', 4, { previousRank: null }),
+    ], { shortName: 'AP Poll' });
+
+    const renderCollege = async (props = {}) => {
+      render(<EspnStandingsPopup game={collegeGame} onClose={vi.fn()} {...props} />);
+      await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    };
+
+    beforeEach(() => {
+      fetchEspnRankings.mockReset();
+      fetchEspnRankings.mockResolvedValue([]);
+    });
+
+    describe('fetching', () => {
+      it('asks for rankings when a team is ranked', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        await renderCollege();
+
+        expect(fetchEspnRankings).toHaveBeenCalledWith(collegeGame, { signal: expect.any(AbortSignal) });
+      });
+
+      it('does not ask for rankings when neither team is ranked', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        const unranked = { ...collegeGame, awayTeam: { id: '1', name: 'Georgia' } };
+        render(<EspnStandingsPopup game={unranked} onClose={vi.fn()} />);
+        await screen.findByRole('heading', { name: 'SEC' });
+
+        expect(fetchEspnRankings).not.toHaveBeenCalled();
+      });
+
+      it('does not ask for rankings in leagues without polls', async () => {
+        fetchEspnStandings.mockResolvedValue([makeGroup('1', 'Central')]);
+        render(<EspnStandingsPopup game={{ ...game, awayTeam: { id: '1', name: 'Away', ranking: 3 } }} onClose={vi.fn()} />);
+        await screen.findByRole('heading', { name: 'Central' });
+
+        expect(fetchEspnRankings).not.toHaveBeenCalled();
+      });
+
+      it('aborts both requests when the popup closes', async () => {
+        fetchEspnStandings.mockReturnValue(new Promise(() => {}));
+        fetchEspnRankings.mockReturnValue(new Promise(() => {}));
+        const { unmount } = render(<EspnStandingsPopup game={collegeGame} onClose={vi.fn()} />);
+
+        const standingsSignal = fetchEspnStandings.mock.calls[0][1].signal;
+        const rankingsSignal = fetchEspnRankings.mock.calls[0][1].signal;
+        unmount();
+
+        expect(standingsSignal.aborted).toBe(true);
+        expect(rankingsSignal.aborted).toBe(true);
+      });
+
+      it('shows the loading state until both requests have finished', async () => {
+        let finishRankings;
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        fetchEspnRankings.mockReturnValue(new Promise(resolve => { finishRankings = resolve; }));
+        render(<EspnStandingsPopup game={collegeGame} onClose={vi.fn()} />);
+
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(screen.getByRole('status')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'SEC' })).not.toBeInTheDocument();
+
+        finishRankings([apPoll()]);
+        expect(await screen.findByRole('tablist')).toBeInTheDocument();
+      });
+    });
+
+    describe('conference standings', () => {
+      it('leaves out PCT and GB when ESPN sends neither', async () => {
+        fetchEspnStandings.mockResolvedValue([conference('SEC', [
+          makeRow({ id: '1', name: 'Georgia', wins: 9, losses: 0, winPercentage: null, gamesBehind: null, isMatchupTeam: true }),
+        ])]);
+        await renderCollege();
+
+        expect(screen.getAllByRole('columnheader').map(header => header.textContent)).toEqual(['#', 'Team', 'W', 'L']);
+      });
+
+      it('shows PCT without GB when only the percentage is available', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        await renderCollege();
+
+        expect(screen.getAllByRole('columnheader').map(header => header.textContent)).toEqual(['#', 'Team', 'W', 'L', 'PCT']);
+        expect(within(screen.getByRole('row', { name: /Georgia/ })).getAllByRole('cell').map(cell => cell.textContent))
+          .toEqual(['1', '9', '0', '1.000']);
+      });
+
+      it('keeps both PCT and GB for win-loss tables that have them', async () => {
+        fetchEspnStandings.mockResolvedValue([makeGroup('1', 'Central', [
+          makeRow({ id: '1', name: 'Away Team', winPercentage: 0.8, gamesBehind: 2 }),
+        ])]);
+        render(<EspnStandingsPopup game={game} onClose={vi.fn()} />);
+        await screen.findByRole('heading', { name: 'Central' });
+
+        expect(screen.getAllByRole('columnheader').map(header => header.textContent)).toEqual(['#', 'Team', 'W', 'L', 'PCT', 'GB']);
+      });
+    });
+
+    describe('rankings tab', () => {
+      it('adds a Rankings tab after the conference tabs', async () => {
+        fetchEspnStandings.mockResolvedValue([conference('SEC'), conference('Big Ten')]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        const tabs = screen.getAllByRole('tab');
+        expect(tabs.map(tab => tab.textContent)).toEqual(['SEC', 'Big Ten', 'Rankings']);
+        expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+      });
+
+      it('shows the ranking list with both teams marked when it is selected', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Rankings' }));
+
+        expect(screen.getByRole('heading', { name: 'AP Top 25' })).toBeInTheDocument();
+        expect(screen.getAllByRole('columnheader').map(header => header.textContent))
+          .toEqual(['#', 'Team', 'Record', 'Pts', 'Chg']);
+        expect(within(screen.getByRole('row', { name: /Georgia/ })).getAllByRole('cell').map(cell => cell.textContent))
+          .toEqual(['1', '9-0', '1490', '▲1']);
+        expect(screen.getByRole('row', { name: /Georgia/ })).toHaveAttribute('aria-current', 'true');
+        expect(screen.getByRole('row', { name: /Texas/ })).not.toHaveAttribute('aria-current');
+        expect(screen.queryByRole('row', { name: /Auburn/ })).not.toBeInTheDocument();
+      });
+
+      it('shows the polls on their own when there are no conference standings', async () => {
+        fetchEspnStandings.mockResolvedValue([]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'AP Top 25' })).not.toHaveClass('standings-sr-only');
+        expect(screen.getByRole('row', { name: /Georgia/ })).toBeInTheDocument();
+        expect(screen.queryByText('No standings available.')).not.toBeInTheDocument();
+      });
+
+      it('has no Rankings tab when no poll applies', async () => {
+        fetchEspnStandings.mockResolvedValue([conference('SEC'), conference('Big Ten')]);
+        fetchEspnRankings.mockResolvedValue([]);
+        await renderCollege();
+
+        expect(screen.queryByRole('tab', { name: 'Rankings' })).not.toBeInTheDocument();
+      });
+
+      it('moves the matchup team into view when the tab is opened', async () => {
+        Element.prototype.scrollIntoView = vi.fn();
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+        Element.prototype.scrollIntoView.mockClear();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Rankings' }));
+
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+        expect(Element.prototype.scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole('row', { name: /Georgia/ }));
+      });
+
+      it('can be reached with the keyboard', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        fireEvent.keyDown(screen.getByRole('tablist'), { key: 'End' });
+
+        expect(screen.getByRole('tab', { name: 'Rankings' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tab', { name: 'Rankings' })).toHaveFocus();
+        expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Rankings');
+      });
+
+      it('shows team logos and abbreviations in the ranking list', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        fetchEspnRankings.mockResolvedValue([makePoll('AP Top 25', [
+          pollRow(1, 'Georgia Bulldogs', 1, { isMatchupTeam: true, logo: 'https://a.espncdn.com/uga.png', abbreviation: 'UGA' }),
+        ])]);
+        await renderCollege();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Rankings' }));
+
+        expect(document.querySelector('.standings-team-logo')).toHaveAttribute('src', 'https://a.espncdn.com/uga.png');
+        expect(document.querySelector('.standings-team-abbr')).toHaveTextContent('UGA');
+      });
+    });
+
+    describe('several polls', () => {
+      const coachesPoll = () => makePoll('Coaches Poll', [
+        pollRow(2, 'Auburn', 1, { isMatchupTeam: true, record: '5-4' }),
+        pollRow(1, 'Georgia', 2, { isMatchupTeam: true }),
+      ]);
+
+      it('lets the user switch between polls', async () => {
+        fetchEspnStandings.mockResolvedValue([]);
+        fetchEspnRankings.mockResolvedValue([apPoll(), coachesPoll()]);
+        await renderCollege();
+
+        const group = screen.getByRole('group', { name: 'Poll' });
+        const ap = within(group).getByRole('button', { name: 'AP Poll' });
+        const coaches = within(group).getByRole('button', { name: 'Coaches Poll' });
+        expect(ap).toHaveAttribute('aria-pressed', 'true');
+        expect(coaches).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('heading', { name: 'AP Top 25' })).toBeInTheDocument();
+
+        fireEvent.click(coaches);
+
+        expect(coaches).toHaveAttribute('aria-pressed', 'true');
+        expect(ap).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('heading', { name: 'Coaches Poll' })).toBeInTheDocument();
+        expect(screen.getByRole('row', { name: /Auburn/ })).toHaveAttribute('aria-current', 'true');
+        expect(screen.getByRole('row', { name: /Georgia/ })).toHaveAttribute('aria-current', 'true');
+        expect(screen.queryByRole('row', { name: /Texas/ })).not.toBeInTheDocument();
+      });
+
+      it('has no poll switcher for a single poll', async () => {
+        fetchEspnStandings.mockResolvedValue([]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        expect(screen.queryByRole('group', { name: 'Poll' })).not.toBeInTheDocument();
+      });
+    });
+
+    describe('rank changes and optional columns', () => {
+      const renderPoll = async rows => {
+        fetchEspnStandings.mockResolvedValue([]);
+        fetchEspnRankings.mockResolvedValue([makePoll('AP Top 25', rows)]);
+        await renderCollege();
+      };
+      const changeCell = name => within(screen.getByRole('row', { name })).getAllByRole('cell').at(-1);
+
+      it('shows how far each team moved since the last poll', async () => {
+        await renderPoll([
+          pollRow(1, 'Georgia', 1, { isMatchupTeam: true, previousRank: 4 }),
+          pollRow(2, 'Texas', 2, { previousRank: 1 }),
+          pollRow(3, 'Ohio State', 3, { previousRank: 3 }),
+          pollRow(4, 'Oregon', 4, { previousRank: null }),
+        ]);
+
+        expect(changeCell(/Georgia/)).toHaveTextContent('▲3');
+        expect(changeCell(/Georgia/)).toHaveClass('standings-change--up');
+        expect(within(changeCell(/Georgia/)).getByTitle('Up 3')).toHaveAccessibleName('Up 3');
+        expect(changeCell(/Texas/)).toHaveTextContent('▼1');
+        expect(changeCell(/Texas/)).toHaveClass('standings-change--down');
+        expect(within(changeCell(/Texas/)).getByTitle('Down 1')).toBeInTheDocument();
+        expect(changeCell(/Ohio State/)).toHaveTextContent('—');
+        expect(changeCell(/Ohio State/)).toHaveClass('standings-change--same');
+        expect(within(changeCell(/Ohio State/)).getByTitle('No change')).toBeInTheDocument();
+        expect(changeCell(/Oregon/)).toHaveTextContent('NEW');
+        expect(changeCell(/Oregon/)).toHaveClass('standings-change--new');
+        expect(within(changeCell(/Oregon/)).getByTitle('New in the poll')).toBeInTheDocument();
+      });
+
+      it('names the change column for screen readers', async () => {
+        await renderPoll([pollRow(1, 'Georgia', 1, { isMatchupTeam: true })]);
+        expect(screen.getByRole('columnheader', { name: 'Change since the last poll' })).toHaveTextContent('Chg');
+      });
+
+      it('leaves out the change column when there is no previous poll', async () => {
+        await renderPoll([
+          pollRow(1, 'Georgia', 1, { isMatchupTeam: true, previousRank: null }),
+          pollRow(2, 'Texas', 2, { previousRank: null }),
+        ]);
+
+        expect(screen.queryByRole('columnheader', { name: /Change/ })).not.toBeInTheDocument();
+        expect(screen.queryByText('NEW')).not.toBeInTheDocument();
+      });
+
+      it('leaves out the record and points columns when ESPN sends none', async () => {
+        await renderPoll([pollRow(1, 'Georgia', 1, { isMatchupTeam: true, record: null, points: null })]);
+
+        expect(screen.getAllByRole('columnheader').map(header => header.textContent)).toEqual(['#', 'Team', 'Chg']);
+      });
+
+      it('shows a dash for a single missing record or points value', async () => {
+        await renderPoll([
+          pollRow(1, 'Georgia', 1, { isMatchupTeam: true, record: null, points: null }),
+          pollRow(2, 'Texas', 2),
+        ]);
+
+        const cells = within(screen.getByRole('row', { name: /Georgia/ })).getAllByRole('cell').map(cell => cell.textContent);
+        expect(cells.slice(0, 4)).toEqual(['1', '—', '—', '—']);
+      });
+    });
+
+    describe('failures', () => {
+      it('keeps the standings when the rankings cannot be loaded', async () => {
+        fetchEspnStandings.mockResolvedValue([conference()]);
+        fetchEspnRankings.mockRejectedValue(new Error('rankings are down'));
+        await renderCollege();
+
+        expect(screen.getByRole('heading', { name: 'SEC' })).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', { name: 'Rankings' })).not.toBeInTheDocument();
+      });
+
+      it('shows the rankings with a notice when the standings cannot be loaded', async () => {
+        fetchEspnStandings.mockRejectedValue(new Error('Standings service unavailable.'));
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        expect(screen.getByRole('row', { name: /Georgia/ })).toBeInTheDocument();
+        expect(screen.getByText(/Standings are unavailable right now \(Standings service unavailable\.\)/)).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      });
+
+      it('retries both requests from the notice', async () => {
+        fetchEspnStandings
+          .mockRejectedValueOnce(new Error('Standings service unavailable.'))
+          .mockResolvedValueOnce([conference()]);
+        fetchEspnRankings.mockResolvedValue([apPoll()]);
+        await renderCollege();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+        expect(await screen.findByRole('tab', { name: 'SEC' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Rankings' })).toBeInTheDocument();
+        expect(screen.queryByText(/Standings are unavailable/)).not.toBeInTheDocument();
+        expect(fetchEspnStandings).toHaveBeenCalledTimes(2);
+        expect(fetchEspnRankings).toHaveBeenCalledTimes(2);
+      });
+
+      it('still shows the error screen when there is nothing to show', async () => {
+        fetchEspnStandings.mockRejectedValue(new Error('Standings service unavailable.'));
+        fetchEspnRankings.mockResolvedValue([]);
+        await renderCollege();
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Standings service unavailable.');
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+      });
+
+      it('says there is nothing to show when neither request returns data', async () => {
+        fetchEspnStandings.mockResolvedValue([]);
+        fetchEspnRankings.mockResolvedValue([]);
+        await renderCollege();
+
+        expect(screen.getByText('No standings available.')).toBeInTheDocument();
+      });
     });
   });
 
