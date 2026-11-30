@@ -211,3 +211,13 @@ export {
   getBreakLabel,
   getStatusClass
 } from '../services/gamePresentation';
+/**
+ * True when a normalized game's seasonType is a postseason phase.
+ * ESPN uses type 3 / 'playoffs' / 'post-season' for most leagues, but MLS uses
+ * per-round slugs like 'eastern-conference-playoffs---round-one'.
+ */
+export const isPlayoffSeasonType = (seasonType) => {
+  if (!seasonType) return false;
+  const slug = typeof seasonType.slug === 'string' ? seasonType.slug.toLowerCase() : '';
+  return seasonType.type === 3 || slug === 'post-season' || slug.includes('playoff');
+};

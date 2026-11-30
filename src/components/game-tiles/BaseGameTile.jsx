@@ -3,6 +3,7 @@ import { formatGameTime, getStatusClass } from '../../services/gamePresentation'
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
+import { isPlayoffSeasonType } from '../../utils/gameHelpers';
 import {
   ESPN_STANDINGS_LEAGUES,
   OPENLIGADB_LEAGUES,
@@ -243,7 +244,7 @@ const BaseGameTile = ({
           color: leagueColors.primary,
         }}>PRE-SEASON</span>
       )}
-      {(game.seasonType?.type === 3 || game.seasonType?.slug === 'playoffs' || game.seasonType?.slug === 'post-season') && (
+      {isPlayoffSeasonType(game.seasonType) && (
         <span className="season-phase-badge" style={{
           borderColor: leagueColors.primary,
           background: `${leagueColors.primary}22`,

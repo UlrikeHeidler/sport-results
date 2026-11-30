@@ -52,3 +52,43 @@ describe('normalizeScoreboard rankings', () => {
     expect(normalizeScoreboard(data, 'nba')[0].seasonYear).toBe(2027);
   });
 });
+
+describe('normalizeScoreboard playoff series', () => {
+  const build = (competitionExtras = {}) => ({
+    events: [{
+      id: 'mls-playoff',
+      date: '2026-11-28T19:30Z',
+      season: { year: 2026, type: 13835, slug: 'western-conference-playoffs---round-one' },
+      competitions: [{
+        status: { type: { name: 'STATUS_SCHEDULED', completed: false } },
+        competitors: [
+          { id: 'away', homeAway: 'away', team: { id: 'away', name: 'Away' } },
+          { id: 'home', homeAway: 'home', team: { id: 'home', name: 'Home' } },
+        ],
+        ...competitionExtras,
+      }],
+    }],
+  });
+
+  it('falls back to the event note for the series summary (MLS)', () => {
+    const [game] = normalizeScoreboard(build({
+      series: { totalCompetitions: 3, completed: false, competitors: [{ id: 'home' }, { id: 'away' }] },
+      notes: [{ type: 'event', text: 'Series tied 1-1' }],
+    }), 'mls');
+    expect(game.series).toMatchObject({ summary: 'Series tied 1-1', totalCompetitions: 3 });
+  });
+
+  it('prefers series.summary when ESPN provides it (MLB)', () => {
+    const [game] = normalizeScoreboard(build({
+      series: { summary: 'NYY leads 2-1', totalCompetitions: 7 },
+      notes: [{ type: 'event', text: 'ignored' }],
+    }), 'mlb');
+    expect(game.series.summary).toBe('NYY leads 2-1');
+  });
+
+  it('has no series for regular-season games', () => {
+    const [game] = normalizeScoreboard(build({ notes: [{ type: 'event', text: 'something' }] }), 'mls');
+    expect(game.series).toBeNull();
+  });
+});
+

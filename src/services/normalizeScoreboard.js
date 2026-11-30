@@ -50,7 +50,11 @@ export const normalizeScoreboard = (data, league) => {
         const homeSeriesComp = seriesData.competitors?.find(item => item.id === homeTeam.id);
         const awaySeriesComp = seriesData.competitors?.find(item => item.id === awayTeam.id);
         series = {
-          summary: seriesData.summary || null,
+          // MLB sends series.summary; MLS only describes the series in competition.notes.
+          summary: seriesData.summary
+            || competition?.notes?.find(note => note?.type === 'event' && note.text)?.text
+            || competition?.notes?.find(note => note?.text)?.text
+            || null,
           totalCompetitions: seriesData.totalCompetitions || null,
           homeWins: homeSeriesComp?.wins ?? null,
           awayWins: awaySeriesComp?.wins ?? null,
