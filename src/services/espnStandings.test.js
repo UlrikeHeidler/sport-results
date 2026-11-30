@@ -49,9 +49,9 @@ describe('fetchEspnStandings', () => {
       name: 'Central',
       tableFormat: 'record',
       rows: [
-        { id: '1', name: 'Away Team', rank: 1, wins: 10, draws: 0, losses: 2, points: null, winPercentage: 0.833, gamesBehind: 0, isMatchupTeam: true },
-        { id: '3', name: 'Other Team', rank: 2, wins: 8, draws: 0, losses: 4, points: null, winPercentage: 0.667, gamesBehind: 2, isMatchupTeam: false },
-        { id: '2', name: 'Home Team', rank: 3, wins: 6, draws: 0, losses: 6, points: null, winPercentage: 0.5, gamesBehind: 4, isMatchupTeam: true },
+        { id: '1', name: 'Away Team', abbreviation: null, logo: '', rank: 1, wins: 10, draws: 0, losses: 2, points: null, winPercentage: 0.833, gamesBehind: 0, isMatchupTeam: true },
+        { id: '3', name: 'Other Team', abbreviation: null, logo: '', rank: 2, wins: 8, draws: 0, losses: 4, points: null, winPercentage: 0.667, gamesBehind: 2, isMatchupTeam: false },
+        { id: '2', name: 'Home Team', abbreviation: null, logo: '', rank: 3, wins: 6, draws: 0, losses: 6, points: null, winPercentage: 0.5, gamesBehind: 4, isMatchupTeam: true },
       ],
     }]);
     expect(requestJson).toHaveBeenCalledTimes(1);
@@ -59,6 +59,58 @@ describe('fetchEspnStandings', () => {
       expect.stringContaining('/nba/standings?season=2027'),
       expect.any(Object),
     );
+  });
+
+  describe('team logos and abbreviations', () => {
+    const standingsWithTeam = team => ({
+      id: '2',
+      name: 'Central',
+      standings: {
+        entries: [
+          { team: { id: '1', displayName: 'Away Team', ...team }, stats: [] },
+          { team: { id: '2', displayName: 'Home Team' }, stats: [] },
+        ],
+      },
+    });
+    // The service caches responses by URL, so each test needs its own season.
+    let season = 2100;
+    const nextMatchup = () => ({
+      league: 'NBA',
+      seasonYear: (season += 1),
+      awayTeam: { id: '1' },
+      homeTeam: { id: '2' },
+    });
+
+    it('passes through the abbreviation and the first https logo', async () => {
+      requestJson.mockResolvedValue(standingsWithTeam({
+        abbreviation: 'AWY',
+        logos: [{ href: 'https://a.espncdn.com/logo-1.png' }, { href: 'https://a.espncdn.com/logo-2.png' }],
+      }));
+
+      const [group] = await fetchEspnStandings(nextMatchup());
+
+      expect(group.rows[0]).toMatchObject({ abbreviation: 'AWY', logo: 'https://a.espncdn.com/logo-1.png' });
+      expect(group.rows[1]).toMatchObject({ abbreviation: null, logo: '' });
+    });
+
+    it('falls back to a single logo field', async () => {
+      requestJson.mockResolvedValue(standingsWithTeam({ logo: 'https://a.espncdn.com/single.png' }));
+
+      const [group] = await fetchEspnStandings(nextMatchup());
+      expect(group.rows[0].logo).toBe('https://a.espncdn.com/single.png');
+    });
+
+    it.each([
+      ['an http logo', { logos: [{ href: 'http://a.espncdn.com/insecure.png' }] }],
+      // eslint-disable-next-line no-script-url
+      ['a javascript: logo', { logos: [{ href: 'javascript:alert(1)' }] }],
+      ['an empty logo list', { logos: [] }],
+    ])('drops %s', async (_label, team) => {
+      requestJson.mockResolvedValue(standingsWithTeam(team));
+
+      const [group] = await fetchEspnStandings(nextMatchup());
+      expect(group.rows[0].logo).toBe('');
+    });
   });
 
   it('expands conference standings to divisions containing the matchup teams', async () => {

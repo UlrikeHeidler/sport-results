@@ -1,5 +1,6 @@
 import { ESPN_STANDINGS_LEAGUES } from '../config/constants';
 import { requestJson } from './apiRequest';
+import { safeImageUrl } from '../utils/safeUrl';
 
 const CACHE_TTL_MS = 60_000;
 const responseCache = new Map();
@@ -34,6 +35,8 @@ const getStandingRow = (entry, index, matchupTeamIds) => {
   return {
     id: String(team.id),
     name: team.displayName || team.name,
+    abbreviation: team.abbreviation || null,
+    logo: safeImageUrl(team.logos?.[0]?.href ?? team.logo),
     rank: index + 1,
     wins: stats.get('wins') ?? null,
     draws: stats.get('ties') ?? null,

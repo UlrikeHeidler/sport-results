@@ -10,26 +10,57 @@
 }
 
 .standings-modal {
+  --standings-rank-width: 2.25rem;
+
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(100%, 38rem);
   max-height: min(85vh, 48rem);
-  overflow: auto;
-  padding: 2.8rem 1.25rem 1.25rem;
+  overflow: hidden;
   border-radius: 0.75rem;
   background: var(--card-bg, #fff);
   color: var(--text-color, #222);
   box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
 }
 
+.standings-modal:focus {
+  outline: none;
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.standings-header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.75rem 1.25rem;
+}
+
+.standings-heading {
+  min-width: 0;
+}
+
 .standings-modal h2 {
-  margin: 0 0 1rem;
-  text-align: center;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.standings-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary, #666);
+}
+
+.standings-matchup:not(:first-child)::before {
+  content: ' · ';
+  white-space: pre;
 }
 
 .standings-close-btn {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.75rem;
+  flex: none;
   width: 2rem;
   height: 2rem;
   border: 0;
@@ -46,54 +77,268 @@
   background: rgb(127 127 127 / 18%);
 }
 
-.standings-group + .standings-group {
-  margin-top: 1.25rem;
-}
+/* Group tabs -------------------------------------------------------------- */
 
-.standings-group h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-}
-
-.standings-table-scroll {
+.standings-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  padding: 0 1.25rem;
   overflow-x: auto;
+  border-bottom: 1px solid var(--border-color, rgb(127 127 127 / 25%));
 }
 
-.standings-modal table {
-  width: 100%;
-  border-collapse: collapse;
+.standings-tab {
+  flex: none;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #666);
+  font: inherit;
   font-size: 0.85rem;
-  text-align: right;
+  cursor: pointer;
 }
 
-.standings-modal th,
-.standings-modal td {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid rgb(127 127 127 / 25%);
-  white-space: nowrap;
+.standings-tab:hover,
+.standings-tab:focus-visible {
+  color: var(--text-color, #222);
 }
 
-.standings-modal thead th {
-  font-size: 0.72rem;
-  opacity: 0.75;
-}
-
-.standings-modal th:nth-child(2),
-.standings-modal tbody th {
-  text-align: left;
-}
-
-.standings-modal tbody th {
-  font-weight: 400;
-}
-
-.standings-modal .standings-matchup-team > * {
+.standings-tab--active {
+  border-bottom-color: var(--accent-color, #4caf50);
+  color: var(--text-color, #222);
   font-weight: 700;
 }
 
-.standings-error {
-  color: #b42318;
+/* Body and table ---------------------------------------------------------- */
+
+.standings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 1.25rem 1.25rem;
+  overflow: auto;
 }
+
+.standings-group h3 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.standings-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.standings-table th,
+.standings-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--border-color, rgb(127 127 127 / 25%));
+  background: var(--standings-row-bg, var(--card-bg, #fff));
+  white-space: nowrap;
+}
+
+.standings-table tbody tr:nth-child(even) {
+  --standings-row-bg: var(--hover-bg, #f6f6f6);
+}
+
+.standings-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--card-bg, #fff);
+  font-size: 0.72rem;
+  opacity: 1;
+  color: var(--text-secondary, #666);
+}
+
+/* Rank and team stay visible while the table scrolls sideways */
+.standings-table .standings-rank,
+.standings-table .standings-team {
+  position: sticky;
+  z-index: 1;
+}
+
+.standings-table .standings-rank {
+  left: 0;
+  width: var(--standings-rank-width);
+  min-width: var(--standings-rank-width);
+  text-align: center;
+}
+
+.standings-table .standings-team {
+  left: var(--standings-rank-width);
+  text-align: left;
+  font-weight: 400;
+}
+
+.standings-table thead .standings-rank,
+.standings-table thead .standings-team {
+  z-index: 3;
+}
+
+.standings-team-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.standings-team-logo {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+}
+
+.standings-team-abbr {
+  display: none;
+}
+
+/* The two teams playing in this game */
+/* Must be at least as specific as the zebra rule above, or even rows would lose the highlight */
+.standings-table tbody tr.standings-matchup-team {
+  --standings-row-bg: #e3f2e4;
+}
+
+[data-theme="dark"] .standings-table tbody tr.standings-matchup-team {
+  --standings-row-bg: #1f3a22;
+}
+
+.standings-table .standings-matchup-team > * {
+  font-weight: 700;
+}
+
+.standings-table .standings-matchup-team > :first-child {
+  box-shadow: inset 3px 0 0 var(--accent-color, #4caf50);
+}
+
+/* Loading skeleton -------------------------------------------------------- */
+
+.standings-skeleton {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.standings-skeleton-row {
+  display: block;
+  height: 1.6rem;
+  border-radius: 0.3rem;
+  background: var(--hover-bg, rgb(127 127 127 / 18%));
+  animation: standings-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes standings-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .standings-skeleton-row {
+    animation: none;
+  }
+}
+
+/* Errors ------------------------------------------------------------------ */
+
+.standings-error-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.standings-error {
+  margin: 0;
+  color: var(--error-color, #b42318);
+}
+
+[data-theme="dark"] .standings-error {
+  color: #f97066;
+}
+
+.standings-retry-btn {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid currentcolor;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.standings-retry-btn:hover,
+.standings-retry-btn:focus-visible {
+  background: rgb(127 127 127 / 18%);
+}
+
+/* Visually hidden, still read by screen readers */
+.standings-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Phones: abbreviations instead of full team names ----------------------- */
+
+@media (max-width: 520px) {
+  .standings-modal {
+    width: 100%;
+    max-height: 90vh;
+  }
+
+  .standings-body {
+    padding: 0 0.75rem 1rem;
+  }
+
+  /* League and matchup on their own lines so team names never split */
+  .standings-league,
+  .standings-matchup {
+    display: block;
+  }
+
+  .standings-matchup:not(:first-child)::before {
+    content: none;
+  }
+
+  .standings-table {
+    font-size: 0.8rem;
+  }
+
+  .standings-table th,
+  .standings-table td {
+    padding: 0.4rem 0.35rem;
+  }
+
+  /* Hide the long name visually but keep it for screen readers */
+  .standings-team-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .standings-team-abbr {
+    display: inline;
+  }
+}
+
+/* League badge that opens the popup -------------------------------------- */
 
 .league-badge--interactive {
   border: 0;
