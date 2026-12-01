@@ -5,6 +5,7 @@
 
 import { 
   isGameFinal, 
+  isGameOngoing,
   getLeagueColors,
   getLeagueInfo 
 } from '../config/constants';
@@ -221,3 +222,13 @@ export const isPlayoffSeasonType = (seasonType) => {
   const slug = typeof seasonType.slug === 'string' ? seasonType.slug.toLowerCase() : '';
   return seasonType.type === 3 || slug === 'post-season' || slug.includes('playoff');
 };
+
+/**
+ * A scheduled game of a playoff series that is already decided (e.g. Game 3 after a 2-0 sweep in a
+ * best-of-3). ESPN keeps it on the schedule, but it will not be played.
+ */
+export const isUnneededSeriesGame = (game) =>
+  game?.series?.completed === true &&
+  !isGameFinal(game.status) &&
+  !isGameOngoing(game.status);
+

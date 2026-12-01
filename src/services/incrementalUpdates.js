@@ -17,6 +17,19 @@ const debugIncremental = (...args) => {
  * Incremental Updates Manager
  * Handles smart data fetching, caching, and change detection
  */
+/**
+ * What the Update Health tab shows for a failed refresh: the message, the endpoint that failed,
+ * the HTTP status when there was one, and the browser's own reason (e.g. "Failed to fetch").
+ */
+export const describeFailure = (error) => ({
+  message: error instanceof Error ? error.message : String(error),
+  endpoint: error?.endpoint ?? error?.context?.endpoint ?? null,
+  status: error?.status ?? error?.context?.status ?? null,
+  reason: error?.context?.originalError ?? null,
+});
+
+const PREVIOUS_DAY_CACHE_TTL_MS = 10 * 60_000;
+
 class IncrementalUpdatesManager {
   constructor() {
     this.cache = new Map(); // Game data cache
@@ -25,6 +38,8 @@ class IncrementalUpdatesManager {
     this.updateQueue = new Map(); // Queued updates
     this.inFlightRequests = new Map();
     this.failedLeagues = [];
+    // Yesterday's scoreboard per league, kept while every game on it is final (see getPreviousDayGames).
+    this.previousDayCache = new Map();
     this.requestHistory = [];
     this.isUpdating = false;
     this.updateInterval = null;
@@ -148,6 +163,7 @@ class IncrementalUpdatesManager {
       this.inFlightRequests.clear();
       this.cache.clear();
       this.lastFetch.clear();
+      this.previousDayCache.clear();
       this.selectedDate = selectedDateFilter;
     }
 
@@ -252,6 +268,31 @@ class IncrementalUpdatesManager {
     return promise;
   }
 
+  /**
+   * Yesterday's games, only needed on the today view to carry over games that are still live or
+   * just finished after midnight. Once every game on yesterday's scoreboard is final it cannot
+   * change, so it is reused instead of being requested on every refresh (this halves the number of
+   * ESPN requests per refresh). Anything not yet final keeps being fetched each time.
+   */
+  async getPreviousDayGames(league, previousDate, signal) {
+    const cached = this.previousDayCache.get(league);
+    if (
+      cached &&
+      cached.date === previousDate &&
+      Date.now() - cached.fetchedAt < PREVIOUS_DAY_CACHE_TTL_MS
+    ) {
+      return cached.games;
+    }
+
+    const games = await fetchGames(league, previousDate, { signal });
+    if (games.every(game => isGameFinal(game.status))) {
+      this.previousDayCache.set(league, { date: previousDate, fetchedAt: Date.now(), games });
+    } else {
+      this.previousDayCache.delete(league);
+    }
+    return games;
+  }
+
   async fetchAndUpdateLeagueRequest(league, signal, selectedDate = this.selectedDate ?? getDateString(new Date())) {
     const startedAt = Date.now();
     const startedAtPerformance = performance.now();
@@ -262,7 +303,7 @@ class IncrementalUpdatesManager {
       const includeLiveCarryover = selectedDate === todayStr;
       const [selectedGames, previousGames] = await Promise.all([
         fetchGames(league, selectedDate, { signal }),
-        ...(includeLiveCarryover ? [fetchGames(league, previousDate, { signal })] : []),
+        ...(includeLiveCarryover ? [this.getPreviousDayGames(league, previousDate, signal)] : []),
       ]);
 
       // Carry over yesterday's games that are still ongoing (cross-midnight games),
@@ -328,6 +369,7 @@ class IncrementalUpdatesManager {
         durationMs: performance.now() - startedAtPerformance,
         status: isAbortError(error) ? 'cancelled' : 'failed',
         gameCount: null,
+        ...(isAbortError(error) ? {} : { failure: describeFailure(error) }),
       });
       if (!isAbortError(error)) {
         debugIncremental(`Failed to update ${league}:`, error);
@@ -619,6 +661,7 @@ class IncrementalUpdatesManager {
   clearCache() {
     this.cache.clear();
     this.lastFetch.clear();
+    this.previousDayCache.clear();
     // localStorage.removeItem('sportsApp_incrementalCache');
   }
 

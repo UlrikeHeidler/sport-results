@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { fetchEspnStandings } from '../../services/espnStandings';
 import { canShowRankings, fetchEspnRankings } from '../../services/espnRankings';
 import { LEAGUE_INFO } from '../../config/constants';
+import { isPlayoffSeasonType } from '../../utils/gameHelpers';
 import './EspnStandingsPopup.css';
 
 const SKELETON_ROWS = 8;
@@ -294,6 +295,11 @@ const EspnStandingsPopup = ({ game, onClose }) => {
               <p className="standings-subtitle">
                 {leagueName && <span className="standings-league">{leagueName}</span>}
                 {matchup && <span className="standings-matchup">{matchup}</span>}
+              </p>
+            )}
+            {isPlayoffSeasonType(game.seasonType) && (
+              <p className="standings-playoff-note">
+                Regular-season standings. The playoffs are under way.
               </p>
             )}
           </div>

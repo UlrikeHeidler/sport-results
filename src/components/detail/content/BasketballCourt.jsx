@@ -143,16 +143,45 @@ export function TeamLogo({ logo, size = 16 }) {
 
 // ── Shot markers ──────────────────────────────────────────────────────────────
 
-function MadeMarker({ sx, sy, opacity, r = 9, onActivate, onDeactivate }) {
+/** Text a screen reader announces for a marker; also what the tooltip shows. */
+function describePlay(play) {
+  const time = [PERIOD_LABEL(play.period?.number ?? 1), play.clock?.displayValue].filter(Boolean).join(' ');
+  return [time, formatPlayType(play), play.text].filter(Boolean).join(', ');
+}
+
+/**
+ * Pointer, touch and keyboard behaviour shared by every marker: hover/click/focus show the
+ * tooltip, blur/leave/Escape hide it, Enter and Space show it for keyboard users.
+ */
+function markerInteraction({ label, onActivate, onDeactivate, onFocusActivate }) {
+  return {
+    tabIndex: 0,
+    role: 'button',
+    'aria-label': label,
+    onMouseEnter: onActivate,
+    onMouseLeave: onDeactivate,
+    onClick: onActivate,
+    onFocus: onFocusActivate ?? onActivate,
+    onBlur: onDeactivate,
+    onKeyDown: event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onActivate();
+      } else if (event.key === 'Escape') {
+        onDeactivate();
+      }
+    },
+  };
+}
+
+function MadeMarker({ sx, sy, opacity, r = 9, label, onActivate, onDeactivate, onFocusActivate }) {
   return (
     <g
-      className="made-shot-marker"
+      {...markerInteraction({ label, onActivate, onDeactivate, onFocusActivate })}
+      className="court-marker made-shot-marker"
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
-      onMouseEnter={onActivate}
-      onMouseLeave={onDeactivate}
-      onClick={onActivate}
     >
       <circle r={r} fill={MADE_SHOT_COLOR} stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
       <circle r={r + 4} fill="transparent" />
@@ -160,17 +189,15 @@ function MadeMarker({ sx, sy, opacity, r = 9, onActivate, onDeactivate }) {
   );
 }
 
-function MissedMarker({ sx, sy, opacity, isBlocked, onActivate, onDeactivate }) {
+function MissedMarker({ sx, sy, opacity, isBlocked, label, onActivate, onDeactivate, onFocusActivate }) {
   const s = 5;
   return (
     <g
-      className={`missed-shot-marker${isBlocked ? ' blocked-shot-marker' : ''}`}
+      {...markerInteraction({ label, onActivate, onDeactivate, onFocusActivate })}
+      className={`court-marker missed-shot-marker${isBlocked ? ' blocked-shot-marker' : ''}`}
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
-      onMouseEnter={onActivate}
-      onMouseLeave={onDeactivate}
-      onClick={onActivate}
     >
       <line x1={-s} y1={-s} x2={s} y2={s} stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
       <line x1={s} y1={-s} x2={-s} y2={s} stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
@@ -179,16 +206,14 @@ function MissedMarker({ sx, sy, opacity, isBlocked, onActivate, onDeactivate }) 
   );
 }
 
-function TurnoverMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
+function TurnoverMarker({ sx, sy, opacity, label, onActivate, onDeactivate, onFocusActivate }) {
   return (
     <g
-      className="turnover-marker"
+      {...markerInteraction({ label, onActivate, onDeactivate, onFocusActivate })}
+      className="court-marker turnover-marker"
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
-      onMouseEnter={onActivate}
-      onMouseLeave={onDeactivate}
-      onClick={onActivate}
     >
       <circle r="7" fill="none" stroke="#1a1a1a" strokeWidth="2" />
       <circle r="11" fill="transparent" />
@@ -196,16 +221,14 @@ function TurnoverMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
   );
 }
 
-function FoulMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
+function FoulMarker({ sx, sy, opacity, label, onActivate, onDeactivate, onFocusActivate }) {
   return (
     <g
-      className="foul-marker"
+      {...markerInteraction({ label, onActivate, onDeactivate, onFocusActivate })}
+      className="court-marker foul-marker"
       transform={`translate(${sx},${sy})`}
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
-      onMouseEnter={onActivate}
-      onMouseLeave={onDeactivate}
-      onClick={onActivate}
     >
       <circle r="7" fill="#e53e3e" stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
       <circle r="11" fill="transparent" />
@@ -213,6 +236,8 @@ function FoulMarker({ sx, sy, opacity, onActivate, onDeactivate }) {
   );
 }
 
+// A scroll this soon after a marker gained keyboard focus is the browser scrolling it into view.
+const FOCUS_SCROLL_GRACE_MS = 300;
 const TOOLTIP_GAP = 12;
 const TOOLTIP_VIEWPORT_MARGIN = 8;
 
@@ -247,6 +272,7 @@ function CourtTooltip({ tooltip, game }) {
     <div
       ref={ref}
       className="court-tooltip"
+      role="tooltip"
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
       <div className="court-tooltip-header">
@@ -322,6 +348,8 @@ export function BasketballCourt({ plays = [], isLive, game }) {
     });
   }, [plays, isLive, game, isPerspectiveCourt]);
 
+  const lastFocusActivation = useRef(0);
+
   const handleActivate = useCallback((sx, sy, play) => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -333,14 +361,35 @@ export function BasketballCourt({ plays = [], isLive, game }) {
   }, [viewWidth, viewHeight, viewTop]);
   const handleDeactivate = useCallback(() => setTooltip(null), []);
 
+  // Focusing a marker can scroll it into view; that scroll must not immediately close its tooltip.
+  const handleFocusActivate = useCallback((sx, sy, play) => {
+    lastFocusActivation.current = Date.now();
+    handleActivate(sx, sy, play);
+  }, [handleActivate]);
+
   // The tooltip is anchored in viewport coordinates, so drop it if the page moves underneath it.
+  // A tap or click anywhere but on a marker, or Escape, also closes it (touch screens have no hover).
   useEffect(() => {
     if (!tooltip) return undefined;
-    window.addEventListener('scroll', handleDeactivate, true);
+    const closeOnScroll = () => {
+      if (Date.now() - lastFocusActivation.current < FOCUS_SCROLL_GRACE_MS) return;
+      handleDeactivate();
+    };
+    const closeOnOutsidePress = event => {
+      if (!event.target?.closest?.('.court-marker')) handleDeactivate();
+    };
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') handleDeactivate();
+    };
+    window.addEventListener('scroll', closeOnScroll, true);
     window.addEventListener('resize', handleDeactivate);
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    document.addEventListener('keydown', closeOnEscape);
     return () => {
-      window.removeEventListener('scroll', handleDeactivate, true);
+      window.removeEventListener('scroll', closeOnScroll, true);
       window.removeEventListener('resize', handleDeactivate);
+      document.removeEventListener('pointerdown', closeOnOutsidePress);
+      document.removeEventListener('keydown', closeOnEscape);
     };
   }, [tooltip, handleDeactivate]);
 
@@ -374,6 +423,8 @@ export function BasketballCourt({ plays = [], isLive, game }) {
         />
         <svg
           className="bball-court-overlay"
+          role="group"
+          aria-label={isLive ? 'Last 10 plays on the court' : 'Shot chart'}
           viewBox={`0 ${viewTop} ${viewWidth} ${viewHeight}`}
           preserveAspectRatio="none"
           style={{ pointerEvents: 'none' }}
@@ -385,7 +436,9 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <MissedMarker
               key={play.id ?? `miss-${i}`}
               sx={sx} sy={sy} opacity={alpha} isBlocked={kind === 'blocked'}
+              label={describePlay(play)}
               onActivate={() => handleActivate(sx, sy, play)}
+              onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
             />
           ))}
@@ -393,7 +446,9 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <TurnoverMarker
               key={play.id ?? `turnover-${i}`}
               sx={sx} sy={sy} opacity={alpha}
+              label={describePlay(play)}
               onActivate={() => handleActivate(sx, sy, play)}
+              onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
             />
           ))}
@@ -401,7 +456,9 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <FoulMarker
               key={play.id ?? `foul-${i}`}
               sx={sx} sy={sy} opacity={alpha}
+              label={describePlay(play)}
               onActivate={() => handleActivate(sx, sy, play)}
+              onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
             />
           ))}
@@ -410,7 +467,9 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <MadeMarker
               key={play.id ?? `made-${i}`}
               sx={sx} sy={sy} opacity={alpha}
+              label={describePlay(play)}
               onActivate={() => handleActivate(sx, sy, play)}
+              onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
             />
           ))}

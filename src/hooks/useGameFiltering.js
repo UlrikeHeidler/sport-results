@@ -5,6 +5,7 @@
 
 import { useMemo } from 'react';
 import { isGameOngoing, isGameFinal, RANKED_GAME_FILTERS } from '../config/constants';
+import { isUnneededSeriesGame } from '../utils/gameHelpers';
 
 const isRankedTeam = team => {
   if (team?.ranking == null || team.ranking === '') return false;
@@ -76,13 +77,14 @@ export const useGameFiltering = ({
 
     let finalGames = [];
 
-    // Sort: pinned first (0), then ongoing (1), scheduled (2), final (3)
+    // Sort: pinned first (0), then ongoing (1), scheduled (2), final (3), unneeded series games (4)
     finalGames = visibleGames.sort((a, b) => {
       const keyOf = (g) => `${g.league}-${g.id}`;
       const isPinned = (g) => pinnedIds && pinnedIds.has(keyOf(g));
 
       const getGameCategory = (game) => {
         if (isPinned(game)) return 0;
+        if (isUnneededSeriesGame(game)) return 4;
         if (isGameOngoing(game.status)) return 1;
         if (isGameFinal(game.status)) return 3;
         return 2;

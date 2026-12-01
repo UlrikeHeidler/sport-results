@@ -892,6 +892,11 @@ html {
   order: 999;
 }
 
+/* Scheduled game of an already decided playoff series: it will not be played. */
+.game-tile.series-not-needed {
+  opacity: 0.45;
+}
+
 .drag-handle {
   position: absolute;
   top: 0.5rem;
@@ -1931,6 +1936,73 @@ html {
   .request-duration-header label {
     align-self: flex-end;
   }
+}
+
+.recent-failures {
+  background: #fff5f5;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #fed7d7;
+  margin-bottom: 1.5rem;
+  color: #333;
+}
+
+.recent-failures h4 {
+  margin: 0 0 0.75rem 0;
+  color: #c53030;
+}
+
+.recent-failures-empty {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.recent-failures-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.recent-failure {
+  font-size: 0.85rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #fed7d7;
+  overflow-wrap: anywhere;
+}
+
+.recent-failure:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.recent-failure-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.recent-failure-endpoint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+[data-theme="dark"] .recent-failures {
+  background: #3b1f1f;
+  border-color: #6b2c2c;
+  color: #f3f4f6;
+}
+
+[data-theme="dark"] .recent-failures h4 {
+  color: #feb2b2;
+}
+
+[data-theme="dark"] .recent-failure {
+  border-bottom-color: #6b2c2c;
 }
 
 .performance-tips {

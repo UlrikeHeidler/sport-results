@@ -1172,4 +1172,21 @@ describe('EspnStandingsPopup design and behavior', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
   });
+
+  it('says the table is regular-season standings during the playoffs only', async () => {
+    fetchEspnStandings.mockResolvedValue([]);
+    const playoffGame = {
+      ...game,
+      league: 'MLS',
+      seasonType: { type: 13835, slug: 'western-conference-playoffs---round-one' },
+    };
+
+    const { unmount } = render(<EspnStandingsPopup game={playoffGame} onClose={vi.fn()} />);
+    expect(await screen.findByText(/Regular-season standings/)).toBeInTheDocument();
+    unmount();
+
+    render(<EspnStandingsPopup game={{ ...playoffGame, seasonType: { type: 13846, slug: 'regular-season' } }} onClose={vi.fn()} />);
+    await waitFor(() => expect(fetchEspnStandings).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Regular-season standings/)).not.toBeInTheDocument();
+  });
 });

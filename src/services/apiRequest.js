@@ -1,10 +1,12 @@
 import { API_REQUEST_TIMEOUT_MS } from '../config/constants';
 import { ApiError, AppError, NetworkError, TimeoutError } from '../utils/errors';
 
+const DEFAULT_RETRY_DELAY_MS = 800;
+
 const createAbortError = () =>
   new DOMException('The request was aborted.', 'AbortError');
 
-export const requestJson = async (
+const requestJsonOnce = async (
   endpoint,
   { signal, timeoutMs = API_REQUEST_TIMEOUT_MS } = {},
 ) => {
@@ -72,5 +74,46 @@ export const requestJson = async (
   } finally {
     clearTimeout(timeoutId);
     signal?.removeEventListener('abort', abortFromCaller);
+  }
+};
+
+// Transient failures only: dropped connections, rate limiting and server errors. Timeouts are not
+// retried (that would double the wait) and neither are 4xx responses or unreadable bodies.
+const isRetryable = error =>
+  error instanceof NetworkError ||
+  (error instanceof ApiError &&
+    (error.status === 408 || error.status === 429 || error.status >= 500));
+
+const waitBeforeRetry = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal?.aborted) {
+    reject(signal.reason || createAbortError());
+    return;
+  }
+  const onAbort = () => {
+    clearTimeout(timeoutId);
+    reject(signal.reason || createAbortError());
+  };
+  const timeoutId = setTimeout(() => {
+    signal?.removeEventListener('abort', onAbort);
+    resolve();
+  }, ms);
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
+
+/**
+ * Fetch JSON with a timeout. `retries` (default 0) re-attempts transient failures with a short
+ * linear backoff; leave it off for rate-limited APIs such as OpenLigaDB.
+ */
+export const requestJson = async (
+  endpoint,
+  { signal, timeoutMs, retries = 0, retryDelayMs = DEFAULT_RETRY_DELAY_MS } = {},
+) => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await requestJsonOnce(endpoint, { signal, timeoutMs });
+    } catch (error) {
+      if (attempt >= retries || !isRetryable(error)) throw error;
+      await waitBeforeRetry(retryDelayMs * (attempt + 1), signal);
+    }
   }
 };

@@ -90,5 +90,18 @@ describe('normalizeScoreboard playoff series', () => {
     const [game] = normalizeScoreboard(build({ notes: [{ type: 'event', text: 'something' }] }), 'mls');
     expect(game.series).toBeNull();
   });
-});
 
+  it('keeps whether the series is already decided', () => {
+    const decided = normalizeScoreboard(build({
+      series: { totalCompetitions: 3, completed: true },
+      notes: [{ type: 'event', text: 'DAL win series 2-0' }],
+    }), 'mls')[0];
+    const open = normalizeScoreboard(build({
+      series: { totalCompetitions: 3, completed: false },
+      notes: [{ type: 'event', text: 'Series tied 1-1' }],
+    }), 'mls')[0];
+
+    expect(decided.series.completed).toBe(true);
+    expect(open.series.completed).toBe(false);
+  });
+});

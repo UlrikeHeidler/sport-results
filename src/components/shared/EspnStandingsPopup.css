@@ -54,6 +54,13 @@
   color: var(--text-secondary, #666);
 }
 
+.standings-playoff-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--text-secondary, #666);
+}
+
 .standings-matchup:not(:first-child)::before {
   content: ' · ';
   white-space: pre;

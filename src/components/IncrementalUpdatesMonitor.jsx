@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { useIncrementalUpdatesMonitor, useIncrementalUpdatesDebug } from '../hooks/useIncrementalUpdates';
 import RequestDurationChart from './RequestDurationChart';
+import RecentFailures from './RecentFailures';
 
 const IncrementalUpdatesMonitor = ({ 
   isVisible = false, 
@@ -214,6 +215,8 @@ const IncrementalUpdatesMonitor = ({
               )}
 
               <RequestDurationChart samples={requestHistory} />
+
+              <RecentFailures samples={requestHistory} />
 
               <div className="performance-tips">
                 <h4>How to read this</h4>

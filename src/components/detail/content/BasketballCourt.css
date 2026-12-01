@@ -45,6 +45,17 @@
   height: 100%;
 }
 
+.court-marker:focus {
+  outline: none;
+}
+
+/* Keyboard focus ring for the SVG markers (the circle follows the marker, not the group box). */
+.court-marker:focus-visible circle:last-of-type {
+  stroke: #2b6cb0;
+  stroke-width: 2.5;
+  fill: rgba(43, 108, 176, 0.18);
+}
+
 .bball-court-empty {
   position: absolute;
   inset: 0;

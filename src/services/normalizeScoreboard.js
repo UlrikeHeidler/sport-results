@@ -56,6 +56,7 @@ export const normalizeScoreboard = (data, league) => {
             || competition?.notes?.find(note => note?.text)?.text
             || null,
           totalCompetitions: seriesData.totalCompetitions || null,
+          completed: seriesData.completed === true,
           homeWins: homeSeriesComp?.wins ?? null,
           awayWins: awaySeriesComp?.wins ?? null,
         };

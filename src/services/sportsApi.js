@@ -130,7 +130,7 @@ export const fetchGames = async (league, dateFilter = null, { signal } = {}) => 
     
     // debug(`Fetching ${league} games from:`, url);
     
-    const data = await requestJson(url, { signal });
+    const data = await requestJson(url, { signal, retries: 1 });
     return normalizeScoreboard(data, league);
   } catch (error) {
     if (!signal?.aborted && !isAbortError(error)) {

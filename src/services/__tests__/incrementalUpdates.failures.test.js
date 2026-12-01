@@ -88,4 +88,28 @@ describe('IncrementalUpdatesManager league failure isolation', () => {
       incrementalUpdatesManager.getGamesIncremental(['mlb', 'nhl'], true, '2026-11-29')
     ).rejects.toBe(abort);
   });
+
+  it('records the failing endpoint and the browser reason in the request history', async () => {
+    vi.spyOn(api, 'fetchGames').mockRejectedValue(
+      new NetworkError('The API request failed.', {
+        endpoint: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard',
+        originalError: 'Failed to fetch',
+      })
+    );
+
+    await incrementalUpdatesManager
+      .getGamesIncremental(['nhl'], true, '2026-11-29')
+      .catch(() => {});
+
+    const [sample] = incrementalUpdatesManager.getRequestHistory();
+    expect(sample).toMatchObject({
+      league: 'nhl',
+      status: 'failed',
+      failure: {
+        message: 'The API request failed.',
+        endpoint: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard',
+        reason: 'Failed to fetch',
+      },
+    });
+  });
 });

@@ -3,7 +3,7 @@ import { formatGameTime, getStatusClass } from '../../services/gamePresentation'
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
-import { isPlayoffSeasonType } from '../../utils/gameHelpers';
+import { isPlayoffSeasonType, isUnneededSeriesGame } from '../../utils/gameHelpers';
 import {
   ESPN_STANDINGS_LEAGUES,
   OPENLIGADB_LEAGUES,
@@ -31,7 +31,8 @@ const BaseGameTile = ({
   const statusClass = getStatusClass(game.status || {});
   const timeDisplay = formatGameTime(game.date || new Date(), game.status || {}, game.league);
   const leagueColors = getLeagueColors(game.league || 'nfl');
-  const isMovedToBottom = isGameFinal(game.status || {});
+  const isUnneeded = isUnneededSeriesGame(game);
+  const isMovedToBottom = isGameFinal(game.status || {}) || isUnneeded;
   
   // Track previous values for animations
   // Safe accessors: support both legacy top-level homeTeam/awayTeam and new teams.home/away
@@ -281,6 +282,17 @@ const BaseGameTile = ({
           letterSpacing: 0,
         }}>{game.series.summary}</span>
       )}
+      {isUnneeded && (
+        <span
+          className="season-phase-badge"
+          title="The series is already decided, so this game will not be played"
+          style={{
+            borderColor: leagueColors.primary,
+            background: `${leagueColors.primary}22`,
+            color: leagueColors.primary,
+          }}
+        >NOT NEEDED</span>
+      )}
       {!isGameFinal(game.status) && renderBroadcastInfo()}
       {onToggleDetailMode && (
         <button
@@ -342,7 +354,7 @@ const BaseGameTile = ({
 
   return (
     <div
-      className={`game-tile ${statusClass} ${isMovedToBottom ? 'moved-to-bottom' : ''} ${isDragDisabled ? 'drag-disabled' : ''}`}
+      className={`game-tile ${statusClass} ${isMovedToBottom ? 'moved-to-bottom' : ''} ${isUnneeded ? 'series-not-needed' : ''} ${isDragDisabled ? 'drag-disabled' : ''}`}
       style={tileStyle}
     >
       {renderGameStatus()}
