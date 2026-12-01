@@ -10,6 +10,7 @@ import {
   addChangeListener,
   getIncrementalCacheStats,
   getIncrementalRequestHistory,
+  getFailedLeagues,
   setTrackedLeagues
 } from '../services/incrementalUpdates';
 import { isGameOngoing } from '../services/gameUtils';
@@ -27,6 +28,7 @@ export const useIncrementalUpdates = (
   const [games, setGames] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [failedLeagues, setFailedLeagues] = useState([]);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [updateStats, setUpdateStats] = useState({});
   const [recentChanges, setRecentChanges] = useState([]);
@@ -148,6 +150,7 @@ export const useIncrementalUpdates = (
       const gamesData = await getGamesWithIncrementalUpdates(selectedLeagues, forceRefresh, selectedDate);
       
       setGames(gamesData);
+      setFailedLeagues(getFailedLeagues());
       setLastUpdated(new Date());
       
       // Update cache statistics
@@ -250,6 +253,7 @@ export const useIncrementalUpdates = (
     games,
     loading,
     error,
+    failedLeagues,
     lastUpdated,
     
     // Actions

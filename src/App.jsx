@@ -85,6 +85,7 @@ function App() {
     games: incrementalGames,
     loading: incrementalLoading,
     error: incrementalError,
+    failedLeagues = [],
     lastUpdated: incrementalLastUpdated,
     forceRefresh: incrementalForceRefresh,
     updateStats,
@@ -259,6 +260,13 @@ function App() {
       }
     }
   }, [settings.selectedLeagues, selectedDate]);
+
+  // A league that fails while the others load is reported without blanking the page.
+  const failedLeaguesKey = failedLeagues.join(',');
+  useEffect(() => {
+    if (!failedLeaguesKey) return;
+    addToast(`Could not load ${failedLeaguesKey.toUpperCase().split(',').join(', ')}`, 'error', 8000);
+  }, [failedLeaguesKey, addToast]);
 
   // Use incremental or traditional mode
   const currentGames = useIncrementalMode ? incrementalGames : games;

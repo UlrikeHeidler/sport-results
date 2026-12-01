@@ -4,7 +4,7 @@
 import { fetchGames, getDateFilter, getDateString, getPreviousDateFilter } from './sportsApi';
 import { isGameOngoing, isGameFinal } from './gameUtils';
 import { debug } from '../utils/logger';
-import { isAbortError } from '../utils/errors';
+import { ApiError, isAbortError } from '../utils/errors';
 
 // Enhanced debug logger for incremental updates
 const debugIncremental = (...args) => {
@@ -24,6 +24,7 @@ class IncrementalUpdatesManager {
     this.changeListeners = new Set(); // Change event listeners
     this.updateQueue = new Map(); // Queued updates
     this.inFlightRequests = new Map();
+    this.failedLeagues = [];
     this.requestHistory = [];
     this.isUpdating = false;
     this.updateInterval = null;
@@ -182,23 +183,54 @@ class IncrementalUpdatesManager {
                           (now - lastFetchTime) > this.getUpdateInterval(league);
 
       if (shouldUpdate) {
-        updatePromises.push(this.fetchAndUpdateLeague(league, selectedDateFilter));
+        updatePromises.push({ league, promise: this.fetchAndUpdateLeague(league, selectedDateFilter) });
       } else {
         // Use cached data
         results[league] = this.cache.get(cacheKey) || [];
       }
     }
 
-    // Wait for all updates to complete
-    const updates = await Promise.all(updatePromises);
-    
-    // Merge updated data with cached data
-    updates.forEach(({ league, games }) => {
-      // Return clones to callers to avoid exposing internal cache references
-      results[league] = (games || []).map(g => this.cloneGame(g));
+    // Wait for all updates to finish. One failing league (e.g. a flaky OpenLigaDB request) must not
+    // throw away the leagues that loaded, so failures are collected instead of rejecting everything.
+    const outcomes = await Promise.allSettled(updatePromises.map(({ promise }) => promise));
+    const failures = [];
+    outcomes.forEach((outcome, index) => {
+      const { league } = updatePromises[index];
+      if (outcome.status === 'fulfilled') {
+        // Return clones to callers to avoid exposing internal cache references
+        results[league] = (outcome.value.games || []).map(g => this.cloneGame(g));
+        return;
+      }
+      // The caller moved on (date or leagues changed): the whole result is obsolete.
+      if (isAbortError(outcome.reason)) throw outcome.reason;
+      failures.push({ league, error: outcome.reason });
+      results[league] = (this.cache.get(`games_${league}`) || []).map(g => this.cloneGame(g));
     });
 
+    this.failedLeagues = failures.map(({ league }) => league);
+    if (failures.length > 0 && failures.length === enabledLeagues.length) {
+      throw this.createLoadError(failures);
+    }
+
     return results;
+  }
+
+  /**
+   * Error for the case where every requested league failed. Names the leagues so the banner shows
+   * what actually failed instead of a bare "The API request failed."
+   */
+  createLoadError(failures) {
+    const names = failures.map(({ league }) => league.toUpperCase()).join(', ');
+    const [{ error: first }] = failures;
+    const reason = first instanceof Error ? first.message : 'The API request failed.';
+    return new ApiError(`Could not load ${names}: ${reason}`, first?.status, first?.endpoint);
+  }
+
+  /**
+   * Leagues that failed in the most recent getGamesIncremental call (empty when all succeeded).
+   */
+  getFailedLeagues() {
+    return [...this.failedLeagues];
   }
 
   /**
@@ -633,6 +665,8 @@ export const disableIncrementalUpdates = () => {
 export const getGamesWithIncrementalUpdates = (leagues, forceRefresh = false, selectedDate) => {
   return incrementalUpdatesManager.getGamesIncremental(leagues, forceRefresh, selectedDate);
 };
+
+export const getFailedLeagues = () => incrementalUpdatesManager.getFailedLeagues();
 
 export const setTrackedLeagues = (leagues) => {
   return incrementalUpdatesManager.setTrackedLeagues(leagues);

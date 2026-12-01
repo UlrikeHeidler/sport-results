@@ -5,6 +5,10 @@ import { safeImageUrl } from '../utils/safeUrl';
 const API_BASE_URL = 'https://api.openligadb.de/getmatchdata';
 const OPENLIGADB_REQUEST_INTERVAL_MS = 60_000;
 const CACHE_TTL_MS = OPENLIGADB_REQUEST_INTERVAL_MS;
+// Season data older than CACHE_TTL_MS is still served immediately while a refresh runs in the
+// background (the refresh waits its turn behind the request spacing, which can take minutes).
+// Past this age we wait for fresh data instead.
+const MAX_STALE_MS = 10 * 60_000;
 const ENABLED_COOKIE = 'openLigaDbEnabled';
 const OPENLIGADB_TIME_ZONE = 'Europe/Berlin';
 const seasonCache = new Map();
@@ -304,7 +308,8 @@ const fetchSeasonGames = async (league, seasonYear, signal) => {
   const cacheKey = `${league}-${seasonYear}`;
   const endpoint = `${API_BASE_URL}/${league}/${seasonYear}`;
   const cached = seasonCache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.games;
+  const cacheAgeMs = cached ? Date.now() - cached.fetchedAt : Infinity;
+  if (cacheAgeMs < CACHE_TTL_MS) return cached.games;
 
   if (!pendingSeasonRequests.has(cacheKey)) {
     let request;
@@ -326,8 +331,17 @@ const fetchSeasonGames = async (league, seasonYear, signal) => {
     })();
     pendingSeasonRequests.set(cacheKey, request);
   }
+  const pending = pendingSeasonRequests.get(cacheKey);
 
-  return awaitWithSignal(pendingSeasonRequests.get(cacheKey), signal);
+  // Stale-while-revalidate: the season list does not change when the user just switches date,
+  // so show what we have and let the (rate-limited) refresh finish in the background. A failed
+  // background refresh is retried by the next call and must not surface as an unhandled rejection.
+  if (cached && cacheAgeMs < MAX_STALE_MS) {
+    pending.catch(() => {});
+    return cached.games;
+  }
+
+  return awaitWithSignal(pending, signal);
 };
 
 export const fetchOpenLigaDbGames = async (
