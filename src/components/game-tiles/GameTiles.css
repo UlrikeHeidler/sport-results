@@ -21,6 +21,13 @@
   /* Field colors (defaults, can be overridden by themes) */
   --field-dark: #2E7D32;
   --field-light: #4CAF50;
+
+  /* Sport accent colors used by TeamScore */
+  --baseball-primary: #002D72;
+  --basketball-primary: #614304;
+  --football-primary: #013369;
+  --hockey-primary: #000000;
+  --soccer-primary: #D20515;
 }
 
 .game-wrapper {
@@ -148,62 +155,7 @@
 }
 /* Sport-specific tile styles */
 
-/* Common styles for sport info sections */
-.base-shared,
-.info-block {
-  padding: 0.75rem;
-  margin: 0.75rem 0;
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.05);
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-}
-
 /* Football specific styles */
-.football-situation {
-  margin-top: 8px;
-  font-size: 0.9em;
-}
-
-.game-situation {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
-  padding: 8px;
-  background: var(--hover-bg);
-  border-radius: 6px;
-}
-
-.down-distance {
-  font-weight: bold;
-  color: var(--text-color);
-}
-
-.field-position {
-  color: var(--text-secondary);
-}
-
-.red-zone-indicator {
-  color: #ff4444;
-  font-weight: bold;
-  text-align: center;
-  margin: 4px 0;
-  padding: 4px;
-  background: rgba(255, 68, 68, 0.1);
-  border-radius: 4px;
-}
-
-.drive-info {
-  font-size: 0.8em;
-  color: var(--text-secondary);
-  text-align: center;
-  margin: 8px 0;
-  padding: 8px;
-  background: var(--hover-bg);
-  border-radius: 4px;
-}
 
 .field-display {
   position: relative;
@@ -259,37 +211,7 @@
   float: left;
 }
 
-.count-info {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: 0.5rem;
-  font-size: 1.1rem;
-}
-
-.bases-info {
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-.on-base {
-  background: #BE0000;
-  color: white;
-  padding: 0.2rem 0.4rem;
-  border-radius: 4px;
-  font-size: 0.9rem;
-  box-shadow: 0 2px 4px rgba(190, 0, 0, 0.2);
-}
-
 /* Baseball diamond visualization */
-.baseball-situation-row {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  justify-content: center;
-}
 
 
 .baseball-diamond {
@@ -325,33 +247,10 @@
 
 .baseball-diamond svg { display: block; }
 
-.baseball-info .count-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  text-align: left;
-  font-size: 0.9rem;
-  color: #666;
-}
-
 /* Hockey */
 .hockey-info {
   background: linear-gradient(to bottom, var(--card-bg) 0%, var(--hover-bg) 100%);
   border: 1px solid var(--border-color);
-}
-
-.period-clock {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.3rem;
-}
-
-.period-clock .period {
-  font-weight: 700;
-  color: var(--text-color);
 }
 
 .shots-on-goal {
@@ -381,22 +280,6 @@
   align-items: center;
 }
 
-.football-score .possession-indicator {
-  position: absolute;
-  top: -12px;
-  right: -12px;
-  font-size: 12px;
-  transform: rotate(-45deg);
-}
-
-.football-situation {
-  margin-top: 1rem;
-  padding: 0.5rem;
-  background: var(--card-bg);
-  border-radius: 8px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
 .game-tile.scheduled {
   background-color: lightgray !important;
 }
@@ -405,67 +288,9 @@
   background-color: lightyellow !important;
 }
 
-.game-situation {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem;
-  background: var(--hover-bg);
-  border-radius: 6px;
-  margin-bottom: 0.5rem;
-}
-
-.down-distance {
-  font-weight: bold;
-  font-size: 1.1rem;
-}
-
-.down-distance sup {
-  font-size: 0.7em;
-  margin-left: 1px;
-}
-
-.field-position {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.red-zone-indicator {
-  text-align: center;
-  color: #E53935;
-  font-weight: bold;
-  padding: 0.5rem;
-  margin: 0.5rem 0;
-  background: rgba(229, 57, 53, 0.1);
-  border-radius: 4px;
-  animation: pulse 2s infinite;
-}
-
-.drive-info {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  background: var(--hover-bg);
-  padding: 0.75rem;
-  border-radius: 4px;
-  margin-top: 0.5rem;
-}
-
 .field-display {
   position: relative;
   margin: 1rem 0;
-}
-
-.yard-markers {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 0.5rem;
-  margin-bottom: 0.25rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
 }
 
 .field-line {
@@ -500,19 +325,6 @@
   100% { opacity: 1; }
 }
 
-
-/* Possession styling */
-.possession-info {
-  text-align: center;
-  margin-bottom: 1rem;
-  color: var(--text-color);
-  font-weight: bold;
-  padding: 0.5rem;
-  background: var(--hover-bg);
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  position: relative;
-}
 
 /* Team possession indicators */
 .has-possession {
@@ -561,54 +373,10 @@
   text-shadow: 0 0 4px rgba(76, 175, 80, 0.4);
 }
 
-.possession-indicator {
-  margin-right: 0.5rem;
-  font-size: 1.2rem;
-}
-
 .has-possession .team-name {
   text-decoration: underline;
   text-decoration-color: #4CAF50;
   text-decoration-thickness: 2px;
-}
-
-.down-distance {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.down-info {
-  text-align: center;
-  font-weight: bold;
-  font-size: 1.1rem;
-  color: var(--text-color);
-  background: var(--hover-bg);
-  padding: 0.6rem;
-  border-radius: 6px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.field-position {
-  background: var(--card-bg);
-  padding: 1rem;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-}
-
-.field-visualization {
-  position: relative;
-  margin: 1rem 0;
-}
-
-.yard-markers {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
 }
 
 .field-line {
@@ -646,62 +414,10 @@
   }
 }
 
-/* Field colors for light/dark mode */
-
-
-.direction-indicators {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.5rem;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.drive-info {
-  display: flex;
-  justify-content: space-around;
-  margin-top: 0.75rem;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  background: var(--hover-bg);
-  padding: 0.5rem;
-  border-radius: 4px;
-}
-
-.drive-info span {
-  padding: 0 0.5rem;
-}
-
-.red-zone-indicator {
-  text-align: center;
-  color: #5A4423;
-  font-weight: bold;
-  margin-top: 0.5rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  font-size: 0.9rem;
-}
-
 /* Soccer */
 .soccer-info {
   background: linear-gradient(to bottom, #fff 0%, #F5FFE6 100%);
   border: 1px solid rgba(0, 102, 51, 0.1);
-}
-
-.match-time {
-  text-align: center;
-  font-weight: bold;
-  color: #006633;
-  font-size: 1.1rem;
-}
-
-.added-time {
-  color: #006633;
-  margin-left: 0.5rem;
-  font-weight: normal;
-  background: rgba(204, 221, 34, 0.2);
-  padding: 0.2rem 0.4rem;
-  border-radius: 4px;
 }
 
 .cards {
@@ -720,9 +436,7 @@
 @media (prefers-reduced-motion: reduce) {
   .has-possession,
   .ball-marker,
-  .baseball-diamond .base.occupied,
-  .possessionPulse,
-  .possession-indicator {
+  .baseball-diamond .base.occupied {
     animation: none !important;
     transition: none !important;
   }

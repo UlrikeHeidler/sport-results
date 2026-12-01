@@ -1,4 +1,8 @@
 .info-modal-overlay {
+  /* The info modal is dark in both themes. */
+  --info-bg: #1a1a1a;
+  --info-text: #e0e0e0;
+  --info-heading: #fff;
   position: fixed;
   top: 0;
   left: 0;
@@ -23,7 +27,7 @@
 }
 
 .info-modal-content {
-  background: var(--bg-secondary, #1a1a1a);
+  background: var(--info-bg);
   border-radius: 12px;
   max-width: 800px;
   width: 100%;
@@ -63,7 +67,7 @@
 
 .info-modal-close:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary, #fff);
+  color: var(--info-heading);
 }
 
 .info-modal-tabs {
@@ -87,7 +91,7 @@
 }
 
 .info-tab:hover {
-  color: var(--text-primary, #fff);
+  color: var(--info-heading);
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -109,7 +113,7 @@
 }
 
 .info-content {
-  color: var(--text-primary, #e0e0e0);
+  color: var(--info-text);
   line-height: 1.6;
 }
 
@@ -124,14 +128,14 @@
   font-size: 1.4rem;
   margin-top: 1.5rem;
   margin-bottom: 0.75rem;
-  color: var(--text-primary, #fff);
+  color: var(--info-heading);
 }
 
 .readme-content h3 {
   font-size: 1.1rem;
   margin-top: 1rem;
   margin-bottom: 0.5rem;
-  color: var(--text-primary, #fff);
+  color: var(--info-heading);
 }
 
 .readme-content p {
@@ -192,7 +196,7 @@
   font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   line-height: 1.5;
-  color: var(--text-primary, #e0e0e0);
+  color: var(--info-text);
   margin: 0;
 }
 

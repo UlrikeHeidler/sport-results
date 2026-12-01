@@ -1,7 +1,7 @@
 .hockey-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 2px solid var(--tile-border, #e5e7eb);
+  border-bottom: 2px solid var(--tile-border);
   margin-bottom: 0;
 }
 
@@ -19,11 +19,11 @@
 }
 
 .hockey-tab:hover {
-  color: var(--text-primary, #111827);
+  color: var(--text-strong);
 }
 
 .hockey-tab.active {
-  color: var(--text-primary, #111827);
+  color: var(--text-strong);
   border-bottom-color: var(--league-primary, #3b82f6);
 }
 
@@ -80,14 +80,14 @@
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  color: var(--text-primary, #111827);
+  color: var(--text-strong);
   font-size: 0.64rem;
 }
 
 .hockey-player-table th,
 .hockey-player-table td {
   padding: 0.25rem 0.12rem;
-  border-bottom: 1px solid var(--tile-border, #e5e7eb);
+  border-bottom: 1px solid var(--tile-border);
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -123,29 +123,18 @@
   border-bottom: none;
 }
 
-[data-theme="dark"] .hockey-player-table {
-  color: var(--text-primary-dark, #f9fafb);
-}
-
 [data-theme="dark"] .hockey-player-table th,
 [data-theme="dark"] .hockey-player-stat-title {
-  color: var(--text-secondary-dark, #9ca3af);
-}
-
-[data-theme="dark"] .hockey-player-table th,
-[data-theme="dark"] .hockey-player-table td {
-  border-bottom-color: var(--tile-border-dark, #374151);
+  color: var(--text-subtle);
 }
 
 [data-theme="dark"] .hockey-tab {
-  color: var(--text-secondary-dark, #9ca3af);
+  color: var(--text-subtle);
 }
 
+/* Same specificity as the rule above, so it must come after it. */
 [data-theme="dark"] .hockey-tab:hover,
 [data-theme="dark"] .hockey-tab.active {
-  color: var(--text-primary-dark, #f9fafb);
+  color: var(--text-strong);
 }
 
-[data-theme="dark"] .hockey-tabs {
-  border-bottom-color: var(--tile-border-dark, #374151);
-}

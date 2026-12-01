@@ -89,7 +89,7 @@
 }
 
 .boxscore-table tr.current-player {
-  background-color: var(--accent-highlight, rgba(102, 126, 234, 0.15));
+  background-color: rgba(102, 126, 234, 0.15);
   font-weight: 600;
 }
 
@@ -400,7 +400,6 @@
 .outcome--out   { background: #ef444422; color: #ef4444; }
 .outcome--sac   { background: #8b5cf622; color: #8b5cf6; }
 .outcome--error { background: #8b5cf622; color: #8b5cf6; }
-.outcome--other { background: transparent; color: var(--text-secondary); }
 .outcome--live  { background: var(--hover-bg); color: var(--text-secondary); font-size: 0.8rem; }
 
 /* ── Team stat rows ───────────────────────────────────────── */
@@ -761,8 +760,8 @@
 }
 
 .stats-tab--active {
-  color: var(--text-primary);
-  border-bottom-color: var(--accent, #3b82f6);
+  color: inherit;
+  border-bottom-color: var(--tab-accent);
 }
 
 /* ── Player stats ───────────────────────────────────────────── */
@@ -805,7 +804,7 @@
 }
 
 .ps-col {
-  background: var(--bg-primary, #fff);
+  background: #fff;
   min-width: 0;
 }
 
@@ -827,7 +826,7 @@
 
 .ps-row {
   font-size: 0.6rem;
-  color: var(--text-primary);
+  color: inherit;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -875,7 +874,7 @@
   color: var(--text-secondary);
   padding: 0.2rem 0.4rem;
   border-bottom: 1px solid var(--border-color);
-  background: var(--background-secondary, rgba(0,0,0,0.03));
+  background: rgba(0, 0, 0, 0.03);
 }
 
 .ke-entry {
@@ -890,38 +889,7 @@
 
 .ke-icon  { font-size: 0.75rem; line-height: 1; flex-shrink: 0; }
 .ke-min   { font-size: 0.55rem; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.ke-player { font-size: 0.62rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ── Soccer shot map ───────────────────────────────────────── */
-.shot-map-svg {
-  width: 100%;
-  display: block;
-  border-radius: 0 0 4px 4px;
-  margin-bottom: 0.15rem;
-}
-
-.shot-map-legend {
-  display: flex;
-  gap: 0.75rem;
-  padding: 0.25rem 0.5rem 0.4rem;
-  font-size: 0.62rem;
-  color: var(--text-secondary);
-}
-
-.shot-map-team {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.shot-map-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.4);
-  flex-shrink: 0;
-}
+.ke-player { font-size: 0.62rem; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── Live ticker ───────────────────────────────────────────── */
 .live-ticker {
@@ -955,7 +923,7 @@
 
 .ticker-text {
   flex: 1;
-  color: var(--text-primary);
+  color: inherit;
 }
 
 /* ── Soccer formation and roster ─────────────────────────── */
@@ -1103,7 +1071,7 @@
   z-index: 1;
   padding: 0.35rem 0.25rem;
   border-bottom: 1px solid var(--border-color);
-  background: var(--panel-bg, var(--background-color));
+  background: transparent;
   color: var(--text-secondary);
   font-size: 0.62rem;
   font-weight: 700;

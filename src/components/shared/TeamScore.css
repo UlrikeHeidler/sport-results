@@ -10,7 +10,7 @@
 .team-score {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--text-primary, #1f2937);
+  color: var(--score-text);
   min-width: 2rem;
   text-align: right;
   transition: all 0.3s ease;
@@ -27,19 +27,19 @@
 
 @keyframes scoreChange {
   0% {
-    background-color: var(--score-change-bg, #fef3c7);
+    background-color: var(--score-change-bg);
     transform: scale(1.1);
-    color: var(--score-change-color, #d97706);
+    color: var(--score-change-color);
   }
   10% {
-    background-color: var(--score-change-bg, #fef3c7);
+    background-color: var(--score-change-bg);
     transform: scale(1.05);
-    color: var(--score-change-color, #d97706);
+    color: var(--score-change-color);
   }
   100% {
     background-color: transparent;
     transform: scale(1);
-    color: var(--text-primary, #1f2937);
+    color: var(--score-text);
   }
 }
 
@@ -48,30 +48,30 @@
     background-color: transparent;
   }
   50% {
-    background-color: var(--score-highlight-bg, #dbeafe);
+    background-color: var(--score-highlight-bg);
     transform: scale(1.05);
   }
 }
 
 /* Sport-specific score styles */
 .baseball-score {
-  color: var(--baseball-primary, #002D72);
+  color: var(--baseball-primary);
 }
 
 .basketball-score {
-  color: var(--basketball-primary, #614304);
+  color: var(--basketball-primary);
 }
 
 .football-score {
-  color: var(--football-primary, #013369);
+  color: var(--football-primary);
 }
 
 .hockey-score {
-  color: var(--hockey-primary, #000000);
+  color: var(--hockey-primary);
 }
 
 .soccer-score {
-  color: var(--soccer-primary, #D20515);
+  color: var(--soccer-primary);
 }
 
 /* Quarter scores for basketball */
@@ -84,7 +84,7 @@
 
 .quarter-score {
   padding: 0.1rem 0.25rem;
-  background: var(--quarter-bg, #f3f4f6);
+  background: var(--quarter-bg);
   border-radius: 2px;
   min-width: 1.25rem;
   text-align: center;
@@ -104,23 +104,18 @@
 
 .inning-score {
   padding: 0.05rem 0.2rem;
-  background: var(--inning-bg, #f9fafb);
+  background: var(--inning-bg);
   border-radius: 2px;
   min-width: 1rem;
   text-align: center;
   font-weight: 500;
-  border: 1px solid var(--inning-border, #e5e7eb);
+  border: 1px solid var(--inning-border);
 }
 
 /* Winner styling */
 .team-score.winner {
-  color: var(--winner-color, #059669);
+  color: var(--winner-color);
   font-weight: 800;
-}
-
-.team-score.loser {
-  color: var(--loser-color, #6b7280);
-  opacity: 0.8;
 }
 
 /* Responsive adjustments */
@@ -157,18 +152,18 @@
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   .team-score {
-    color: var(--text-primary-dark, #f9fafb);
+    color: var(--text-on-dark);
   }
   
   .quarter-score {
-    background: var(--quarter-bg-dark, #374151);
-    color: var(--text-primary-dark, #f9fafb);
+    background: var(--quarter-bg-dark);
+    color: var(--text-on-dark);
   }
   
   .inning-score {
-    background: var(--inning-bg-dark, #1f2937);
-    border-color: var(--inning-border-dark, #4b5563);
-    color: var(--text-primary-dark, #f9fafb);
+    background: var(--inning-bg-dark);
+    border-color: var(--inning-border-dark);
+    color: var(--text-on-dark);
   }
 }
 
@@ -194,6 +189,6 @@
   .team-score.score-changed,
   .team-score.score-highlight {
     animation: none;
-    background-color: var(--score-change-bg, #fef3c7);
+    background-color: var(--score-change-bg);
   }
 }

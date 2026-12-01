@@ -33,20 +33,6 @@
   overflow-wrap: anywhere;
 }
 
-.period-clock {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.3rem;
-}
-
-.period-clock .period {
-  font-weight: 700;
-  color: var(--text-color);
-}
-
 .power-play-marker {
   box-sizing: border-box;
   display: inline-flex;

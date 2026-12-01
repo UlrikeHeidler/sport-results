@@ -165,7 +165,7 @@
   flex-direction: column;
   max-height: 320px;
   overflow-y: auto;
-  border: 1px solid var(--tile-border, #e5e7eb);
+  border: 1px solid var(--tile-border);
   border-radius: 6px;
 }
 
@@ -176,7 +176,7 @@
   gap: 0.4rem;
   padding: 0.3rem 0.6rem;
   font-size: 0.72rem;
-  border-bottom: 1px solid var(--tile-border, #f3f4f6);
+  border-bottom: 1px solid var(--tile-divider);
   min-width: 0;
 }
 
@@ -212,7 +212,7 @@
 
 .bball-play-type {
   font-weight: 600;
-  color: var(--text-primary, #111827);
+  color: var(--text-strong);
   white-space: nowrap;
   flex-shrink: 1;
   min-width: 0;
@@ -281,7 +281,7 @@
   font-weight: 600;
   color: var(--text-secondary, #6b7280);
   padding: 0.15rem 0.3rem;
-  border-bottom: 1px solid var(--tile-border, #e5e7eb);
+  border-bottom: 1px solid var(--tile-border);
   white-space: nowrap;
 }
 
@@ -292,14 +292,14 @@
 .bball-boxscore-table td {
   text-align: right;
   padding: 0.2rem 0.3rem;
-  border-bottom: 1px solid var(--tile-border, #f3f4f6);
-  color: var(--text-primary, #111827);
+  border-bottom: 1px solid var(--tile-divider);
+  color: var(--text-strong);
   white-space: nowrap;
 }
 
 .bball-boxscore-table td.player-col {
   text-align: left;
-  color: var(--text-primary, #111827);
+  color: var(--text-strong);
   max-width: 90px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -322,7 +322,7 @@
 }
 
 .bball-bench-divider td {
-  border-top: 1px dashed var(--tile-border, #d1d5db);
+  border-top: 1px dashed var(--tile-border-strong);
   padding-top: 0.3rem;
   font-size: 0.62rem;
   color: var(--text-secondary, #9ca3af);
@@ -340,31 +340,7 @@
   background: #2a1f14;
 }
 
-[data-theme="dark"] .bball-plays {
-  border-color: var(--tile-border-dark, #374151);
-}
-
-[data-theme="dark"] .bball-play {
-  border-bottom-color: var(--tile-border-dark, #374151);
-}
-
 [data-theme="dark"] .bball-play.is-score {
   background: rgba(246, 173, 85, 0.1);
 }
 
-[data-theme="dark"] .bball-boxscore-table th {
-  border-bottom-color: var(--tile-border-dark, #374151);
-}
-
-[data-theme="dark"] .bball-boxscore-table td {
-  border-bottom-color: var(--tile-border-dark, #374151);
-  color: var(--text-primary-dark, #f3f4f6);
-}
-
-[data-theme="dark"] .bball-boxscore-table td.player-col {
-  color: var(--text-primary-dark, #f3f4f6);
-}
-
-[data-theme="dark"] .bball-bench-divider td {
-  border-top-color: var(--tile-border-dark, #4b5563);
-}

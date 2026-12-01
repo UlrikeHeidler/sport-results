@@ -14,6 +14,32 @@
   --score-color: #111;
   --status-color: #444;
   --app-scale: 1;
+
+  /* Panel & detail-view tokens. Light values here, dark values below. */
+  --text-strong: #111827;
+  --text-subtle: #6b7280;
+  --tile-border: #e5e7eb;
+  --tile-divider: #f3f4f6;
+  --tile-border-strong: #d1d5db;
+  --tile-bg-secondary: #f9fafb;
+
+  /* Score, linescore and status colors (the -dark variants serve the OS dark-mode blocks). */
+  --score-text: #1f2937;
+  --text-on-dark: #f9fafb;
+  --score-change-bg: #fef3c7;
+  --score-change-color: #d97706;
+  --score-highlight-bg: #dbeafe;
+  --quarter-bg: #f3f4f6;
+  --quarter-bg-dark: #374151;
+  --inning-bg: #f9fafb;
+  --inning-bg-dark: #1f2937;
+  --inning-border: #e5e7eb;
+  --inning-border-dark: #4b5563;
+  --winner-color: #059669;
+  --loser-color: #6b7280;
+  --ranking-bg: #f59e0b;
+  --error-color: #b42318;
+  --tab-accent: #3b82f6;
 }
 
 [data-theme="dark"] {
@@ -25,6 +51,13 @@
   --hover-bg: #2a2a2a;
   --score-color: #ffffff;
   --status-color: #cccccc;
+
+  --text-strong: #f9fafb;
+  --text-subtle: #9ca3af;
+  --tile-border: #374151;
+  --tile-divider: #374151;
+  --tile-border-strong: #4b5563;
+  --tile-bg-secondary: #1f2937;
 }
 
 body {
@@ -176,33 +209,6 @@ html {
   align-items: center;
   gap: 1rem;
   margin-top: 1rem;
-}
-
-.header .sort-controls {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 0.5rem;
-  border-radius: 8px;
-  display: flex;
-  gap: 0.5rem;
-}
-
-.header .sort-button {
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.header .sort-button:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-.header .sort-button.active {
-  background: rgba(255, 255, 255, 0.4);
-  font-weight: bold;
 }
 
 .header-buttons {
@@ -597,25 +603,6 @@ html {
   filter: drop-shadow(0 0 3px rgba(0,0,0,0.35));
 }
 
-.game-status {
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 0.25rem 0.5rem;
-  border-radius: 15px;
-  background: #e3f2fd;
-  color: #1976d2;
-}
-
-.game-status.live {
-  background: #ffebee;
-  color: #d32f2f;
-}
-
-.game-status.final {
-  background: #e8f5e8;
-  color: #388e3c;
-}
-
 .teams {
   display: flex;
   justify-content: space-between;
@@ -682,10 +669,6 @@ html {
 
 .team-score.score-changed {
   animation: pulse 15s ease-in-out;
-}
-
-.game-status.status-changed {
-  animation: valueChanged 15s ease-in-out;
 }
 
 @keyframes pulse {
@@ -883,10 +866,6 @@ html {
   cursor: default;
 }
 
-.game-tile.drag-disabled .drag-handle {
-  display: none;
-}
-
 .game-tile.moved-to-bottom {
   opacity: 0.7;
   order: 999;
@@ -895,30 +874,6 @@ html {
 /* Scheduled game of an already decided playoff series: it will not be played. */
 .game-tile.series-not-needed {
   opacity: 0.45;
-}
-
-.drag-handle {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  color: #ccc;
-  cursor: grab;
-  font-size: 1rem;
-  line-height: 1;
-  user-select: none;
-  z-index: 10;
-  padding: 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.8);
-}
-
-.drag-handle:hover {
-  color: #999;
-  background: rgba(255, 255, 255, 0.9);
-}
-
-.drag-handle:active {
-  cursor: grabbing;
 }
 
 .team {
@@ -1015,24 +970,6 @@ html {
   content: '⚽';
 }
 
-.game-venue {
-  text-align: center;
-  font-size: 0.8rem;
-  color: #666;
-  margin-top: 0.5rem;
-}
-
-.bottom-indicator {
-  text-align: center;
-  font-size: 0.7rem;
-  color: #999;
-  font-style: italic;
-  margin-top: 0.5rem;
-  padding: 0.25rem;
-  background: #f5f5f5;
-  border-radius: 4px;
-}
-
 .last-updated {
   font-size: 0.9rem;
   opacity: 0.8;
@@ -1108,7 +1045,7 @@ html {
   flex-wrap: wrap;
 }
 
-.refresh-info, .drag-info {
+.refresh-info {
   flex: 1;
   text-align: center;
   padding: 1rem;
@@ -1119,79 +1056,6 @@ html {
 .refresh-info {
   background: #f0f7ff;
   color: #1976d2;
-}
-
-.drag-info {
-  background: #f3e5f5;
-  color: #7b1fa2;
-}
-
-.incremental-info {
-  flex: 1;
-  text-align: center;
-  padding: 1rem;
-  border-radius: 8px;
-  min-width: 250px;
-  background: #e8f5e8;
-  color: #2e7d32;
-}
-
-/* Sort Controls */
-.sort-controls {
-  display: flex;
-  justify-content: center;
-  margin: 1.5rem 0;
-}
-
-.sort-toggle {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  background: white;
-  padding: 1rem 1.5rem;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 2px solid #e0e0e0;
-}
-
-.sort-label {
-  font-weight: 600;
-  color: #333;
-  font-size: 0.9rem;
-}
-
-.sort-button {
-  background: #667eea;
-  color: white;
-  border: none;
-  padding: 0.75rem 1.25rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.sort-button:hover {
-  background: #5a6fd8;
-  transform: translateY(-1px);
-}
-
-.sort-button.active {
-  background: #4caf50;
-}
-
-.sort-button.active:hover {
-  background: #45a049;
-}
-
-.sort-hint {
-  font-size: 0.8rem;
-  color: #666;
-  font-style: italic;
 }
 
 /* Settings Modal */
@@ -1268,13 +1132,13 @@ html {
   margin-bottom: 1rem;
 }
 
-.refresh-options, .league-options {
+.refresh-options {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
 }
 
-.refresh-option, .league-option, .color-option, .team-option {
+.refresh-option, .team-option {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1284,7 +1148,7 @@ html {
   transition: background 0.3s ease;
 }
 
-.refresh-option:hover, .league-option:hover, .color-option:hover, .team-option:hover {
+.refresh-option:hover, .team-option:hover {
   background: #f5f5f5;
 }
 
@@ -1305,12 +1169,7 @@ html {
   background: var(--hover-bg);
 }
 
-.action-buttons {
-  display: flex;
-  gap: 1rem;
-}
-
-.reset-button, .cancel-button, .save-button {
+.reset-button, .save-button {
   padding: 0.75rem 1.5rem;
   border: none;
   border-radius: 6px;
@@ -1325,15 +1184,6 @@ html {
 }
 
 .reset-button:hover {
-  background: var(--border-color);
-}
-
-.cancel-button {
-  background: var(--hover-bg);
-  color: var(--text-color);
-}
-
-.cancel-button:hover {
   background: var(--border-color);
 }
 
@@ -1415,7 +1265,7 @@ html {
     flex-direction: column;
   }
   
-  .refresh-info, .drag-info {
+  .refresh-info {
     min-width: auto;
   }
   
@@ -1429,12 +1279,7 @@ html {
     gap: 1rem;
   }
   
-  .action-buttons {
-    width: 100%;
-    justify-content: center;
-  }
-  
-  .refresh-options, .league-options {
+  .refresh-options {
     justify-content: center;
   }
   
@@ -2137,7 +1982,6 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-.settings-modal-overlay,
 .info-modal-overlay {
   backdrop-filter: blur(4px);
 }

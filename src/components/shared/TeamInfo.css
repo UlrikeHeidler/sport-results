@@ -137,7 +137,7 @@
 }
 
 .team-ranking {
-  background: var(--ranking-bg, #f59e0b);
+  background: var(--ranking-bg);
   color: white;
   font-size: 0.7rem;
   font-weight: 700;
