@@ -1,122 +1,66 @@
-# Sports Results App AI Development Guide
+# Sports Results App — Guide for AI Assistants
 
-This document provides essential knowledge for AI agents to effectively work with the Sports Results React application.
+Frontend-only React 18 + Vite app showing live sports scores. There is no backend. It is a public,
+experimental project (see `README.md`), deployed to GitHub Pages.
 
-## Project Architecture
-
-- **Frontend Only**: Pure React application using Vite as build tool, no backend required
-- **Data Source**: Fetches live sports data from ESPN API endpoints (see `services/sportsApi-fixed.js`)
-- **State Management**: Uses React hooks and local storage for settings persistence
-- **Component Structure**:
-  - `App.jsx`: Main application container with core game fetching/filtering logic
-  - `components/GameTile.jsx`: Individual game display with animations
-  - `components/LeagueSelector.jsx`: League filtering UI
-  - `components/Settings.jsx`: User preferences modal
-
-## Key Workflows
-
-### Development
+## Commands
 
 ```bash
-npm run dev    # Start dev server at port 3000
-npm run build  # Build for production
-npm run preview # Preview production build
+npm run dev         # http://localhost:5173/sport-results/ (note the base path)
+npm run build       # production build into dist/
+npm run test:ci     # Vitest, single run (use `npm test` for watch mode)
+npm run lint        # ESLint (security-focused CI config)
+npm run typecheck   # tsc --noEmit
+npm run test:e2e    # Playwright
 ```
 
-### Dependency Management
+CI runs test:ci, lint, typecheck and build. Deployment is described in `README_DEPLOY.md`.
 
-- React 18+ with hooks
-- `react-beautiful-dnd` for drag-and-drop game tile reordering
-- `vite` for build and development tooling
-
-## Project Conventions
-
-### Component Patterns
-
-1. **Game Data Handling**
-   - Game data is fetched and normalized in `sportsApi-fixed.js`
-   - Common game status types: `STATUS_IN_PROGRESS`, `STATUS_SCHEDULED`, `STATUS_HALFTIME`
-
-2. **UI Updates & Animations**
-   - Score/status changes trigger animations via CSS classes
-   - Games move to bottom 2 minutes after completion
-   - Live games are prioritized in sorting
-
-### Data Flow
-
-1. **Game Data Pipeline**:
-   ```
-   ESPN API → fetchAllGames() → parseGamesData() → 
-   App state → filtering/sorting → GameTile components
-   ```
-
-2. **Settings Flow**:
-   ```
-   User Input → Settings component → localStorage → 
-   App settings state → UI updates
-   ```
-
-### Integration Points
-
-1. **ESPN API Integration** (`services/sportsApi-fixed.js`):
-   - Base URL: `https://site.api.espn.com/apis/site/v2/sports`
-   - Supported leagues: NFL, NHL, FCS, FBS, MLB, Bundesliga 1/2, and FIFA World Cup
-   - Error handling returns empty arrays instead of throwing
-
-2. **Local Storage**:
-   - Used for persisting user preferences
-   - Key: `sportsAppSettings`
-   - Stores refresh interval, league selection, team visibility
-
-## Common Tasks
-
-### Adding a New League
-
-1. Add league endpoint in `API_ENDPOINTS` object in `sportsApi-fixed.js`
-2. Add league colors in `getLeagueColors()`
-3. Add league info in `LeagueSelector` component
-4. Update default settings in both `App.jsx` and `Settings.jsx`
-
-### Modifying Game Display
-
-1. Update `GameTile.jsx` component
-2. Add/modify CSS classes in `index.css`
-3. Consider animation timing with state updates
-
-### Data Transformation Examples
-
-```javascript
-// Converting ESPN API game data
-{
-  id: event.id,
-  league: league.toUpperCase(),
-  status: {
-    type: competition.status.type.name,
-    displayClock: competition.status.displayClock || '',
-    period: competition.status.period || 0,
-    completed: competition.status.type.completed || false
-  },
-  // ... team data
-}
-```
-
-## Debugging Tips
-
-1. Check browser console for detailed API fetch logging
-2. Game state updates trigger animations - check component mounting/unmounting
-3. Local storage issues often affect settings persistence
-
-## File Structure Reference
+## Data flow
 
 ```
-src/
-  components/
-    GameTile.jsx      # Individual game display
-    LeagueSelector.jsx # League filtering
-    Settings.jsx      # User preferences
-  services/
-    sportsApi-fixed.js # API integration and data handling
-  App.jsx             # Main application logic
-  index.css           # Global styles
-  main.jsx           # Entry point
+ESPN API / OpenLigaDB
+  → services/sportsApi.js (ESPN) · services/openLigaDbApi.js
+  → services/normalizeScoreboard.js, normalizeGameSummary.js, normalizeStatus.js, normalizeSituation.js
+  → App.jsx (state) → hooks/useGameFiltering.js
+  → components/layout/ActiveGameLayout.jsx
+  → components/game-tiles/GameTileFactory.jsx → sport-specific tile (extends BaseGameTile.jsx)
 ```
+
+- Request helpers with retry/timeout: `services/apiRequest.js`, `services/cachedJson.js`.
+- Incremental refresh: `services/incrementalUpdates.js` and `hooks/useIncrementalUpdates.js`.
+- Display formatting (status text, times): `services/gamePresentation.js`.
+- Provider payloads are untrusted: normalize and validate them; never render API strings as HTML.
+
+## Configuration lives in `src/config/constants.js`
+
+`API_ENDPOINTS`, `LEAGUE_INFO` (name, sport, emoji), `LEAGUE_COLORS`, `SPORT_GROUPS`,
+`ESPN_STANDINGS_LEAGUES`, `OPENLIGADB_LEAGUES`, `DEFAULT_SETTINGS`, `STATUS_TYPES`.
+Look leagues up with `getLeagueInfo` / `getLeagueColors`: they accept only known keys and fall back
+safely for unknown or hostile input. Do not index these objects directly with API-supplied strings.
+
+## Adding a league
+
+1. Add the endpoint to `API_ENDPOINTS` (ESPN), or the league key to `OPENLIGADB_LEAGUES`.
+2. Add entries to `LEAGUE_INFO`, `LEAGUE_COLORS` and `SPORT_GROUPS`.
+3. If the payload differs from existing ones, extend the matching `normalize*.js` module.
+4. A new sport needs its own tile in `components/game-tiles/`, registered in `GameTileFactory.jsx`.
+5. A new API host must be added to `connect-src` in the `cspPlugin` in `vite.config.js`.
+6. Add tests, including malformed or hostile payloads.
+
+## Persistence and settings
+
+- Settings: `localStorage` key `sportsAppSettings` (`hooks/useSettings.js`, validated in `utils/storage.js`).
+- Zoom: `sportsAppZoom`. OpenLigaDB opt-in: cookie `openLigaDbEnabled` (off by default).
+- Treat stored values as untrusted and validate them on load.
+
+## Styling
+
+- Dark mode is `[data-theme="dark"]` on `<html>`, set by `useSettings`. Colors come from CSS variables in `src/index.css`.
+- Game tiles take their league colors from the CSS custom properties `--league-primary` and `--league-bg`,
+  set inline on the tile. All painting (including dark mode) happens in CSS, so do not add `!important` or inline backgrounds.
+- Drag and drop uses `@hello-pangea/dnd`.
+
+## Conventions
+
+- Tests sit next to the code (`*.test.jsx`) or in `__tests__/`. New behavior needs tests, and input handling needs hostile-input tests.
