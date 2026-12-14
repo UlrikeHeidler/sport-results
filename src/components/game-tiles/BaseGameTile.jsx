@@ -87,10 +87,12 @@ const BaseGameTile = ({
 
   // ... other useEffects remain the same ...
 
+  // Only hand the league palette to CSS as custom properties; all painting
+  // (border, background, dark mode) is decided in the stylesheet.
   const tileStyle = colorCoding ? {
-    borderLeft: `4px solid ${leagueColors.primary}`,
-    backgroundColor: leagueColors.background
-  } : {};
+    '--league-primary': leagueColors.primary,
+    '--league-bg': leagueColors.background
+  } : undefined;
   const isFootball = /football|fbs|fcs|ncaaf|nfl|cfb/i.test(game.league || game.sport || '');
   const isBasketball = /nba|ncaam|ncaaw/i.test(game.league || game.sport || '');
   const isHockey = /hockey|nhl/i.test(game.league || game.sport || '');
@@ -354,7 +356,7 @@ const BaseGameTile = ({
 
   return (
     <div
-      className={`game-tile ${statusClass} ${isMovedToBottom ? 'moved-to-bottom' : ''} ${isUnneeded ? 'series-not-needed' : ''} ${isDragDisabled ? 'drag-disabled' : ''}`}
+      className={`game-tile ${statusClass} ${colorCoding ? 'color-coded' : ''} ${isMovedToBottom ? 'moved-to-bottom' : ''} ${isUnneeded ? 'series-not-needed' : ''} ${isDragDisabled ? 'drag-disabled' : ''}`}
       style={tileStyle}
     >
       {renderGameStatus()}

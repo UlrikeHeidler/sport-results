@@ -280,12 +280,36 @@
   align-items: center;
 }
 
+/*
+  Tile surface. Source order matters here (equal specificity): league colour
+  first, then status colour, so scheduled/final win over the league colour
+  without !important. Dark mode is last and more specific.
+*/
+.game-tile.color-coded {
+  background-color: var(--league-bg);
+  border-left: 4px solid var(--league-primary);
+}
+
 .game-tile.scheduled {
-  background-color: lightgray !important;
+  background-color: lightgray;
 }
 
 .game-tile.final {
-  background-color: lightyellow !important;
+  background-color: lightyellow;
+}
+
+[data-theme="dark"] .game-tile,
+[data-theme="dark"] .game-tile.color-coded,
+[data-theme="dark"] .game-tile.scheduled,
+[data-theme="dark"] .game-tile.final {
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+}
+
+/* Keep the league accent on the left edge, the other sides stay neutral. */
+[data-theme="dark"] .game-tile.color-coded {
+  border-left: 4px solid var(--league-primary);
 }
 
 .field-display {

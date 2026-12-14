@@ -30,6 +30,7 @@ verify-screenshots
 *.sw?
 .claude/settings.json
 .claude/settings.local.json
+CLAUDE.md
 
 # Playwright
 test-results

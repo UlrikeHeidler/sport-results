@@ -486,10 +486,13 @@ export const isGameScheduled = (status) => {
 
 // Get league colors with fallback
 export const getLeagueColors = (league) => {
-  return LEAGUE_COLORS[league?.toLowerCase()] || LEAGUE_COLORS.nfl;
+  // Own keys only: API-supplied strings like "__proto__" or "constructor" must not hit Object.prototype.
+  const key = typeof league === 'string' ? league.toLowerCase() : '';
+  return Object.hasOwn(LEAGUE_COLORS, key) ? LEAGUE_COLORS[key] : LEAGUE_COLORS.nfl;
 };
 
 // Get league info with fallback
 export const getLeagueInfo = (league) => {
-  return LEAGUE_INFO[league?.toLowerCase()] || LEAGUE_INFO.nfl;
+  const key = typeof league === 'string' ? league.toLowerCase() : '';
+  return Object.hasOwn(LEAGUE_INFO, key) ? LEAGUE_INFO[key] : LEAGUE_INFO.nfl;
 };

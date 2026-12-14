@@ -545,7 +545,7 @@ html {
 }
 
 .game-tile {
-  background: white;
+  background-color: var(--card-bg);
   border-radius: 12px;
   padding: 1rem;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -935,41 +935,6 @@ html {
   border: 1px solid;
 }
 
-/* Sport-specific badge icons */
-.league-badge::before {
-  font-size: 1.1rem;
-}
-
-/* Football */
-.game-tile[style*="5A4423"] .league-badge::before,
-.game-tile[style*="654321"] .league-badge::before,
-.game-tile[style*="704214"] .league-badge::before {
-  content: '🏈';
-}
-
-/* Baseball */
-.game-tile[style*="BE0000"] .league-badge::before {
-  content: '⚾';
-}
-
-/* Basketball */
-.game-tile[style*="F85800"] .league-badge::before,
-.game-tile[style*="FF6B1A"] .league-badge::before {
-  content: '🏀';
-}
-
-/* Hockey */
-.game-tile[style*="004C8E"] .league-badge::before {
-  content: '🏒';
-}
-
-/* Soccer */
-.game-tile[style*="006633"] .league-badge::before,
-.game-tile[style*="005C2F"] .league-badge::before,
-.game-tile[style*="007A3D"] .league-badge::before {
-  content: '⚽';
-}
-
 .last-updated {
   font-size: 0.9rem;
   opacity: 0.8;
@@ -1051,11 +1016,15 @@ html {
   padding: 1rem;
   border-radius: 8px;
   min-width: 250px;
-}
-
-.refresh-info {
   background: #f0f7ff;
   color: #1976d2;
+}
+
+/* Same blue family as the dark hover tint: translucent fill, soft border, light blue text. */
+[data-theme="dark"] .refresh-info {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: #90caf9;
 }
 
 /* Settings Modal */
@@ -1150,6 +1119,12 @@ html {
 
 .refresh-option:hover, .team-option:hover {
   background: #f5f5f5;
+}
+
+/* Light grey would wash out the light text in dark mode: use a blue tint instead. */
+[data-theme="dark"] .refresh-option:hover,
+[data-theme="dark"] .team-option:hover {
+  background: rgba(59, 130, 246, 0.22);
 }
 
 .hidden-teams-list {
