@@ -27,7 +27,7 @@ import { extractTeams } from './services/gameUtils';
 import { AVAILABLE_LEAGUES, OPENLIGADB_LEAGUES } from './config/constants';
 import {
   ChartIcon, InfoIcon, SettingsIcon,
-  MinusIcon, PlusIcon, ResetIcon, CloseIcon, TrophyIcon
+  MinusIcon, PlusIcon, ResetIcon, CloseIcon
 } from './components/shared/Icons';
 
 function App() {
@@ -290,8 +290,21 @@ function App() {
           <div className="header-content-minimized">
             <div className="header-minimized"></div>
             <div className="header-clock-center"><LiveClock /></div>
-            <div className="header-menu-icon" onClick={() => setHeaderExpanded(true)}>
-              <TrophyIcon size={20} />
+            <div
+              className="header-menu-icon"
+              role="button"
+              tabIndex={0}
+              aria-label="Open header"
+              title="Open header"
+              onClick={() => setHeaderExpanded(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setHeaderExpanded(true);
+                }
+              }}
+            >
+              <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" draggable="false" />
             </div>
             <div className="minimized-controls" onClick={(e) => e.stopPropagation()}>
               <DateNavigation
@@ -330,7 +343,10 @@ function App() {
             <div className="container">
               <div className="header-content">
                 <div className="header-text">
-                  <h1>🏆 Live Sports Results</h1>
+                  <h1 className="header-title">
+                    <img className="header-title-icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" draggable="false" />
+                    <span>Live Sports Results</span>
+                  </h1>
                   {incrementalLastUpdated && (
                     <div className="last-updated">
                       Last updated: {incrementalLastUpdated.toLocaleTimeString()}

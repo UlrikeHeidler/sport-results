@@ -1,32 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="trophy-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" />
+    <linearGradient id="f-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171a33"/>
+      <stop offset="1" stop-color="#4a56c4"/>
     </linearGradient>
+    <linearGradient id="f-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe685"/>
+      <stop offset="0.55" stop-color="#f7b030"/>
+      <stop offset="1" stop-color="#d9822b"/>
+    </linearGradient>
+    <clipPath id="f-clip"><rect width="512" height="512" rx="112"/></clipPath>
   </defs>
-  
-  <!-- Trophy cup -->
-  <path d="M 30 25 L 25 35 Q 25 45 30 45 L 30 55 Q 30 65 40 65 L 40 75 L 35 75 L 35 85 L 65 85 L 65 75 L 60 75 L 60 65 Q 70 65 70 55 L 70 45 Q 75 45 75 35 L 70 25 Z" 
-        fill="url(#trophy-gradient)" 
-        stroke="#B8860B" 
-        stroke-width="2"/>
-  
-  <!-- Left handle -->
-  <path d="M 25 30 Q 15 30 15 40 Q 15 45 20 45 L 25 45" 
-        fill="none" 
-        stroke="url(#trophy-gradient)" 
-        stroke-width="3"/>
-  
-  <!-- Right handle -->
-  <path d="M 75 30 Q 85 30 85 40 Q 85 45 80 45 L 75 45" 
-        fill="none" 
-        stroke="url(#trophy-gradient)" 
-        stroke-width="3"/>
-  
-  <!-- Trophy base -->
-  <rect x="35" y="75" width="30" height="10" fill="url(#trophy-gradient)" stroke="#B8860B" stroke-width="1.5"/>
-  
-  <!-- Shine effect -->
-  <ellipse cx="42" cy="38" rx="8" ry="12" fill="rgba(255,255,255,0.3)"/>
+  <g clip-path="url(#f-clip)">
+    <rect width="512" height="512" fill="url(#f-bg)"/>
+    <!-- speed stripes -->
+    <polygon points="-40,560 120,560 560,120 560,-40" fill="#fff" opacity="0.06"/>
+    <polygon points="190,560 250,560 560,250 560,190" fill="#fff" opacity="0.09"/>
+  </g>
+  <g>
+    <!-- trophy: handles, cup, stem, base -->
+    <path d="M176 152H138C138 214 160 240 196 248" fill="none" stroke="url(#f-gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M336 152H374C374 214 352 240 316 248" fill="none" stroke="url(#f-gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M168 112H344V196C344 262 306 304 256 304C206 304 168 262 168 196Z" fill="url(#f-gold)"/>
+    <path d="M196 140H228V196C228 232 238 256 252 272C214 264 196 236 196 196Z" fill="#fff" opacity="0.28"/>
+    <rect x="232" y="300" width="48" height="56" fill="url(#f-gold)"/>
+    <rect x="176" y="352" width="160" height="44" rx="10" fill="url(#f-gold)"/>
+    <rect x="176" y="352" width="160" height="10" rx="5" fill="#fff" opacity="0.22"/>
+    <!-- live indicator -->
+    <circle cx="410" cy="104" r="38" fill="#ff4d5e" opacity="0.28"/>
+    <circle cx="410" cy="104" r="22" fill="#ff4d5e"/>
+  </g>
 </svg>

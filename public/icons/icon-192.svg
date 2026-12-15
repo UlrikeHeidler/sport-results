@@ -1,4 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="24" fill="#013369" />
-  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="72" fill="#fff">🏈</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="i192-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171a33"/>
+      <stop offset="1" stop-color="#4a56c4"/>
+    </linearGradient>
+    <linearGradient id="i192-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe685"/>
+      <stop offset="0.55" stop-color="#f7b030"/>
+      <stop offset="1" stop-color="#d9822b"/>
+    </linearGradient>
+    <clipPath id="i192-clip"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#i192-clip)">
+    <rect width="512" height="512" fill="url(#i192-bg)"/>
+    <!-- speed stripes -->
+    <polygon points="-40,560 120,560 560,120 560,-40" fill="#fff" opacity="0.06"/>
+    <polygon points="190,560 250,560 560,250 560,190" fill="#fff" opacity="0.09"/>
+  </g>
+  <g>
+    <!-- trophy: handles, cup, stem, base -->
+    <path d="M176 152H138C138 214 160 240 196 248" fill="none" stroke="url(#i192-gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M336 152H374C374 214 352 240 316 248" fill="none" stroke="url(#i192-gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M168 112H344V196C344 262 306 304 256 304C206 304 168 262 168 196Z" fill="url(#i192-gold)"/>
+    <path d="M196 140H228V196C228 232 238 256 252 272C214 264 196 236 196 196Z" fill="#fff" opacity="0.28"/>
+    <rect x="232" y="300" width="48" height="56" fill="url(#i192-gold)"/>
+    <rect x="176" y="352" width="160" height="44" rx="10" fill="url(#i192-gold)"/>
+    <rect x="176" y="352" width="160" height="10" rx="5" fill="#fff" opacity="0.22"/>
+    <!-- live indicator -->
+    <circle cx="410" cy="104" r="38" fill="#ff4d5e" opacity="0.28"/>
+    <circle cx="410" cy="104" r="22" fill="#ff4d5e"/>
+  </g>
 </svg>

@@ -137,21 +137,26 @@ describe('App', () => {
       expect(container.querySelector('.live-clock')).not.toBeNull();
       expect(screen.getByTestId('date-nav')).toHaveTextContent(todayInput());
       expect(percent(container)).toBe('100%');
-      expect(screen.queryByText('🏆 Live Sports Results')).not.toBeInTheDocument();
+      expect(screen.queryByText('Live Sports Results')).not.toBeInTheDocument();
     });
 
     it('expands when the trophy is clicked and closes again with the close button', () => {
       const { container } = render(<App />);
 
       expandHeader(container);
-      expect(screen.getByText('🏆 Live Sports Results')).toBeInTheDocument();
+      expect(screen.getByText('Live Sports Results')).toBeInTheDocument();
+      // The title carries the app icon instead of an emoji (decorative, so it has no alt text).
+      const titleIcon = container.querySelector('.header-title img');
+      expect(titleIcon.getAttribute('src')).toMatch(/favicon\.svg$/);
+      expect(titleIcon).toHaveAttribute('alt', '');
+      expect(container.querySelector('.header-title').textContent).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(container.querySelector('.header.expanded')).not.toBeNull();
       // No hard-coded league/feature blurb under the title (it went stale too often).
       expect(container.querySelector('.header-text p')).toBeNull();
       expect(screen.queryByText(/Real-time scores/)).toBeNull();
 
       fireEvent.click(screen.getByTitle('Close header'));
-      expect(screen.queryByText('🏆 Live Sports Results')).not.toBeInTheDocument();
+      expect(screen.queryByText('Live Sports Results')).not.toBeInTheDocument();
     });
 
     it('closes when the user clicks outside the header', () => {
@@ -159,15 +164,15 @@ describe('App', () => {
       expandHeader(container);
 
       fireEvent.mouseDown(document.body);
-      expect(screen.queryByText('🏆 Live Sports Results')).not.toBeInTheDocument();
+      expect(screen.queryByText('Live Sports Results')).not.toBeInTheDocument();
     });
 
     it('stays open when the user clicks inside the header', () => {
       const { container } = render(<App />);
       expandHeader(container);
 
-      fireEvent.mouseDown(screen.getByText('🏆 Live Sports Results'));
-      expect(screen.getByText('🏆 Live Sports Results')).toBeInTheDocument();
+      fireEvent.mouseDown(screen.getByText('Live Sports Results'));
+      expect(screen.getByText('Live Sports Results')).toBeInTheDocument();
     });
 
     it('ticks the clock every second', () => {
@@ -280,6 +285,24 @@ describe('App', () => {
         changeSummary: { total: 1 },
         liveGamesCount: 2,
       });
+    });
+  });
+
+  describe('header menu icon', () => {
+    it('shows the app icon and opens the header by click or keyboard', () => {
+      const { container } = render(<App />);
+      const icon = container.querySelector('.header-menu-icon');
+
+      expect(icon.querySelector('img').getAttribute('src')).toMatch(/favicon\.svg$/);
+      expect(icon).toHaveAttribute('role', 'button');
+      expect(icon).toHaveAttribute('tabindex', '0');
+      expect(icon).toHaveAccessibleName('Open header');
+
+      fireEvent.keyDown(icon, { key: 'x' });
+      expect(container.querySelector('.header.expanded')).toBeNull();
+
+      fireEvent.keyDown(icon, { key: 'Enter' });
+      expect(container.querySelector('.header.expanded')).not.toBeNull();
     });
   });
 

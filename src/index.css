@@ -150,11 +150,29 @@ html {
 
 .header-menu-icon {
   position: absolute;
-  top: 0.2em;
-  left: 0.5em;
+  top: 6px;
+  left: 10px;
   z-index: 1002;
-  font-size: 1.5rem;
-  transition: transform 0.3s ease;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  border-radius: 7px;
+  transition: transform 0.15s ease;
+}
+
+.header-menu-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.header-menu-icon:hover {
+  transform: scale(1.08);
+}
+
+.header-menu-icon:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .header-expanded {
@@ -200,6 +218,20 @@ html {
 .header h1 {
   font-size: 2.5rem;
   margin-bottom: 0.5rem;
+}
+
+/* App icon in front of the title; sized in em so it follows the responsive h1 font sizes. */
+.header-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+}
+
+.header-title-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
 }
 
 .header p {
