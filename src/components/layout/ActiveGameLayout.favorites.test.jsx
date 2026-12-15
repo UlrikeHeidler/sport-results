@@ -44,7 +44,6 @@ const makeProps = (overrides = {}) => ({
   },
   loading: false,
   error: null,
-  useIncrementalMode: true,
   updateFrequency: '30s',
   liveGamesCount: 0,
   onForceRefresh: vi.fn(),

@@ -242,7 +242,6 @@ const ActiveGameLayout = ({
   settings,
   loading,
   error,
-  useIncrementalMode,
   updateFrequency,
   liveGamesCount,
   liveGames = [],
@@ -259,7 +258,7 @@ const ActiveGameLayout = ({
     {loading && (
       <div className="loading">
         <div className="loading-spinner">⏳</div>
-        Loading games... {useIncrementalMode ? '(Incremental Mode)' : '(Traditional Mode)'}
+        Loading games...
       </div>
     )}
 
@@ -294,12 +293,8 @@ const ActiveGameLayout = ({
 
     <div className="app-info">
       <div className="refresh-info">
-        <p>
-          🔄 {useIncrementalMode
-            ? `Smart updates: ${updateFrequency}`
-            : `Updates every ${settings.refreshInterval} seconds`}
-        </p>
-        {useIncrementalMode && liveGamesCount > 0 && (
+        <p>🔄 Smart updates: {updateFrequency}</p>
+        {liveGamesCount > 0 && (
           <LiveGamesIndicator liveGames={liveGames} count={liveGamesCount} />
         )}
       </div>

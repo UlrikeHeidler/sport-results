@@ -30,7 +30,7 @@ describe('header style', () => {
     const header = app.slice(app.indexOf('<header'), app.indexOf('</header>'));
     const buttons = header.match(/<button(?:=>|[^>])*>/g) ?? [];
     const iconOnly = buttons.filter(button =>
-      /className="(zoom-btn|zoom-reset|min-zoom-btn|min-info-btn|header-close-button|update-mode-button|monitor-button|info-button|settings-button)"/.test(button)
+      /className="(zoom-btn|zoom-reset|min-zoom-btn|min-info-btn|header-close-button|monitor-button|info-button|settings-button)"/.test(button)
     );
     expect(iconOnly.length).toBeGreaterThanOrEqual(10);
     iconOnly.forEach(button => expect(button).toMatch(/aria-label=/));

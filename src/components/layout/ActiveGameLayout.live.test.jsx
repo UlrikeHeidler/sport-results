@@ -18,7 +18,6 @@ const props = (liveGames, count = liveGames?.length ?? 0) => ({
   settings: { selectedLeagues: ['NHL'], refreshInterval: 30 },
   loading: false,
   error: null,
-  useIncrementalMode: true,
   updateFrequency: '30s',
   liveGamesCount: count,
   liveGames,

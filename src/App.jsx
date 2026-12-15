@@ -22,11 +22,11 @@ import { useSettings } from './hooks/useSettings';
 import { useUIState } from './hooks/useUIState';
 import { useGameFiltering } from './hooks/useGameFiltering';
 import { useDetailMode } from './hooks/useDetailMode';
-import { fetchAllGames, getDateInputValue } from './services/sportsApi';
+import { getDateInputValue } from './services/sportsApi';
 import { extractTeams } from './services/gameUtils';
 import { AVAILABLE_LEAGUES, OPENLIGADB_LEAGUES } from './config/constants';
 import {
-  RefreshIcon, ClockIcon, ChartIcon, InfoIcon, SettingsIcon,
+  ChartIcon, InfoIcon, SettingsIcon,
   MinusIcon, PlusIcon, ResetIcon, CloseIcon, TrophyIcon
 } from './components/shared/Icons';
 
@@ -56,7 +56,6 @@ function App() {
 
   // Game data state
   const [availableTeams, setAvailableTeams] = useState([]);
-  const [useIncrementalMode, setUseIncrementalMode] = useState(true);
   const [selectedDate, setSelectedDate] = useState(() => getDateInputValue());
 
   useEffect(() => {
@@ -101,7 +100,7 @@ function App() {
   } = useIncrementalUpdates(
     settings.selectedLeagues,
     settings.refreshInterval,
-    useIncrementalMode,
+    true,
     selectedDate,
   );
 
@@ -207,12 +206,6 @@ function App() {
     return () => window.removeEventListener('resize', updateOrigin);
   }, []);
 
-  // Fallback to traditional loading
-  const [games, setGames] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const traditionalRequestController = useRef(null);
   // Records fetched via detail pane, keyed by gameKey, used to enrich main-tile display
   const [recordsOverlay, setRecordsOverlay] = useState({});
 
@@ -235,37 +228,6 @@ function App() {
     });
   }, [settings, handleSettingsChange]);
 
-  // Traditional fetch games data (fallback)
-  const loadGames = useCallback(async () => {
-    traditionalRequestController.current?.abort();
-    const controller = new AbortController();
-    traditionalRequestController.current = controller;
-
-    try {
-      setLoading(true);
-      setError(null);
-      const gamesData = await fetchAllGames(settings.selectedLeagues, false, {
-        signal: controller.signal,
-        date: selectedDate,
-      });
-      setGames(gamesData);
-      setLastUpdated(new Date());
-      
-      // Extract teams for settings
-      const teams = extractTeams(gamesData);
-      setAvailableTeams(teams);
-    } catch (err) {
-      if (!controller.signal.aborted) {
-        setError(err instanceof Error ? err.message : 'Failed to load games.');
-      }
-    } finally {
-      if (traditionalRequestController.current === controller) {
-        traditionalRequestController.current = null;
-        setLoading(false);
-      }
-    }
-  }, [settings.selectedLeagues, selectedDate]);
-
   // A league that fails while the others load is reported without blanking the page.
   const failedLeaguesKey = failedLeagues.join(',');
   useEffect(() => {
@@ -273,15 +235,9 @@ function App() {
     addToast(`Could not load ${failedLeaguesKey.toUpperCase().split(',').join(', ')}`, 'error', 8000);
   }, [failedLeaguesKey, addToast]);
 
-  // Use incremental or traditional mode
-  const currentGames = useIncrementalMode ? incrementalGames : games;
-  const currentLoading = useIncrementalMode ? incrementalLoading : loading;
-  const currentError = useIncrementalMode ? incrementalError : error;
-  const currentLastUpdated = useIncrementalMode ? incrementalLastUpdated : lastUpdated;
-
   // Game filtering and sorting
   const { filteredGames } = useGameFiltering({
-    games: currentGames,
+    games: incrementalGames,
     selectedLeagues: settings.selectedLeagues,
     hiddenTeams: settings.hiddenTeams,
     pinnedIds,
@@ -292,49 +248,11 @@ function App() {
 
   // Extract teams when games change
   useEffect(() => {
-    if (Object.keys(currentGames).length > 0) {
-      const teams = extractTeams(currentGames);
+    if (Object.keys(incrementalGames).length > 0) {
+      const teams = extractTeams(incrementalGames);
       setAvailableTeams(teams);
     }
-  }, [currentGames]);
-
-  // Initial load for traditional mode
-  useEffect(() => {
-    if (!useIncrementalMode) {
-      loadGames();
-      return () => traditionalRequestController.current?.abort();
-    }
-    return undefined;
-  }, [loadGames, useIncrementalMode]);
-
-  // Auto-refresh for traditional mode
-  useEffect(() => {
-    if (!useIncrementalMode) {
-      const interval = setInterval(() => {
-        loadGames();
-      }, settings.refreshInterval * 1000);
-
-      return () => {
-        clearInterval(interval);
-        traditionalRequestController.current?.abort();
-      };
-    }
-    return undefined;
-  }, [loadGames, settings.refreshInterval, useIncrementalMode]);
-
-  // Toggle between incremental and traditional mode
-  const toggleUpdateMode = useCallback(() => {
-    setUseIncrementalMode(prev => !prev);
-  }, []);
-
-  // Handle force refresh
-  const handleForceRefresh = useCallback(() => {
-    if (useIncrementalMode) {
-      incrementalForceRefresh();
-    } else {
-      loadGames();
-    }
-  }, [useIncrementalMode, incrementalForceRefresh, loadGames]);
+  }, [incrementalGames]);
 
   // Enhanced settings change handler with toast notification
   const handleSettingsChangeWithToast = useCallback((newSettings) => {
@@ -413,20 +331,12 @@ function App() {
               <div className="header-content">
                 <div className="header-text">
                   <h1>🏆 Live Sports Results</h1>
-                  <p>Real-time scores for Major American Sports and Soccer, including Bundesliga and FIFA World Cup.</p>
-                  {currentLastUpdated && (
+                  {incrementalLastUpdated && (
                     <div className="last-updated">
-                      Last updated: {currentLastUpdated.toLocaleTimeString()}
-                      {useIncrementalMode ? (
-                        <span className="refresh-interval">
-                          ({updateFrequency})
-                        </span>
-                      ) : (
-                        settings.refreshInterval && (
-                          <span className="refresh-interval">
-                            (Updates every {settings.refreshInterval}s)
-                          </span>
-                      ))}
+                      Last updated: {incrementalLastUpdated.toLocaleTimeString()}
+                      <span className="refresh-interval">
+                        ({updateFrequency})
+                      </span>
                     </div>
                   )}
                 </div>
@@ -443,15 +353,6 @@ function App() {
                   />
                 </div>
                 <div className="header-buttons">
-                  <button
-                    className="update-mode-button"
-                    onClick={toggleUpdateMode}
-                    title={`Switch to ${useIncrementalMode ? 'Traditional' : 'Incremental'} Updates`}
-                    aria-label={`Switch to ${useIncrementalMode ? 'Traditional' : 'Incremental'} Updates`}
-                    data-mode={useIncrementalMode ? 'incremental' : 'traditional'}
-                  >
-                    {useIncrementalMode ? <RefreshIcon /> : <ClockIcon />}
-                  </button>
                   {/* Zoom controls and percentage display */}
                   <div className="zoom-pill">
                     <button className="zoom-btn" onClick={zoomOut} title="Zoom out" aria-label="Zoom out"><MinusIcon /></button>
@@ -493,13 +394,12 @@ function App() {
       <ActiveGameLayout
         filteredGames={filteredGames}
         settings={settings}
-        loading={currentLoading}
-        error={currentError}
-        useIncrementalMode={useIncrementalMode}
+        loading={incrementalLoading}
+        error={incrementalError}
         updateFrequency={updateFrequency}
         liveGamesCount={liveGamesCount}
         liveGames={liveGames}
-        onForceRefresh={handleForceRefresh}
+        onForceRefresh={incrementalForceRefresh}
         recordsOverlay={recordsOverlay}
         pinnedIds={pinnedIds}
         activeDetailKeys={activeDetailKeys}

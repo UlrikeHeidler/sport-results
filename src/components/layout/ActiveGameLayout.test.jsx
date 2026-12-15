@@ -44,7 +44,6 @@ const makeProps = (overrides = {}) => ({
   },
   loading: false,
   error: null,
-  useIncrementalMode: true,
   updateFrequency: '30s',
   liveGamesCount: 0,
   onForceRefresh: vi.fn(),
@@ -105,7 +104,7 @@ describe('ActiveGameLayout', () => {
       loading: true
     })} />);
 
-    expect(screen.getByText('Loading games... (Incremental Mode)')).toBeInTheDocument();
+    expect(screen.getByText('Loading games...')).toBeInTheDocument();
     expect(screen.getByTestId('game-tile')).toHaveTextContent('del-game');
     expect(screen.queryByText(/OpenLigaDB data:/)).not.toBeInTheDocument();
   });
@@ -116,7 +115,7 @@ describe('ActiveGameLayout', () => {
       loading: true
     })} />);
 
-    expect(screen.getByText('Loading games... (Incremental Mode)')).toBeInTheDocument();
+    expect(screen.getByText('Loading games...')).toBeInTheDocument();
     expect(screen.queryByTestId('game-tile')).not.toBeInTheDocument();
   });
 });

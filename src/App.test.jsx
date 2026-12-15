@@ -111,10 +111,6 @@ const todayInput = () => {
 const lastIncrementalCall = () => vi.mocked(useIncrementalUpdates).mock.calls.at(-1);
 const percent = container => container.querySelector('.min-zoom-display').textContent;
 const expandHeader = container => fireEvent.click(container.querySelector('.header-menu-icon'));
-const switchToTraditionalMode = container => {
-  expandHeader(container);
-  fireEvent.click(container.querySelector('.update-mode-button'));
-};
 
 describe('App', () => {
   beforeEach(() => {
@@ -150,6 +146,9 @@ describe('App', () => {
       expandHeader(container);
       expect(screen.getByText('🏆 Live Sports Results')).toBeInTheDocument();
       expect(container.querySelector('.header.expanded')).not.toBeNull();
+      // No hard-coded league/feature blurb under the title (it went stale too often).
+      expect(container.querySelector('.header-text p')).toBeNull();
+      expect(screen.queryByText(/Real-time scores/)).toBeNull();
 
       fireEvent.click(screen.getByTitle('Close header'));
       expect(screen.queryByText('🏆 Live Sports Results')).not.toBeInTheDocument();
@@ -201,7 +200,7 @@ describe('App', () => {
   });
 
   describe('data from incremental updates', () => {
-    it('subscribes with the selected leagues, refresh interval, mode and date', () => {
+    it('subscribes with the selected leagues, refresh interval, enabled flag and date', () => {
       render(<App />);
 
       expect(lastIncrementalCall()).toEqual([
@@ -212,7 +211,7 @@ describe('App', () => {
       ]);
     });
 
-    it('does not fetch directly while incremental mode is on', () => {
+    it('does not fetch directly (all data comes through the incremental hook)', () => {
       render(<App />);
       expect(fetchAllGames).not.toHaveBeenCalled();
     });
@@ -230,7 +229,7 @@ describe('App', () => {
       expect(captured.layout.filteredGames.map(game => game.id)).toEqual(['1', '2']);
       expect(captured.layout.loading).toBe(true);
       expect(captured.layout.error).toBe('upstream down');
-      expect(captured.layout.useIncrementalMode).toBe(true);
+      expect(captured.layout).not.toHaveProperty('useIncrementalMode');
       expect(captured.layout.liveGamesCount).toBe(3);
       expect(captured.layout.updateFrequency).toBe('Every 9s');
     });
@@ -284,113 +283,32 @@ describe('App', () => {
     });
   });
 
-  describe('traditional update mode', () => {
-    it('loads games directly once the mode is switched', async () => {
-      const game = makeGame('1');
-      vi.mocked(fetchAllGames).mockResolvedValue({ nfl: [game] });
-      const { container } = render(<App />);
-
-      switchToTraditionalMode(container);
-
-      await waitFor(() => expect(captured.layout.filteredGames).toHaveLength(1));
-      expect(fetchAllGames).toHaveBeenCalledWith(
-        DEFAULT_SETTINGS.selectedLeagues,
-        false,
-        { signal: expect.any(AbortSignal), date: todayInput() },
-      );
-      expect(captured.layout.useIncrementalMode).toBe(false);
-      expect(captured.layout.loading).toBe(false);
-      expect(lastIncrementalCall()[2]).toBe(false);
-    });
-
-    it('updates the toggle button title and icon', () => {
+  describe('single update mode', () => {
+    it('has no update-mode toggle and never fetches games directly', () => {
       const { container } = render(<App />);
       expandHeader(container);
-      const button = container.querySelector('.update-mode-button');
 
-      expect(button).toHaveAttribute('title', 'Switch to Traditional Updates');
-      expect(button).toHaveAttribute('data-mode', 'incremental');
-
-      fireEvent.click(button);
-      expect(button).toHaveAttribute('title', 'Switch to Incremental Updates');
-      expect(button).toHaveAttribute('data-mode', 'traditional');
+      expect(container.querySelector('.update-mode-button')).toBeNull();
+      expect(screen.queryByTitle(/Switch to (Traditional|Incremental) Updates/)).toBeNull();
+      expect(fetchAllGames).not.toHaveBeenCalled();
     });
 
-    it('shows the refresh interval in the header', async () => {
+    it('shows the update frequency next to the last-updated time', () => {
+      vi.mocked(useIncrementalUpdates).mockReturnValue(incrementalState({
+        lastUpdated: new Date('2026-01-01T12:00:00'),
+        updateFrequency: 'Every 30s (user setting)',
+      }));
       const { container } = render(<App />);
-      switchToTraditionalMode(container);
+      expandHeader(container);
 
-      await waitFor(() => expect(screen.getByText(/Last updated:/)).toBeInTheDocument());
-      expect(screen.getByText('(Updates every 30s)')).toBeInTheDocument();
+      expect(screen.getByText(/Last updated:/)).toBeInTheDocument();
+      expect(screen.getByText('(Every 30s (user setting))')).toBeInTheDocument();
     });
 
-    it('reports the error message when loading fails', async () => {
-      vi.mocked(fetchAllGames).mockRejectedValue(new Error('boom'));
+    it('keeps the incremental hook enabled for the whole session', () => {
       const { container } = render(<App />);
-      switchToTraditionalMode(container);
-
-      await waitFor(() => expect(captured.layout.error).toBe('boom'));
-      expect(captured.layout.loading).toBe(false);
-    });
-
-    it('uses a generic message for non-Error failures', async () => {
-      vi.mocked(fetchAllGames).mockRejectedValue('nope');
-      const { container } = render(<App />);
-      switchToTraditionalMode(container);
-
-      await waitFor(() => expect(captured.layout.error).toBe('Failed to load games.'));
-    });
-
-    it('refreshes on demand', async () => {
-      const { container } = render(<App />);
-      switchToTraditionalMode(container);
-      await waitFor(() => expect(fetchAllGames).toHaveBeenCalledTimes(1));
-
-      act(() => captured.layout.onForceRefresh());
-      await waitFor(() => expect(fetchAllGames).toHaveBeenCalledTimes(2));
-      expect(lastIncrementalCall()[2]).toBe(false);
-    });
-
-    it('refreshes automatically on the configured interval', async () => {
-      vi.useFakeTimers();
-      const { container } = render(<App />);
-      switchToTraditionalMode(container);
-      await act(async () => {});
-      expect(fetchAllGames).toHaveBeenCalledTimes(1);
-
-      await act(async () => { vi.advanceTimersByTime(30_000); });
-      expect(fetchAllGames).toHaveBeenCalledTimes(2);
-      await act(async () => { vi.advanceTimersByTime(30_000); });
-      expect(fetchAllGames).toHaveBeenCalledTimes(3);
-    });
-
-    it('stops polling when switching back to incremental mode', async () => {
-      vi.useFakeTimers();
-      const { container } = render(<App />);
-      switchToTraditionalMode(container);
-      await act(async () => {});
-
-      fireEvent.click(container.querySelector('.update-mode-button'));
-      await act(async () => { vi.advanceTimersByTime(120_000); });
-      expect(fetchAllGames).toHaveBeenCalledTimes(1);
-    });
-
-    it('ignores an abandoned request when a newer one supersedes it', async () => {
-      vi.mocked(fetchAllGames)
-        .mockImplementationOnce((_leagues, _flag, { signal }) => new Promise((_resolve, reject) => {
-          signal.addEventListener('abort', () => reject(new Error('aborted by newer request')));
-        }))
-        .mockResolvedValue({ nfl: [makeGame('2')] });
-      const { container } = render(<App />);
-      switchToTraditionalMode(container);
-      await waitFor(() => expect(fetchAllGames).toHaveBeenCalledTimes(1));
-
-      // Changing the date starts a new request and aborts the first one.
-      act(() => captured.date.onSelectedDateChange('2020-01-01'));
-
-      await waitFor(() => expect(fetchAllGames).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(captured.layout.loading).toBe(false));
-      expect(captured.layout.error).toBeNull();
+      expandHeader(container);
+      expect(lastIncrementalCall()[2]).toBe(true);
     });
   });
 
