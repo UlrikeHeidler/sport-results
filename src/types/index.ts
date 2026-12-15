@@ -91,28 +91,6 @@ export interface MultiLeagueResponse {
   errors: Array<{ league: string; error: Error }>;
 }
 
-// Animation types
-export interface AnimationStates {
-  homeScore: boolean;
-  awayScore: boolean;
-  homeTeamName: boolean;
-  awayTeamName: boolean;
-  status: boolean;
-  venue: boolean;
-  league: boolean;
-}
-
-export interface ScoreHighlights {
-  home: boolean;
-  away: boolean;
-}
-
-export interface AnimationOptions {
-  duration?: number;
-  highlightDuration?: number;
-  enableSound?: boolean;
-}
-
 // UI State types
 export interface ModalState {
   isOpen: boolean;
@@ -167,13 +145,6 @@ export interface TeamInfoProps {
   showPossession?: boolean;
 }
 
-export interface TeamScoreProps {
-  team: TeamData;
-  game: GameData;
-  isHome: boolean;
-  animations: AnimationStates;
-}
-
 // Cache types
 export interface CacheEntry<T = any> {
   data: T;
@@ -215,18 +186,6 @@ export type GameEventHandler = (game: GameData) => void;
 export type TeamEventHandler = (team: TeamData, game: GameData) => void;
 export type SettingsChangeHandler = (settings: Partial<AppSettings>) => void;
 
-// Hook return types
-export interface UseGameAnimationsReturn {
-  animations: AnimationStates;
-  isAnimating: (field: keyof AnimationStates) => boolean;
-  hasAnyAnimation: boolean;
-  getAnimationClass: (field: keyof AnimationStates, baseClass?: string) => string;
-}
-
-export interface UseScoreAnimationsReturn extends UseGameAnimationsReturn {
-  scoreHighlights: ScoreHighlights;
-  getScoreClass: (isHome: boolean) => string;
-}
 
 export interface UseModalManagerReturn {
   modals: Record<string, ModalState>;

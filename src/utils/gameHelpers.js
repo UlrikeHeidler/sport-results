@@ -11,12 +11,16 @@ import {
   getLeagueInfo 
 } from '../config/constants';
 
+// Games that will not be played as scheduled: ESPN reports 0-0 for them too.
+// (Delayed/suspended games are not listed: they can be mid-game and have a real score.)
+const NOT_PLAYED_STATUSES = new Set(['STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_CANCELLED']);
+
 /**
- * Score text for a team tile: "-" before the game has started (ESPN reports 0-0 then), otherwise
- * the score, with a missing/empty score shown as "0".
+ * Score text for a team tile: "-" before the game has started or when it was postponed/cancelled
+ * (ESPN reports 0-0 then), otherwise the score, with a missing/empty score shown as "0".
  */
 export const formatScore = (team, status) => {
-  if (isGameNotStarted(status)) return '-';
+  if (isGameNotStarted(status) || NOT_PLAYED_STATUSES.has(status?.type)) return '-';
   return team?.score || '0';
 };
 

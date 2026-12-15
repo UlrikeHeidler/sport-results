@@ -11,6 +11,8 @@
 
 .standings-modal {
   --standings-rank-width: 2.25rem;
+  /* Own blue accent: the global --accent-color is the green tile accent. */
+  --standings-accent: #667eea;
 
   position: relative;
   display: flex;
@@ -113,7 +115,7 @@
 }
 
 .standings-tab--active {
-  border-bottom-color: var(--accent-color, #4caf50);
+  border-bottom-color: var(--standings-accent);
   color: var(--text-color, #222);
   font-weight: 700;
 }
@@ -273,7 +275,7 @@
 }
 
 .standings-table .standings-matchup-team > :first-child {
-  box-shadow: inset 3px 0 0 var(--accent-color, #4caf50);
+  box-shadow: inset 3px 0 0 var(--standings-accent);
 }
 
 /* Rankings (polls) -------------------------------------------------------- */

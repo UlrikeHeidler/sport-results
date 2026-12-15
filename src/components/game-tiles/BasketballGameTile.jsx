@@ -151,13 +151,12 @@ const BasketballGameTile = (props) => {
   };
 
   // Custom score display to show quarter points if available
-  const renderScore = (team, isHome, animations = {}) => {
-    const animationClass = animations && animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : '';
+  const renderScore = (team, isHome) => {
     const quarters = game.situation?.quarterScores?.[isHome ? 'home' : 'away'] || [];
     
     return (
       <div className="basketball-score">
-        <div className={`team-score ${animationClass}`}>
+        <div className="team-score">
           {formatScore(team, game.status)}
         </div>
       </div>

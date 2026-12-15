@@ -22,7 +22,7 @@
   --field-dark: #2E7D32;
   --field-light: #4CAF50;
 
-  /* Sport accent colors used by TeamScore */
+  /* Sport accent colors */
   --baseball-primary: #002D72;
   --basketball-primary: #614304;
   --football-primary: #013369;
@@ -346,12 +346,6 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   transition: transform var(--anim-medium) ease-out;
   will-change: transform, opacity;
-}
-
-@keyframes pulse {
-  0% { opacity: 1; }
-  50% { opacity: 0.6; }
-  100% { opacity: 1; }
 }
 
 

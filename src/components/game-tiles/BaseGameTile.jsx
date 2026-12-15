@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { formatGameTime, getStatusClass } from '../../services/gamePresentation';
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
@@ -33,59 +33,6 @@ const BaseGameTile = ({
   const isUnneeded = isUnneededSeriesGame(game);
   const isMovedToBottom = isGameFinal(game.status || {}) || isUnneeded;
   
-  // Track previous values for animations
-  // Safe accessors: support both legacy top-level homeTeam/awayTeam and new teams.home/away
-  const homeTeamSafe = game.homeTeam || game.teams?.home || { id: null, name: '', abbreviation: '', score: 0, logo: '' };
-  const awayTeamSafe = game.awayTeam || game.teams?.away || { id: null, name: '', abbreviation: '', score: 0, logo: '' };
-
-  const prevValues = useRef({
-    homeScore: homeTeamSafe.score,
-    awayScore: awayTeamSafe.score,
-    homeTeamName: homeTeamSafe.name,
-    awayTeamName: awayTeamSafe.name,
-    status: game.status?.type,
-    venue: game.venue,
-    league: game.league
-  });
-  
-  // Animation states
-  const [animations, setAnimations] = useState({
-    homeScore: false,
-    awayScore: false,
-    homeTeamName: false,
-    awayTeamName: false,
-    status: false,
-    venue: false,
-    league: false
-  });
-
-  // Generic function to handle value changes
-  const handleValueChange = (key, newValue, oldValue) => {
-    if (oldValue !== newValue && oldValue !== undefined) {
-      setAnimations(prev => ({ ...prev, [key]: true }));
-      const timer = setTimeout(() => {
-        setAnimations(prev => ({ ...prev, [key]: false }));
-      }, 15000); // Match the 15s CSS animation duration
-      return () => clearTimeout(timer);
-    }
-  };
-
-  useEffect(() => {
-    const newHomeScore = (game.homeTeam || game.teams?.home)?.score ?? 0;
-    const cleanup = handleValueChange('homeScore', newHomeScore, prevValues.current.homeScore);
-    prevValues.current.homeScore = newHomeScore;
-    return cleanup;
-  }, [game.homeTeam?.score, game.teams?.home?.score]);
-
-  useEffect(() => {
-    const newAwayScore = (game.awayTeam || game.teams?.away)?.score ?? 0;
-    const cleanup = handleValueChange('awayScore', newAwayScore, prevValues.current.awayScore);
-    prevValues.current.awayScore = newAwayScore;
-    return cleanup;
-  }, [game.awayTeam?.score, game.teams?.away?.score]);
-
-  // ... other useEffects remain the same ...
-
   // Only hand the league palette to CSS as custom properties; all painting
   // (border, background, dark mode) is decided in the stylesheet.
   const tileStyle = colorCoding ? {
@@ -135,7 +82,7 @@ const BaseGameTile = ({
   // Render methods that can be overridden by sport-specific tiles
 
   const defaultRenderScore = (team, isHome) => (
-    <div className={`team-score ${animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : ''}`}>
+    <div className="team-score">
       {formatScore(team, game.status)}
     </div>
   );
@@ -184,7 +131,7 @@ const BaseGameTile = ({
         {isHome ? teamLogo : <TeamRanking team={team} />}
       </div>
     );
-    const score = renderTeamScore(team, isHome, animations);
+    const score = renderTeamScore(team, isHome);
     return (
       <div className={`team${isWinner ? ' winner' : ''}`}>
         {isHome ? score : teamInfo}

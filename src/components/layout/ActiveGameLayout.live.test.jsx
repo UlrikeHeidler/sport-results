@@ -93,3 +93,34 @@ describe('live games popup', () => {
     expect(screen.getByRole('group', { name: 'Live games' })).toBeInTheDocument();
   });
 });
+
+describe('live games popup: tapping outside', () => {
+  const games = [live('1', 'NHL', 'BOS', 'NYR')];
+
+  it('closes when the user taps or clicks anywhere outside it', () => {
+    render(<div><span data-testid="outside">elsewhere</span><ActiveGameLayout {...props(games)} /></div>);
+    fireEvent.click(screen.getByRole('button', { name: 'Show live games' }));
+    expect(screen.getByText('BOS @ NYR')).toBeInTheDocument();
+
+    fireEvent.pointerDown(screen.getByTestId('outside'));
+    expect(screen.queryByText('BOS @ NYR')).toBeNull();
+  });
+
+  it('stays open when the tap lands inside the popup itself', () => {
+    render(<ActiveGameLayout {...props(games)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show live games' }));
+
+    fireEvent.pointerDown(screen.getByText('BOS @ NYR'));
+    expect(screen.getByText('BOS @ NYR')).toBeInTheDocument();
+  });
+
+  it('stops listening once it is closed', () => {
+    const remove = vi.spyOn(document, 'removeEventListener');
+    render(<ActiveGameLayout {...props(games)} />);
+    const button = screen.getByRole('button', { name: 'Show live games' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function));
+    remove.mockRestore();
+  });
+});

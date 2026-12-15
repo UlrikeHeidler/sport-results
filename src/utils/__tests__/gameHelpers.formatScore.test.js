@@ -29,3 +29,14 @@ describe('formatScore', () => {
       .toBe('<img src=x onerror=alert(1)>');
   });
 });
+
+describe('formatScore for games that will not be played', () => {
+  it.each(['STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_CANCELLED'])('shows "-" for %s', (type) => {
+    expect(formatScore({ score: '0' }, { type })).toBe('-');
+    expect(formatScore({ score: '3' }, { type })).toBe('-');
+  });
+
+  it.each(['STATUS_DELAYED', 'STATUS_SUSPENDED', 'STATUS_RAIN_DELAY'])('keeps the real score for %s (can be mid-game)', (type) => {
+    expect(formatScore({ score: '4' }, { type })).toBe('4');
+  });
+});

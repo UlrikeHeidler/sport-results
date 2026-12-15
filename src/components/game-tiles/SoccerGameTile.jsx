@@ -124,11 +124,10 @@ const SoccerGameTile = (props) => {
   const isPenaltyShootout = game.status?.type === 'STATUS_FINAL_PEN' ||
     game.status?.type === 'STATUS_PENALTIES' ||
     game.status?.type === 'STATUS_SHOOTOUT';
-  const renderScore = (team, isHome, animations = {}) => {
-    const animationClass = animations && animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : '';
+  const renderScore = (team, isHome) => {
     return (
       <div className="soccer-score">
-        <div className={`team-score ${animationClass}`}>
+        <div className="team-score">
           {formatScore(team, game.status)}
         </div>
         {isPenaltyShootout && team.shootoutScore != null && (

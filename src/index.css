@@ -26,9 +26,6 @@
   /* Score, linescore and status colors (the -dark variants serve the OS dark-mode blocks). */
   --score-text: #1f2937;
   --text-on-dark: #f9fafb;
-  --score-change-bg: #fef3c7;
-  --score-change-color: #d97706;
-  --score-highlight-bg: #dbeafe;
   --quarter-bg: #f3f4f6;
   --quarter-bg-dark: #374151;
   --inning-bg: #f9fafb;
@@ -713,53 +710,6 @@ html {
 /* Dark mode: #333 would make the winner the dimmest number on the tile, so the winner is the bright one. */
 [data-theme="dark"] .game-tile.final .team.winner .team-score {
   color: var(--score-color);
-}
-
-@keyframes pulse {
-    0% {
-        transform: scale(0.95);
-        color: #d32f2f;
-        box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.7);
-    }
-
-    70% {
-        transform: scale(1.5);
-        color: #d32f2f;
-        box-shadow: 0 0 0 10px rgba(0, 0, 0, 0);
-    }
-
-    100% {
-
-        transform: scale(1);
-        color: #667eea;
-        box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
-    }
-}
-
-@keyframes valueChanged {
-  0% {
-    background-color: transparent;
-    box-shadow: none;
-  }
-  10% {
-    background-color: #ffeb3b;
-    box-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
-    border-radius: 4px;
-  }
-  50% {
-    background-color: #fff176;
-    box-shadow: 0 0 15px rgba(255, 241, 118, 0.7);
-    border-radius: 4px;
-  }
-  90% {
-    background-color: #ffeb3b;
-    box-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
-    border-radius: 4px;
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: none;
-  }
 }
 
 .vs {

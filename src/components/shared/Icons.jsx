@@ -89,17 +89,6 @@ export const CloseIcon = props => (
   </Icon>
 );
 
-export const TrophyIcon = props => (
-  <Icon {...props}>
-    <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
-    <path d="M8 6H5a3 3 0 0 0 3 4" />
-    <path d="M16 6h3a3 3 0 0 1-3 4" />
-    <path d="M12 13v4" />
-    <path d="M8.5 20h7" />
-    <path d="M10 17h4" />
-  </Icon>
-);
-
 export const ChevronLeftIcon = props => (
   <Icon {...props}>
     <path d="M15 6l-6 6 6 6" />

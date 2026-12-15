@@ -7,22 +7,11 @@ import './GameTiles.baseball.css';
 const BaseballGameTile = (props) => {
   const { game } = props;
 
-    // Optional: Custom score renderer for baseball-specific scoring display
-  // Accepts team, isHome, animations, and situation (passed from BaseGameTile)
-  const renderScore = (team, isHome, animations = {}, situation) => {
-    const animationClass = animations && animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : '';
-    return (
-      <div className={`team-score ${animationClass}`}>
-        {formatScore(team, game.status)}
-        {situation?.inningScores?.[isHome ? 'home' : 'away'] && (
-          <div className="inning-scores">
-            {situation.inningScores[isHome ? 'home' : 'away'].join(' ')}
-          </div>
-        )}
-      </div>
-    );
-  };
-  
+  // Custom score renderer, so a not-started game shows "-" like the other sports
+  const renderScore = (team) => (
+    <div className="team-score">{formatScore(team, game.status)}</div>
+  );
+
   const renderLinescore = () => {
     const ls = game.linescores;
     if (!ls) return null;

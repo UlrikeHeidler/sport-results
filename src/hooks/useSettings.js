@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { loadSettings, saveSettings, clearSettings } from '../utils/storage';
 import { DEFAULT_SETTINGS, OPENLIGADB_LEAGUES } from '../config/constants';
 import { isOpenLigaDbEnabled, setOpenLigaDbEnabled } from '../services/openLigaDbApi';
+import { applyTheme } from '../utils/theme';
 
 export const useSettings = () => {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -27,7 +28,7 @@ export const useSettings = () => {
             )
         }));
         if (saved.darkMode && typeof document !== 'undefined') {
-          document.documentElement.setAttribute('data-theme', 'dark');
+          applyTheme(true);
         }
       }
     } catch (error) {
@@ -43,9 +44,7 @@ export const useSettings = () => {
     } catch (e) {
       console.error('Failed to persist settings:', e);
     }
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', newSettings.darkMode ? 'dark' : 'light');
-    }
+    applyTheme(newSettings.darkMode);
   }, []);
 
   // Handle league toggle
@@ -86,9 +85,7 @@ export const useSettings = () => {
     setSettings(DEFAULT_SETTINGS);
     setOpenLigaDbEnabled(false);
     setOpenLigaDbEnabledState(false);
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', 'light');
-    }
+    applyTheme(false);
   }, []);
 
   return {

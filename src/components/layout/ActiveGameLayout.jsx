@@ -1,4 +1,4 @@
-import React, { useState, useId } from 'react';
+import React, { useState, useId, useRef, useEffect } from 'react';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import GameTile from '../game-tiles/GameTileFactory';
 import DetailPane from '../detail/DetailPane';
@@ -187,7 +187,18 @@ const getLeagueEmoji = (league) => {
 const LiveGamesIndicator = ({ liveGames, count }) => {
   const [open, setOpen] = useState(false);
   const popupId = useId();
+  const rootRef = useRef(null);
   const games = Array.isArray(liveGames) ? liveGames : [];
+
+  // On touch screens there is no mouse-leave: close when the user taps anywhere outside.
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnOutside = event => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutside);
+    return () => document.removeEventListener('pointerdown', closeOnOutside);
+  }, [open]);
   // Group by league, keeping the order in which each league first appears.
   const groupMap = new Map();
   games.forEach(game => {
@@ -198,6 +209,7 @@ const LiveGamesIndicator = ({ liveGames, count }) => {
 
   return (
     <p
+      ref={rootRef}
       className="live-games-info"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}

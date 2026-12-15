@@ -181,13 +181,12 @@ const HockeyGameTile = (props) => {
   };
 
   // Customize score display for hockey (add SOG if available)
-  const renderScore = (team, isHome, animations = {}) => {
-    const animationClass = animations && animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : '';
+  const renderScore = (team, isHome) => {
     const shotCount = getShotCount(isHome);
     
     return (
       <div className="hockey-score">
-        <div className={`team-score ${animationClass}`}>
+        <div className="team-score">
           {formatScore(team, game.status)}
         </div>
         {shotCount != undefined && (

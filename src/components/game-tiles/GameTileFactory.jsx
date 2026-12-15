@@ -77,7 +77,6 @@ const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = tru
           colorCoding={colorCoding}
           isDragDisabled={isDragDisabled}
           isDragging={snapshot?.isDragging}
-          animations={game.animations}
         />
       </GameTileErrorBoundary>
     </div>
