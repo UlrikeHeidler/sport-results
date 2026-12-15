@@ -21,7 +21,6 @@ describe('BaseGameTile power-play marker', () => {
           homeTeam,
         }}
         colorCoding={false}
-        showTeamForm={false}
         powerPlayTeamId={powerPlayTeam.id}
       />
     );
@@ -60,13 +59,13 @@ describe('BaseGameTile power-play marker', () => {
       },
     };
     const { container, rerender } = render(
-      <BaseGameTile game={game} colorCoding={false} showTeamForm={false} />
+      <BaseGameTile game={game} colorCoding={false} />
     );
 
     expect(container.querySelector('.team-logo-timeout-stack')).toBeNull();
 
     rerender(
-      <BaseGameTile game={game} colorCoding={false} showTeamForm={false} isInDetailMode />
+      <BaseGameTile game={game} colorCoding={false} isInDetailMode />
     );
 
     const awayTimeouts = screen.getByRole('img', { name: 'AWY has 2 of 7 timeouts remaining' });
@@ -91,7 +90,7 @@ describe('BaseGameTile power-play marker', () => {
       homeTeam: { id: 'home-id', name: 'Home Team', abbreviation: 'HOM', score: 2 },
     };
     const additionalInfo = () => <div data-testid="additional-info">Hockey last play</div>;
-    const props = { game, colorCoding: false, showTeamForm: false, renderAdditionalInfo: additionalInfo };
+    const props = { game, colorCoding: false, renderAdditionalInfo: additionalInfo };
     const { container, rerender } = render(<BaseGameTile {...props} isInDetailMode />);
 
     expect(container.querySelector('.additional-info-wrapper')).toBeNull();
@@ -115,7 +114,7 @@ describe('OpenLigaDB team names', () => {
       homeTeam: { id: 'home-id', name: 'Team Two Long Name', abbreviation: 'Team Two Long Name', score: 2, logo: '/home.png' },
     };
 
-    render(<BaseGameTile game={game} colorCoding={false} showTeamForm={false} />);
+    render(<BaseGameTile game={game} colorCoding={false} />);
 
     expect(screen.queryByText('Team One Long Name')).not.toBeInTheDocument();
     expect(screen.queryByText('Team Two Long Name')).not.toBeInTheDocument();
@@ -148,7 +147,6 @@ describe('BaseGameTile ESPN standings badge', () => {
       <BaseGameTile
         game={{ ...game, league }}
         colorCoding={false}
-        showTeamForm={false}
       />
     );
 
@@ -162,7 +160,6 @@ describe('BaseGameTile ESPN standings badge', () => {
       <BaseGameTile
         game={{ ...game, id: 'bl3-game', league: 'BL3' }}
         colorCoding={false}
-        showTeamForm={false}
       />
     );
 
@@ -191,7 +188,6 @@ describe('OpenLigaDB pending results display', () => {
       <BaseGameTile
         game={game}
         colorCoding={false}
-        showTeamForm={false}
         renderAdditionalInfo={() => <div data-testid="additional-info">League detail</div>}
       />
     );
@@ -218,7 +214,6 @@ describe('OpenLigaDB additional info', () => {
       <BaseGameTile
         game={{ ...baseGame, status: { type: 'STATUS_SCHEDULED', completed: false } }}
         colorCoding={false}
-        showTeamForm={false}
         renderAdditionalInfo={additionalInfo}
       />
     );
@@ -232,7 +227,6 @@ describe('OpenLigaDB additional info', () => {
         <BaseGameTile
           game={{ ...baseGame, status }}
           colorCoding={false}
-          showTeamForm={false}
           renderAdditionalInfo={additionalInfo}
         />
       );
@@ -257,7 +251,6 @@ describe('OpenLigaDB additional info', () => {
       <BaseGameTile
         game={game}
         colorCoding={false}
-        showTeamForm={false}
         renderAdditionalInfo={() => <div data-testid="additional-info">Goal scorer</div>}
       />
     );
@@ -284,7 +277,6 @@ describe('OpenLigaDB additional info', () => {
       <BaseGameTile
         game={game}
         colorCoding={false}
-        showTeamForm={false}
         renderAdditionalInfo={() => <div data-testid="additional-info">Goal scorer</div>}
       />
     );
@@ -307,7 +299,7 @@ describe('BaseGameTile pin button', () => {
   it('lets a finished pinned game be unpinned, but hides the button after unpinning', () => {
     const onTogglePin = vi.fn();
     const { container, rerender } = render(
-      <BaseGameTile game={finishedGame} colorCoding={false} showTeamForm={false} isPinned onTogglePin={onTogglePin} />
+      <BaseGameTile game={finishedGame} colorCoding={false} isPinned onTogglePin={onTogglePin} />
     );
 
     const mobilePinButton = container.querySelector('.pin-btn--mobile');
@@ -317,7 +309,7 @@ describe('BaseGameTile pin button', () => {
     expect(onTogglePin).toHaveBeenCalledOnce();
 
     rerender(
-      <BaseGameTile game={finishedGame} colorCoding={false} showTeamForm={false} onTogglePin={onTogglePin} />
+      <BaseGameTile game={finishedGame} colorCoding={false} onTogglePin={onTogglePin} />
     );
     expect(screen.queryByTitle('Pin to top')).not.toBeInTheDocument();
   });

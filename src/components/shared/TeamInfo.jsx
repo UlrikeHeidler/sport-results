@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import { getTeamForm, getFormColor } from '../../services/teamStats';
 import { isPlayoffSeasonType } from '../../utils/gameHelpers';
 import './TeamInfo.css';
 
@@ -28,35 +27,6 @@ export const TeamLogo = ({ team, size = 36 }) => {
         e.target.style.display = 'none';
       }}
     />
-  );
-};
-
-/**
- * TeamForm component for displaying team's recent form
- */
-export const TeamForm = ({ team, league, showForm = true }) => {
-  if (!showForm || !team?.id) return null;
-
-  const form = getTeamForm(team.id, league);
-  
-  return (
-    <div className="team-form">
-      {form.map((result, index) => (
-        <span
-          key={index}
-          className="form-indicator"
-          style={{
-            backgroundColor: getFormColor(result),
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            display: 'inline-block',
-            margin: '0 2px'
-          }}
-          title={result === 'W' ? 'Win' : result === 'L' ? 'Loss' : 'Draw'}
-        />
-      ))}
-    </div>
   );
 };
 
@@ -117,7 +87,7 @@ export const PossessionIndicator = ({ team, game, isHome }) => {
 /**
  * TeamName component with possession indicator and tooltip
  */
-export const TeamName = ({ team, game, isHome, showForm = true, showPossession = true }) => {
+export const TeamName = ({ team, game, isHome, showPossession = true }) => {
   const hasPossession = showPossession && game && isFootballGame(game);
   const isPreseason = game?.seasonType?.type === 1 || game?.seasonType?.slug === 'preseason';
   const isPlayoffs = isPlayoffSeasonType(game?.seasonType);
@@ -127,7 +97,6 @@ export const TeamName = ({ team, game, isHome, showForm = true, showPossession =
     <div className={`team-details${isHome ? ' home' : ''}`}>
       <div className={`team-name${hasPossession ? ' has-possession' : ''}`}>
         <span className="abbrev">{team?.abbreviation}</span>
-        {showForm && <TeamForm team={team} league={game?.league} showForm={showForm} />}
         {showPossession && <PossessionIndicator team={team} game={game} isHome={isHome} />}
         <span className="tooltip">{team?.name}</span>
       </div>
@@ -143,7 +112,6 @@ export const TeamInfo = ({
   team, 
   game, 
   isHome = false, 
-  showForm = true, 
   showRanking = true,
   showPossession = true,
   logoSize = 36 
@@ -155,7 +123,6 @@ export const TeamInfo = ({
         team={team} 
         game={game} 
         isHome={isHome} 
-        showForm={showForm} 
         showPossession={showPossession} 
       />
       {showRanking && <TeamRanking team={team} />}

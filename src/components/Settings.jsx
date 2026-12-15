@@ -184,14 +184,6 @@ const Settings = ({
               />
               <span>Enable dark mode</span>
             </label>
-            <label className="display-option">
-              <input
-                type="checkbox"
-                checked={localSettings.showTeamForm}
-                onChange={() => toggleSetting('showTeamForm')}
-              />
-              <span>Show team form indicators</span>
-            </label>
           </div>
 
           <div className="setting-group">

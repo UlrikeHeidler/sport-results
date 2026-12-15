@@ -28,7 +28,7 @@ describe('OpenLigaDB 3. Liga goal display', () => {
     };
 
     const { container } = render(
-      <SoccerGameTile game={game} colorCoding={false} showTeamForm={false} />
+      <SoccerGameTile game={game} colorCoding={false} />
     );
 
     const awayScorers = container.querySelector('.scorer-col--away');

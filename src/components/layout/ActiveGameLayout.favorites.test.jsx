@@ -39,7 +39,6 @@ const makeProps = (overrides = {}) => ({
     selectedLeagues: ['NHL'],
     refreshInterval: 30,
     colorCoding: true,
-    showTeamForm: true,
     favoriteTeams: []
   },
   loading: false,

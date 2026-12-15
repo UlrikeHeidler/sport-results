@@ -23,7 +23,7 @@ describe('FootballGameTile possession marker', () => {
       awayTeam: { id: 'away-1', abbreviation: 'AWY', name: 'Away Team' },
     };
 
-    const { container } = render(<FootballGameTile game={game} showTeamForm={false} />);
+    const { container } = render(<FootballGameTile game={game} />);
 
     // Expect exactly one possession marker (the home team)
     const markers = container.querySelectorAll('.possession-marker');

@@ -139,7 +139,6 @@ export interface AppSettings {
   selectedLeagues: LeagueType[];
   refreshInterval: number;
   colorCoding: boolean;
-  showTeamForm: boolean;
   hiddenTeams: string[];
   theme?: 'light' | 'dark' | 'auto';
   notifications?: boolean;
@@ -164,7 +163,6 @@ export interface TeamInfoProps {
   team: TeamData;
   game: GameData;
   isHome: boolean;
-  showForm?: boolean;
   showRanking?: boolean;
   showPossession?: boolean;
 }

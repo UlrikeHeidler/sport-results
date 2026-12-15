@@ -55,10 +55,10 @@ describe('FootballGameTile integration', () => {
       situation: { down: 1, distance: 10, yardLine: '35', fieldSide: 'own', possessionWhich: 'home' }
     };
 
-    const { container, rerender } = render(<FootballGameTile game={game} showTeamForm={false} />);
+    const { container, rerender } = render(<FootballGameTile game={game} />);
     expect(container.querySelectorAll('.team-timeouts')).toHaveLength(0);
 
-    rerender(<FootballGameTile game={game} showTeamForm={false} isInDetailMode />);
+    rerender(<FootballGameTile game={game} isInDetailMode />);
     const timeoutGroups = container.querySelectorAll('.team-timeouts');
     expect(timeoutGroups).toHaveLength(2);
     expect(timeoutGroups[0].querySelectorAll('.timeout-circle.available')).toHaveLength(1);
@@ -83,7 +83,7 @@ describe('FootballGameTile integration', () => {
       }
     };
 
-    const { container } = render(<FootballGameTile game={game} showTeamForm={false} />);
+    const { container } = render(<FootballGameTile game={game} />);
     expect(container.querySelector('.compact-ball').style.left).toBe('26%');
   });
 
@@ -103,7 +103,7 @@ describe('FootballGameTile integration', () => {
       }
     };
 
-    const { container } = render(<FootballGameTile game={game} showTeamForm={false} />);
+    const { container } = render(<FootballGameTile game={game} />);
     expect(container.querySelector('.compact-ball').style.left).toBe('76%');
   });
 });

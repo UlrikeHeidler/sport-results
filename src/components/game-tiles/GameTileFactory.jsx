@@ -11,7 +11,7 @@ import './GameTiles.css';
 import { debug } from '../../utils/logger';
 import { LEAGUE_INFO, OPENLIGADB_LEAGUES } from '../../config/constants';
 
-const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = true, provided, snapshot, showTeamForm = true, isPinned = false, onTogglePin, isFavorite = false, isInDetailMode = false, onToggleDetailMode }) => {
+const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = true, provided, snapshot, isPinned = false, onTogglePin, isFavorite = false, isInDetailMode = false, onToggleDetailMode }) => {
   // Select the appropriate tile component based on league/sport
   const getTileComponent = () => {
     const league = game.league.toLowerCase();
@@ -56,7 +56,6 @@ const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = tru
     colorCoding,
     isDragDisabled,
     isDragging: snapshot?.isDragging,
-    showTeamForm,
     refreshInterval: game.refreshInterval || 30,
     isPinned,
     onTogglePin,

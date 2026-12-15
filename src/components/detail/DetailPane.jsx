@@ -47,7 +47,6 @@ function getOverallRecord(competitors, homeAway) {
 const DetailPane = ({
   game,
   colorCoding,
-  showTeamForm,
   isPinned,
   onTogglePin,
   isFavorite = false,
@@ -133,7 +132,6 @@ const DetailPane = ({
           index={0}
           colorCoding={colorCoding}
           isDragDisabled={true}
-          showTeamForm={showTeamForm}
           isPinned={isPinned}
           onTogglePin={onTogglePin}
           isFavorite={isFavorite}

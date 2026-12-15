@@ -20,7 +20,7 @@ describe('BaseGameTile favorite star', () => {
 
   it('shows a bright red star with a dark outline right before the pin', () => {
     const { container } = render(
-      <BaseGameTile game={liveGame} colorCoding={false} showTeamForm={false} isFavorite onTogglePin={() => {}} />
+      <BaseGameTile game={liveGame} colorCoding={false} isFavorite onTogglePin={() => {}} />
     );
     const header = container.querySelector('.game-header');
     const star = header.querySelector('.favorite-star');
@@ -35,7 +35,7 @@ describe('BaseGameTile favorite star', () => {
 
   it('also renders a mobile star next to the mobile pin', () => {
     const { container } = render(
-      <BaseGameTile game={liveGame} colorCoding={false} showTeamForm={false} isFavorite onTogglePin={() => {}} />
+      <BaseGameTile game={liveGame} colorCoding={false} isFavorite onTogglePin={() => {}} />
     );
     const mobileStar = container.querySelector('.teams .favorite-star--mobile');
     expect(mobileStar).not.toBeNull();
@@ -44,7 +44,7 @@ describe('BaseGameTile favorite star', () => {
 
   it('keeps the star on finished games, where the pin button is hidden', () => {
     const { container } = render(
-      <BaseGameTile game={finishedGame} colorCoding={false} showTeamForm={false} isFavorite onTogglePin={() => {}} />
+      <BaseGameTile game={finishedGame} colorCoding={false} isFavorite onTogglePin={() => {}} />
     );
     expect(container.querySelector('.favorite-star')).not.toBeNull();
     expect(container.querySelector('.pin-btn')).toBeNull();
@@ -52,7 +52,7 @@ describe('BaseGameTile favorite star', () => {
 
   it('shows no star when no favorite team plays', () => {
     const { container } = render(
-      <BaseGameTile game={liveGame} colorCoding={false} showTeamForm={false} onTogglePin={() => {}} />
+      <BaseGameTile game={liveGame} colorCoding={false} onTogglePin={() => {}} />
     );
     expect(container.querySelector('.favorite-star')).toBeNull();
   });

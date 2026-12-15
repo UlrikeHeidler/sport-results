@@ -18,7 +18,6 @@ const BaseGameTile = ({
   draggableId,
   renderAdditionalInfo: customRenderAdditionalInfo,
   renderScore: customRenderScore,
-  showTeamForm = true,
   isDragging = false,
   isPinned = false,
   onTogglePin,
@@ -180,7 +179,7 @@ const BaseGameTile = ({
       <div className={`team-info${isHome ? ' home' : ''}`}>
         {isHome ? <TeamRanking team={team} /> : teamLogo}
         {!hideTeamNames && (
-          <TeamName team={team} game={game} isHome={isHome} showForm={showTeamForm} />
+          <TeamName team={team} game={game} isHome={isHome} />
         )}
         {isHome ? teamLogo : <TeamRanking team={team} />}
       </div>

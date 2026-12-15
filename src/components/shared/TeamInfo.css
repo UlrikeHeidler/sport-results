@@ -134,21 +134,6 @@
   opacity: 1;
 }
 
-.team-form {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  margin-left: 0.25rem;
-}
-
-.form-indicator {
-  transition: transform 0.2s ease;
-}
-
-.form-indicator:hover {
-  transform: scale(1.2);
-}
-
 .team-ranking {
   background: var(--ranking-bg);
   color: white;
@@ -211,10 +196,6 @@
 /* High contrast mode support */
 @media (prefers-contrast: high) {
   .team-ranking {
-    border: 1px solid currentColor;
-  }
-  
-  .form-indicator {
     border: 1px solid currentColor;
   }
 }

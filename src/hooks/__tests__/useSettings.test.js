@@ -21,7 +21,6 @@ vi.mock('../../config/constants', async (importOriginal) => {
       refreshInterval: 30,
       colorCoding: true,
       darkMode: false,
-      showTeamForm: true,
       hiddenTeams: []
     }
   };

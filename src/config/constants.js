@@ -421,7 +421,6 @@ export const DEFAULT_SETTINGS = {
   favoriteTeams: [],
   favoriteTeamNames: {},
   colorCoding: true,
-  showTeamForm: true,
   darkMode: false,
   showYesterdayResults: true,
   rankedOnlyFilters: {

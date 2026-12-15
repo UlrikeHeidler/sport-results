@@ -17,7 +17,7 @@ const game = league => ({
 });
 
 const tileOf = (league, colorCoding = true) =>
-  render(<BaseGameTile game={game(league)} colorCoding={colorCoding} showTeamForm={false} />)
+  render(<BaseGameTile game={game(league)} colorCoding={colorCoding} />)
     .container.querySelector('.game-tile');
 
 describe('game tile surface (inline style vs. stylesheet)', () => {

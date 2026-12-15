@@ -36,7 +36,7 @@ describe('isUnneededSeriesGame', () => {
 
 describe('BaseGameTile not-needed series game', () => {
   const renderTile = tileGame =>
-    render(<BaseGameTile game={tileGame} colorCoding={false} showTeamForm={false} />).container;
+    render(<BaseGameTile game={tileGame} colorCoding={false} />).container;
 
   it('is dimmed and labelled NOT NEEDED', () => {
     const container = renderTile(game(SCHEDULED, decided));

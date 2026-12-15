@@ -15,7 +15,6 @@ const SETTING_VALIDATORS = {
   favoriteTeamNames: (v) =>
     v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(item => typeof item === 'string'),
   colorCoding: isBoolean,
-  showTeamForm: isBoolean,
   darkMode: isBoolean,
   showYesterdayResults: isBoolean,
   rankedOnlyFilters: (v) =>

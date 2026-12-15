@@ -44,7 +44,6 @@ const GamesGrid = ({
                 colorCoding={settings.colorCoding}
                 isDragDisabled={false}
                 draggableId={gameKey}
-                showTeamForm={settings.showTeamForm}
                 isPinned={pinnedIds.has(gameKey)}
                 onTogglePin={() => togglePin(gameKey)}
                 isFavorite={isFavoriteGame(game, settings.favoriteTeams)}
@@ -76,7 +75,6 @@ const GameDetailPane = ({
     <DetailPane
       game={game}
       colorCoding={settings.colorCoding}
-      showTeamForm={settings.showTeamForm}
       isPinned={pinnedIds.has(gameKey)}
       onTogglePin={() => togglePin(gameKey)}
       isFavorite={isFavoriteGame(game, settings.favoriteTeams)}
