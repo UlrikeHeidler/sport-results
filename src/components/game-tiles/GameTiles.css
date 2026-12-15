@@ -312,6 +312,11 @@
   border-left: 4px solid var(--league-primary);
 }
 
+/* Finished games get a slight grey fill so they stand apart from live and upcoming tiles. */
+[data-theme="dark"] .game-tile.final {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
 .field-display {
   position: relative;
   margin: 1rem 0;
