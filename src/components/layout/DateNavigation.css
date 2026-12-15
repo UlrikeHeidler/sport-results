@@ -1,38 +1,84 @@
+/* One pill holding: previous / date picker / next | Today (same look as the zoom pill) */
 .date-navigation {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 2px;
   flex-shrink: 0;
-  padding-right: 2em;
+  margin-right: 2em;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
 }
 
 .date-navigation button,
 .date-navigation-picker input {
-  min-height: 1.75rem;
-  padding: 0.25rem 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
+  min-height: 28px;
+  padding: 0.2rem 0.45rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
   font: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .date-navigation button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   white-space: nowrap;
 }
 
+.date-navigation button:hover:not(:disabled),
+.date-navigation-picker input:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.date-navigation button:focus-visible,
+.date-navigation-picker input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
 .date-navigation button:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+
+/* Thin divider between the date controls and the Today shortcut */
+.date-navigation-today {
+  position: relative;
+  margin-left: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.date-navigation-today::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.25);
 }
 
 .date-navigation-picker {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  color: rgba(255, 255, 255, 0.75);
   font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* The date is self-explanatory in the pill; keep the text for screen readers only. */
+.date-navigation-picker > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 

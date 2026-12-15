@@ -1,45 +1,61 @@
+/* Option rows: plain rows with the label left and an iOS-style switch right (native checkbox underneath). */
 .display-option {
   display: flex;
   align-items: center;
-  padding: 0.75rem 1rem;
-  background-color: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  padding: 0.6rem 0;
   cursor: pointer;
 }
 
-.display-option:hover {
-  background-color: var(--hover-bg);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.display-option + .display-option {
+  border-top: 1px solid var(--border-color);
 }
-
-.display-option input[type="checkbox"] {
-  margin-right: 1rem;
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--border-color);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-[data-theme="dark"] .display-option input[type="checkbox"]  {
-   margin-right: 1rem;
- 
-}
-
-
 
 .display-option span {
   color: var(--text-color);
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: 0.95rem;
   flex: 1;
 }
 
-[data-theme="dark"] .display-option:hover {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+.display-option input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  order: 2;
+  flex-shrink: 0;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0 0 0 1rem;
+  border: none;
+  border-radius: 11px;
+  background: var(--border-color);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.display-option input[type="checkbox"]::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.display-option input[type="checkbox"]:checked {
+  background: #667eea;
+}
+
+.display-option input[type="checkbox"]:checked::before {
+  transform: translateX(16px);
+}
+
+.display-option input[type="checkbox"]:focus-visible {
+  outline: 2px solid #667eea;
+  outline-offset: 2px;
 }
 
 .hidden-team-tags {

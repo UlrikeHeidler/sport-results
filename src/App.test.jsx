@@ -309,11 +309,11 @@ describe('App', () => {
       const button = container.querySelector('.update-mode-button');
 
       expect(button).toHaveAttribute('title', 'Switch to Traditional Updates');
-      expect(button).toHaveTextContent('🔄');
+      expect(button).toHaveAttribute('data-mode', 'incremental');
 
       fireEvent.click(button);
       expect(button).toHaveAttribute('title', 'Switch to Incremental Updates');
-      expect(button).toHaveTextContent('⏱️');
+      expect(button).toHaveAttribute('data-mode', 'traditional');
     });
 
     it('shows the refresh interval in the header', async () => {

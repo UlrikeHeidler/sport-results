@@ -25,6 +25,10 @@ import { useDetailMode } from './hooks/useDetailMode';
 import { fetchAllGames, getDateInputValue } from './services/sportsApi';
 import { extractTeams } from './services/gameUtils';
 import { AVAILABLE_LEAGUES, OPENLIGADB_LEAGUES } from './config/constants';
+import {
+  RefreshIcon, ClockIcon, ChartIcon, InfoIcon, SettingsIcon,
+  MinusIcon, PlusIcon, ResetIcon, CloseIcon, TrophyIcon
+} from './components/shared/Icons';
 
 function App() {
   // Custom hooks for state management
@@ -369,7 +373,7 @@ function App() {
             <div className="header-minimized"></div>
             <div className="header-clock-center"><LiveClock /></div>
             <div className="header-menu-icon" onClick={() => setHeaderExpanded(true)}>
-              <span>🏆</span>
+              <TrophyIcon size={20} />
             </div>
             <div className="minimized-controls" onClick={(e) => e.stopPropagation()}>
               <DateNavigation
@@ -392,17 +396,19 @@ function App() {
                 </span>
                 <span className="yesterday-toggle-label">Yesterday?</span>
               </label>
-              <button className="min-info-btn" onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} title="About & License">ℹ️</button>
-              <button className="min-zoom-btn" onClick={(e) => { e.stopPropagation(); zoomOut(); }} title="Zoom out">➖</button>
-              <div className="min-zoom-display" title={`Zoom: ${Math.round(scale * 100)}%`}>{Math.round(scale * 100)}%</div>
-              <button className="min-zoom-btn" onClick={(e) => { e.stopPropagation(); zoomIn(); }} title="Zoom in">➕</button>
+              <button className="min-info-btn" onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} title="About & License" aria-label="About & License"><InfoIcon size={16} /></button>
+              <div className="zoom-pill zoom-pill-compact">
+                <button className="min-zoom-btn" onClick={(e) => { e.stopPropagation(); zoomOut(); }} title="Zoom out" aria-label="Zoom out"><MinusIcon size={14} /></button>
+                <div className="min-zoom-display" title={`Zoom: ${Math.round(scale * 100)}%`}>{Math.round(scale * 100)}%</div>
+                <button className="min-zoom-btn" onClick={(e) => { e.stopPropagation(); zoomIn(); }} title="Zoom in" aria-label="Zoom in"><PlusIcon size={14} /></button>
+              </div>
             </div>
           </div>
           
         )}
         {headerExpanded && (
           <div className="header-expanded">
-            <button className="header-close-button" onClick={() => setHeaderExpanded(false)} title="Close header">✕</button>
+            <button className="header-close-button" onClick={() => setHeaderExpanded(false)} title="Close header" aria-label="Close header"><CloseIcon size={18} /></button>
             <div className="container">
               <div className="header-content">
                 <div className="header-text">
@@ -441,36 +447,41 @@ function App() {
                     className="update-mode-button"
                     onClick={toggleUpdateMode}
                     title={`Switch to ${useIncrementalMode ? 'Traditional' : 'Incremental'} Updates`}
+                    aria-label={`Switch to ${useIncrementalMode ? 'Traditional' : 'Incremental'} Updates`}
+                    data-mode={useIncrementalMode ? 'incremental' : 'traditional'}
                   >
-                    {useIncrementalMode ? '🔄' : '⏱️'}
+                    {useIncrementalMode ? <RefreshIcon /> : <ClockIcon />}
                   </button>
                   {/* Zoom controls and percentage display */}
-                  <div style={{display: 'flex', alignItems: 'center', gap: '0.4rem'}}>
-                    <button className="zoom-btn" onClick={zoomOut} title="Zoom out">➖</button>
+                  <div className="zoom-pill">
+                    <button className="zoom-btn" onClick={zoomOut} title="Zoom out" aria-label="Zoom out"><MinusIcon /></button>
                     <div className="zoom-display" title={`Zoom: ${Math.round(scale * 100)}%`}>{Math.round(scale * 100)}%</div>
-                    <button className="zoom-btn" onClick={zoomIn} title="Zoom in">➕</button>
-                    <button className="zoom-reset" onClick={resetZoom} title="Reset zoom">↺</button>
+                    <button className="zoom-btn" onClick={zoomIn} title="Zoom in" aria-label="Zoom in"><PlusIcon /></button>
+                    <button className="zoom-reset" onClick={resetZoom} title="Reset zoom" aria-label="Reset zoom"><ResetIcon /></button>
                   </div>
                   <button
                     className="monitor-button"
                     onClick={() => setShowIncrementalMonitor(true)}
                     title="Incremental Updates Monitor"
+                    aria-label="Incremental Updates Monitor"
                   >
-                    📊
+                    <ChartIcon />
                   </button>
                   <button
                     className="info-button"
                     onClick={() => setShowInfo(true)}
                     title="About & License"
+                    aria-label="About & License"
                   >
-                    ℹ️
+                    <InfoIcon />
                   </button>
                   <button
                     className="settings-button"
                     onClick={() => setShowSettings(true)}
                     title="Settings"
+                    aria-label="Settings"
                   >
-                    ⚙️
+                    <SettingsIcon />
                   </button>
                 </div>
               </div>

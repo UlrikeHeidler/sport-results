@@ -25,12 +25,25 @@ describe('refresh info box in dark mode', () => {
 });
 
 describe('settings option hover in dark mode', () => {
-  it.each(['.team-option:hover', '.refresh-option:hover'])('%s gets a blue tint, not the light grey', selector => {
+  it.each(['.team-option:hover'])('%s gets a blue tint, not the light grey', selector => {
     const rule = css.match(new RegExp(`\\[data-theme="dark"\\] ${selector.replace(/[.:]/g, '\\$&')}[^{]*\\{([^}]*)\\}`));
     expect(rule, `missing dark override for ${selector}`).not.toBeNull();
     const match = rule[1].match(/background:\s*rgba\(\s*(\d+),\s*(\d+),\s*(\d+)/);
     expect(match).not.toBeNull();
     const [r, , b] = match.slice(1).map(Number);
     expect(b).toBeGreaterThan(r + 100); // clearly blue, never a light grey
+  });
+});
+
+describe('refresh interval segmented control', () => {
+  it('has no background on hover, so it cannot wash out light text in dark mode', () => {
+    const hover = css.match(/\.refresh-option:hover\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(hover).not.toBe('');
+    expect(hover).not.toMatch(/background/);
+  });
+
+  it('marks the selected option with the accent fill and keeps the radios in the DOM', () => {
+    expect(css).toMatch(/\.refresh-option:has\(input:checked\)\s*\{[^}]*background:\s*#667eea/);
+    expect(css).toMatch(/\.refresh-option input\s*\{[^}]*opacity:\s*0/);
   });
 });

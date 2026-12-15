@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './Settings.css';
+import { SettingsIcon, CloseIcon } from './shared/Icons';
 import { DEFAULT_SETTINGS } from '../config/constants';
 
 /**
@@ -137,14 +138,14 @@ const Settings = ({
     <div className="settings-overlay">
       <div className="settings-modal">
         <div className="settings-header">
-          <h2>⚙️ Settings</h2>
-          <button className="close-button" onClick={onClose}>✕</button>
+          <h2><SettingsIcon size={20} /> Settings</h2>
+          <button className="close-button" onClick={onClose} title="Close settings" aria-label="Close settings"><CloseIcon /></button>
         </div>
 
         <div className="settings-content">
           {/* Refresh Interval */}
           <div className="setting-group">
-            <h3>🔄 Refresh Interval</h3>
+            <h3>Refresh Interval</h3>
             <div className="refresh-options">
               {[10, 15, 30, 60].map(seconds => (
                 <label key={seconds} className="refresh-option">
@@ -166,7 +167,7 @@ const Settings = ({
 
           {/* Display Options */}
           <div className="setting-group">
-            <h3>🎨 Display Options</h3>
+            <h3>Display</h3>
             <label className="display-option">
               <input
                 type="checkbox"
@@ -194,7 +195,7 @@ const Settings = ({
           </div>
 
           <div className="setting-group">
-            <h3>🏟️ OpenLigaDB</h3>
+            <h3>OpenLigaDB</h3>
             <label className="display-option">
               <input
                 type="checkbox"
@@ -210,7 +211,7 @@ const Settings = ({
 
           {/* Favorite Teams */}
           <div className="setting-group">
-            <h3>⭐ Favorite Teams</h3>
+            <h3>Favorite Teams</h3>
             <p className="setting-description">
               Games with a favorite team get a red star next to the pin
             </p>
@@ -227,7 +228,7 @@ const Settings = ({
 
           {/* Hidden Teams */}
           <div className="setting-group">
-            <h3>👁️ Hidden Teams</h3>
+            <h3>Hidden Teams</h3>
             <p className="setting-description">
               Select teams to hide from the results display
             </p>
