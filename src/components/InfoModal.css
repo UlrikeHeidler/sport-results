@@ -3,6 +3,8 @@
   --info-bg: #1a1a1a;
   --info-text: #e0e0e0;
   --info-heading: #fff;
+  /* Own blue accent: the global --accent-color is green (league/tile accent) and must not leak in here. */
+  --info-accent: #4a9eff;
   position: fixed;
   top: 0;
   left: 0;
@@ -96,8 +98,8 @@
 }
 
 .info-tab.active {
-  color: var(--accent-color, #4a9eff);
-  border-bottom-color: var(--accent-color, #4a9eff);
+  color: var(--info-accent);
+  border-bottom-color: var(--info-accent);
 }
 
 .info-modal-body {
@@ -121,7 +123,7 @@
 .readme-content h1 {
   font-size: 1.8rem;
   margin-bottom: 1rem;
-  color: var(--accent-color, #4a9eff);
+  color: var(--info-accent);
 }
 
 .readme-content h2 {
@@ -164,7 +166,7 @@
 }
 
 .readme-content a {
-  color: var(--accent-color, #4a9eff);
+  color: var(--info-accent);
   text-decoration: none;
 }
 
@@ -182,7 +184,7 @@
 }
 
 .readme-content blockquote {
-  border-left: 4px solid var(--accent-color, #4a9eff);
+  border-left: 4px solid var(--info-accent);
   padding-left: 1rem;
   margin: 1rem 0;
   color: var(--text-secondary, #aaa);
