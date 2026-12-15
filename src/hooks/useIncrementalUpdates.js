@@ -1,7 +1,7 @@
 // React Hook for Incremental Updates
 // Provides seamless integration with React components for real-time data updates
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { debug } from '../utils/logger';
 import { 
   initializeIncrementalUpdates, 
@@ -231,15 +231,12 @@ export const useIncrementalUpdates = (
   }, [recentChanges]);
 
   /**
-   * Get live games count
+   * Games currently in progress
    */
-  const getLiveGamesCount = useCallback(() => {
-    let liveCount = 0;
-    Object.values(games).forEach(leagueGames => {
-      liveCount += leagueGames.filter(game => isGameOngoing(game.status)).length;
-    });
-    return liveCount;
-  }, [games]);
+  const liveGames = useMemo(
+    () => Object.values(games).flatMap(leagueGames => leagueGames.filter(game => isGameOngoing(game.status))),
+    [games]
+  );
 
   /**
    * Get update frequency based on current game states
@@ -264,7 +261,8 @@ export const useIncrementalUpdates = (
     updateStats,
     recentChanges,
     changeSummary: getChangeSummary(),
-    liveGamesCount: getLiveGamesCount(),
+    liveGamesCount: liveGames.length,
+    liveGames,
     updateFrequency: getUpdateFrequency(),
     
     // Utilities

@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { useScoreAnimations } from '../../hooks/useGameAnimations';
+import { formatScore } from '../../utils/gameHelpers';
 import './TeamScore.css';
 
 /**
@@ -21,7 +22,7 @@ export const ScoreDisplay = ({
       className={`${className} ${animationClass}`.trim()}
       aria-label={ariaLabel}
     >
-      {score || '0'}
+      {score}
     </div>
   );
 };
@@ -38,7 +39,7 @@ export const TeamScore = ({
   showInningScores = false,
   className = 'team-score'
 }) => {
-  const score = team?.score || '0';
+  const score = formatScore(team, game?.status);
   const animationKey = isHome ? 'homeScore' : 'awayScore';
   const animationClass = animations[animationKey] ? 'score-changed' : '';
 

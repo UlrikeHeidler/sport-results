@@ -3,7 +3,7 @@ import { formatGameTime, getStatusClass } from '../../services/gamePresentation'
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
-import { isPlayoffSeasonType, isUnneededSeriesGame } from '../../utils/gameHelpers';
+import { formatScore, isPlayoffSeasonType, isBowlSeasonType, isUnneededSeriesGame } from '../../utils/gameHelpers';
 import {
   ESPN_STANDINGS_LEAGUES,
   OPENLIGADB_LEAGUES,
@@ -137,7 +137,7 @@ const BaseGameTile = ({
 
   const defaultRenderScore = (team, isHome) => (
     <div className={`team-score ${animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : ''}`}>
-      {(team?.score ?? 0) || '0'}
+      {formatScore(team, game.status)}
     </div>
   );
 
@@ -274,6 +274,13 @@ const BaseGameTile = ({
           background: `${leagueColors.primary}22`,
           color: leagueColors.primary,
         }}>PLAYOFFS</span>
+      )}
+      {isBowlSeasonType(game.seasonType) && (
+        <span className="season-phase-badge" style={{
+          borderColor: leagueColors.primary,
+          background: `${leagueColors.primary}22`,
+          color: leagueColors.primary,
+        }}>BOWL</span>
       )}
       {game.series?.summary && (
         <span className="season-phase-badge" style={{

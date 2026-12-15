@@ -53,6 +53,19 @@
   background: transparent;
 }
 
+/* Black dots disappear on the dark tile background. */
+[data-theme="dark"] .timeout-circle {
+  border-color: #e5e7eb;
+}
+
+[data-theme="dark"] .timeout-circle.available {
+  background: #e5e7eb;
+}
+
+[data-theme="dark"] .timeout-circle.taken {
+  background: transparent;
+}
+
 .team-details {
   display: flex;
   flex-direction: column;

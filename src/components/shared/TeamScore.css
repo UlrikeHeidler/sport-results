@@ -16,43 +16,6 @@
   transition: all 0.3s ease;
 }
 
-/* Animation classes */
-.team-score.score-changed {
-  animation: scoreChange 15s ease-out;
-}
-
-.team-score.score-highlight {
-  animation: scoreHighlight 2s ease-out;
-}
-
-@keyframes scoreChange {
-  0% {
-    background-color: var(--score-change-bg);
-    transform: scale(1.1);
-    color: var(--score-change-color);
-  }
-  10% {
-    background-color: var(--score-change-bg);
-    transform: scale(1.05);
-    color: var(--score-change-color);
-  }
-  100% {
-    background-color: transparent;
-    transform: scale(1);
-    color: var(--score-text);
-  }
-}
-
-@keyframes scoreHighlight {
-  0%, 100% {
-    background-color: transparent;
-  }
-  50% {
-    background-color: var(--score-highlight-bg);
-    transform: scale(1.05);
-  }
-}
-
 /* Sport-specific score styles */
 .baseball-score {
   color: var(--baseball-primary);
@@ -186,9 +149,4 @@
     transition: none;
   }
   
-  .team-score.score-changed,
-  .team-score.score-highlight {
-    animation: none;
-    background-color: var(--score-change-bg);
-  }
 }

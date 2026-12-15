@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import BaseGameTile from './BaseGameTile';
+import { formatScore } from '../../utils/gameHelpers';
 import { useSoccerTimeline } from '../../hooks/useSoccerTimeline';
 import { SoccerTimeline } from '../shared/SoccerTimeline';
 import './GameTiles.soccer.css';
@@ -128,7 +129,7 @@ const SoccerGameTile = (props) => {
     return (
       <div className="soccer-score">
         <div className={`team-score ${animationClass}`}>
-          {team.score || '0'}
+          {formatScore(team, game.status)}
         </div>
         {isPenaltyShootout && team.shootoutScore != null && (
           <div className="penalties">

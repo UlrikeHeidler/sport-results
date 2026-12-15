@@ -20,6 +20,10 @@ const PERSPECTIVE_COURT_TOP = 120;
 const PERSPECTIVE_COURT_H = 130;
 const SENTINEL = -214748340;
 const MADE_SHOT_COLOR = '#3182ce';
+// Filled markers (made, foul) use this radius; the turnover ring is drawn one unit smaller because its
+// 2px stroke is centred on the circle, so every circle ends up with the same outer diameter.
+const MARKER_RADIUS = 8;
+const TURNOVER_RING_RADIUS = MARKER_RADIUS - 1;
 
 const isValidCoord = (c) =>
   c?.x != null && c?.y != null && c.x !== SENTINEL && c.y !== SENTINEL;
@@ -174,7 +178,7 @@ function markerInteraction({ label, onActivate, onDeactivate, onFocusActivate })
   };
 }
 
-function MadeMarker({ sx, sy, opacity, r = 9, label, onActivate, onDeactivate, onFocusActivate }) {
+function MadeMarker({ sx, sy, opacity, r = MARKER_RADIUS, label, onActivate, onDeactivate, onFocusActivate }) {
   return (
     <g
       {...markerInteraction({ label, onActivate, onDeactivate, onFocusActivate })}
@@ -199,8 +203,8 @@ function MissedMarker({ sx, sy, opacity, isBlocked, label, onActivate, onDeactiv
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
     >
-      <line x1={-s} y1={-s} x2={s} y2={s} stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
-      <line x1={s} y1={-s} x2={-s} y2={s} stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
+      <line x1={-s} y1={-s} x2={s} y2={s} className="bball-mark-ink" strokeWidth="2" strokeLinecap="round" />
+      <line x1={s} y1={-s} x2={-s} y2={s} className="bball-mark-ink" strokeWidth="2" strokeLinecap="round" />
       <circle r={9} fill="transparent" />
     </g>
   );
@@ -215,8 +219,8 @@ function TurnoverMarker({ sx, sy, opacity, label, onActivate, onDeactivate, onFo
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
     >
-      <circle r="7" fill="none" stroke="#1a1a1a" strokeWidth="2" />
-      <circle r="11" fill="transparent" />
+      <circle r={TURNOVER_RING_RADIUS} fill="none" className="bball-mark-ink" strokeWidth="2" />
+      <circle r={MARKER_RADIUS + 4} fill="transparent" />
     </g>
   );
 }
@@ -230,8 +234,8 @@ function FoulMarker({ sx, sy, opacity, label, onActivate, onDeactivate, onFocusA
       opacity={opacity}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
     >
-      <circle r="7" fill="#e53e3e" stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
-      <circle r="11" fill="transparent" />
+      <circle r={MARKER_RADIUS} fill="#e53e3e" stroke="rgba(0,0,0,0.3)" strokeWidth="0.8" />
+      <circle r={MARKER_RADIUS + 4} fill="transparent" />
     </g>
   );
 }
@@ -489,20 +493,20 @@ export function BasketballCourt({ plays = [], isLive, game }) {
         </span>
         <span className="bball-legend-item">
           <svg width="16" height="16" viewBox="-8 -8 16 16">
-            <line x1="-5" y1="-5" x2="5" y2="5" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
-            <line x1="5" y1="-5" x2="-5" y2="5" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
+            <line x1="-5" y1="-5" x2="5" y2="5" className="bball-legend-ink" strokeWidth="2" strokeLinecap="round" />
+            <line x1="5" y1="-5" x2="-5" y2="5" className="bball-legend-ink" strokeWidth="2" strokeLinecap="round" />
           </svg>
           Missed
         </span>
         <span className="bball-legend-item">
           <svg width="16" height="16" viewBox="-8 -8 16 16">
-            <circle r="6" fill="none" stroke="#1a1a1a" strokeWidth="2" />
+            <circle r="6" fill="none" className="bball-legend-ink" strokeWidth="2" />
           </svg>
           Turnover / Steal
         </span>
         <span className="bball-legend-item">
           <svg width="16" height="16" viewBox="-8 -8 16 16">
-            <circle r="6" fill="#e53e3e" stroke="rgba(0,0,0,0.25)" strokeWidth="0.8" />
+            <circle r="7" fill="#e53e3e" stroke="rgba(0,0,0,0.25)" strokeWidth="0.8" />
           </svg>
           Foul
         </span>

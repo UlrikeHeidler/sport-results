@@ -90,6 +90,13 @@
   letter-spacing: 0.02em;
 }
 
+/* Missed / turnover markers. On the court (light floor in both themes) they stay near-black;
+   the legend sits on the page background, so its copies switch to a light ink in dark mode. */
+.bball-mark-ink,
+.bball-legend-ink {
+  stroke: #1a1a1a;
+}
+
 /* ── Tooltip ────────────────────────────────────────────────────────────── */
 
 .court-tooltip {
@@ -338,6 +345,10 @@
 
 [data-theme="dark"] .bball-court-container {
   background: #2a1f14;
+}
+
+[data-theme="dark"] .bball-legend-ink {
+  stroke: #e5e7eb;
 }
 
 [data-theme="dark"] .bball-play.is-score {

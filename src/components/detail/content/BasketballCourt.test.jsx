@@ -8,6 +8,25 @@ describe('BasketballCourt', () => {
     awayTeam: { id: 'away', abbreviation: 'AWY', logo: '/away.png' }
   };
 
+  it('draws made, foul and turnover circles with the same outer radius', () => {
+    const plays = [
+      { id: 'm', team: { id: 'home' }, shootingPlay: true, scoringPlay: true, scoreValue: 2,
+        coordinate: { x: 25, y: 70 }, type: { text: 'Jump Shot' } },
+      { id: 'f', team: { id: 'home' }, coordinate: { x: 20, y: 60 }, type: { text: 'Personal Foul' }, text: 'Personal foul' },
+      { id: 't', team: { id: 'away' }, coordinate: { x: 30, y: 30 }, type: { text: 'Turnover' }, text: 'Bad pass turnover' }
+    ];
+    const { container } = render(<BasketballCourt plays={plays} game={game} isLive />);
+    const outer = (sel) => {
+      const c = container.querySelector(`${sel} circle`);
+      expect(c, sel).not.toBeNull();
+      return Number(c.getAttribute('r')) + (c.getAttribute('fill') === 'none' ? Number(c.getAttribute('stroke-width')) / 2 : 0);
+    };
+    const made = outer('.made-shot-marker');
+    expect(made).toBeGreaterThan(0);
+    expect(outer('.foul-marker')).toBe(made);
+    expect(outer('.turnover-marker')).toBe(made);
+  });
+
   it('removes court labels and shows made shots as same-size solid markers', () => {
     const plays = [
       {
@@ -34,7 +53,7 @@ describe('BasketballCourt', () => {
 
     const madeMarker = container.querySelector('.made-shot-marker');
     expect(madeMarker.querySelector('image')).toBeNull();
-    expect(madeMarker.querySelector('circle').getAttribute('r')).toBe('9');
+    expect(madeMarker.querySelector('circle').getAttribute('r')).toBe('8');
     expect(madeMarker.querySelector('circle').getAttribute('fill')).toBe('#3182ce');
     expect(container.querySelector('.bball-court-legend circle').getAttribute('fill')).toBe('#3182ce');
 

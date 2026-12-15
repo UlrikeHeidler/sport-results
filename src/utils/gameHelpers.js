@@ -6,9 +6,19 @@
 import { 
   isGameFinal, 
   isGameOngoing,
+  isGameScheduled as isGameNotStarted,
   getLeagueColors,
   getLeagueInfo 
 } from '../config/constants';
+
+/**
+ * Score text for a team tile: "-" before the game has started (ESPN reports 0-0 then), otherwise
+ * the score, with a missing/empty score shown as "0".
+ */
+export const formatScore = (team, status) => {
+  if (isGameNotStarted(status)) return '-';
+  return team?.score || '0';
+};
 
 /**
  * Get ordinal suffix for numbers (1st, 2nd, 3rd, 4th, etc.)
@@ -219,9 +229,20 @@ export {
  */
 export const isPlayoffSeasonType = (seasonType) => {
   if (!seasonType) return false;
+  if (isBowlSeasonType(seasonType)) return false;
   const slug = typeof seasonType.slug === 'string' ? seasonType.slug.toLowerCase() : '';
   return seasonType.type === 3 || slug === 'post-season' || slug.includes('playoff');
 };
+
+/**
+ * NCAAF bowl-season game: ESPN files it under the generic postseason type, but the event
+ * headline names a bowl and not the College Football Playoff (CFP games like the Rose Bowl
+ * quarterfinal mention both, and count as playoffs).
+ */
+export function isBowlSeasonType(seasonType) {
+  const headline = typeof seasonType?.headline === 'string' ? seasonType.headline : '';
+  return /\bbowl\b/i.test(headline) && !/\bplayoffs?\b/i.test(headline);
+}
 
 /**
  * A scheduled game of a playoff series that is already decided (e.g. Game 3 after a 2-0 sweep in a

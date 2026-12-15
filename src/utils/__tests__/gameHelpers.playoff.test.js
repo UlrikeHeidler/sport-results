@@ -1,5 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { isPlayoffSeasonType } from '../gameHelpers';
+import { isPlayoffSeasonType, isBowlSeasonType } from '../gameHelpers';
+
+describe('NCAAF bowl vs playoff', () => {
+  const post = (headline) => ({ type: 3, slug: 'post-season', headline });
+
+  it('treats a regular bowl as bowl, not playoffs', () => {
+    expect(isBowlSeasonType(post('Pop-Tarts Bowl'))).toBe(true);
+    expect(isPlayoffSeasonType(post('Pop-Tarts Bowl'))).toBe(false);
+  });
+
+  it.each([
+    'College Football Playoff Quarterfinal at the Rose Bowl Presented by Prudential',
+    'College Football Playoff First Round Game',
+  ])('treats %s as playoffs', (h) => {
+    expect(isBowlSeasonType(post(h))).toBe(false);
+    expect(isPlayoffSeasonType(post(h))).toBe(true);
+  });
+
+  it.each([[null], [undefined], [42], [{}], [['Bowl']], ['<img src=x onerror=alert(1)>']])(
+    'hostile/missing headline %j is not a bowl and falls back to playoffs', (h) => {
+      expect(isBowlSeasonType(post(h))).toBe(false);
+      expect(isPlayoffSeasonType(post(h))).toBe(true);
+    });
+
+  it('does not mark non-postseason games with a bowl headline as playoffs', () => {
+    expect(isPlayoffSeasonType({ type: 2, slug: 'regular-season', headline: 'X Bowl' })).toBe(false);
+  });
+});
 
 describe('isPlayoffSeasonType', () => {
   it.each([

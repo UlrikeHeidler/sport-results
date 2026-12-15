@@ -667,8 +667,9 @@ html {
   color: #999;
 }
 
-.team-score.score-changed {
-  animation: pulse 15s ease-in-out;
+/* Dark mode: #333 would make the winner the dimmest number on the tile, so the winner is the bright one. */
+[data-theme="dark"] .game-tile.final .team.winner .team-score {
+  color: var(--score-color);
 }
 
 @keyframes pulse {
@@ -1970,4 +1971,53 @@ input:focus-visible {
 ::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 5px;
+}
+/* Live games popup (footer) */
+.live-games-info {
+  position: relative;
+  display: inline-block;
+}
+
+.live-games-trigger {
+  background: none;
+  border: 0;
+  padding: 0 0.15rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.live-games-popup {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  margin: 0 0 0.25rem;
+  padding: 0.5rem 0.75rem;
+  list-style: none;
+  text-align: left;
+  white-space: nowrap;
+  max-height: 50vh;
+  overflow-y: auto;
+  background: var(--card-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.live-games-popup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-games-group + .live-games-group {
+  margin-top: 0.4rem;
+}
+
+.live-games-league {
+  font-weight: 600;
+  font-size: 0.85em;
+  color: var(--text-color);
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import BaseGameTile from './BaseGameTile';
+import { formatScore } from '../../utils/gameHelpers';
 import './GameTiles.basketball.css';
 
 // Module-level store: survives component unmount/remount (e.g. opening detail view)
@@ -106,24 +107,22 @@ const BasketballGameTile = (props) => {
     return (
       <div className="win-prob-graph" style={{ margin: '0', width: '100%' }}>
         {/* <div style={{ fontSize: '0.8rem', marginBottom: 2 }} title="The x-axis shows game time (clock at each play/event)">Win Probability Differential <span style={{fontSize:'0.7em',color:'#888'}}>(x-axis: game time at each play)</span></div> */}
-        <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} style={{ background: '#f8f9fa', borderRadius: 6, border: '1px solid #eee', width: '100%' }} preserveAspectRatio="none">
+        <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} className="win-prob-svg" style={{ width: '100%' }} preserveAspectRatio="none">
           {/* Fill area above center for home favored */}
-          <polyline points={areaHome} fill="none" stroke="#667eea" strokeWidth="0" />
           <polygon points={`${areaHome} ${xForTime(timesSec[timesSec.length-1])},${centerY} ${xForTime(timesSec[0])},${centerY}`}
-            fill="#e3eafe" opacity="0.6" />
+            className="win-prob-area-home" opacity="0.6" />
           {/* Fill area below center for away favored */}
-          <polyline points={areaAway} fill="none" stroke="#d32f2f" strokeWidth="0" />
           <polygon points={`${areaAway} ${xForTime(timesSec[timesSec.length-1])},${centerY} ${xForTime(timesSec[0])},${centerY}`}
-            fill="#ffd6d6" opacity="0.6" />
+            className="win-prob-area-away" opacity="0.6" />
           {/* Differential line */}
-          <polyline points={points} fill="none" stroke="#333" strokeWidth="2" />
+          <polyline points={points} fill="none" className="win-prob-line" strokeWidth="2" />
           {/* Center axis (50/50) */}
-          <line x1={pad} y1={centerY} x2={width-pad} y2={centerY} stroke="#bbb" strokeWidth="1" strokeDasharray="2,2" />
+          <line x1={pad} y1={centerY} x2={width-pad} y2={centerY} className="win-prob-axis" strokeWidth="1" strokeDasharray="2,2" />
           {/* X-axis ticks/labels */}
           {tickLabels.map((tick, i) => (
             <g key={i}>
-              <line x1={tick.x} y1={height-pad} x2={tick.x} y2={height-pad+4} stroke="#bbb" strokeWidth="1" />
-              <text x={tick.x} y={height} fontSize="9" textAnchor="middle" fill="#888">{tick.label}</text>
+              <line x1={tick.x} y1={height-pad} x2={tick.x} y2={height-pad+4} className="win-prob-axis" strokeWidth="1" />
+              <text x={tick.x} y={height} fontSize="9" textAnchor="middle" className="win-prob-tick">{tick.label}</text>
             </g>
           ))}
         </svg>
@@ -159,7 +158,7 @@ const BasketballGameTile = (props) => {
     return (
       <div className="basketball-score">
         <div className={`team-score ${animationClass}`}>
-          {team.score || '0'}
+          {formatScore(team, game.status)}
         </div>
       </div>
     );

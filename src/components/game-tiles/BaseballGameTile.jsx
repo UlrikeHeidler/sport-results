@@ -1,6 +1,7 @@
 
 import React from 'react';
 import BaseGameTile from './BaseGameTile';
+import { formatScore } from '../../utils/gameHelpers';
 import './GameTiles.baseball.css';
 
 const BaseballGameTile = (props) => {
@@ -12,7 +13,7 @@ const BaseballGameTile = (props) => {
     const animationClass = animations && animations[isHome ? 'homeScore' : 'awayScore'] ? 'score-changed' : '';
     return (
       <div className={`team-score ${animationClass}`}>
-        {team.score || '0'}
+        {formatScore(team, game.status)}
         {situation?.inningScores?.[isHome ? 'home' : 'away'] && (
           <div className="inning-scores">
             {situation.inningScores[isHome ? 'home' : 'away'].join(' ')}

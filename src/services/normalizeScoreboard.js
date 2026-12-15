@@ -2,6 +2,15 @@ import { normalizeSituation } from './normalizeSituation';
 import { normalizeStatus } from './normalizeStatus';
 import { safeImageUrl } from '../utils/safeUrl';
 
+const MAX_HEADLINE_LENGTH = 200;
+
+const getEventHeadline = competition => {
+  const note = Array.isArray(competition?.notes)
+    ? competition.notes.find(item => item?.type === 'event' && typeof item.headline === 'string')
+    : null;
+  return note ? note.headline.slice(0, MAX_HEADLINE_LENGTH) : null;
+};
+
 /**
  * Convert an ESPN scoreboard response into the app's game model.
  */
@@ -67,7 +76,15 @@ export const normalizeScoreboard = (data, league) => {
         league: league.toUpperCase(),
         snapshotFetchedAt,
         seasonYear: data.leagues?.[0]?.season?.year ?? event.season?.year ?? null,
-        seasonType: event.season ? { type: event.season.type, slug: event.season.slug } : null,
+        seasonType: event.season
+          ? {
+              type: event.season.type,
+              slug: event.season.slug,
+              // ESPN reports every NCAAF postseason game as season type 3; only the event note
+              // ("Pop-Tarts Bowl" vs "College Football Playoff Quarterfinal ...") tells them apart.
+              headline: getEventHeadline(competition),
+            }
+          : null,
         status: normalizeStatus(competition?.status),
         broadcast: competition?.broadcast || null,
         homeTeam: {

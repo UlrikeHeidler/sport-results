@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import BaseGameTile from './BaseGameTile';
+import { formatScore } from '../../utils/gameHelpers';
 import './GameTiles.hockey.css';
 import { fetchGameSummary } from '../../services/sportsApi';
 import { normalizeGameSummary } from '../../services/normalizeGameSummary';
@@ -187,7 +188,7 @@ const HockeyGameTile = (props) => {
     return (
       <div className="hockey-score">
         <div className={`team-score ${animationClass}`}>
-          {team.score || '0'}
+          {formatScore(team, game.status)}
         </div>
         {shotCount != undefined && (
           <div className="shots-count">({shotCount})</div>

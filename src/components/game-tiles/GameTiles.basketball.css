@@ -10,3 +10,33 @@
 .team-fouls { display:flex; justify-content:space-between; margin-top:0.25rem; }
 .quarter-scores { display:flex; gap:0.5rem; justify-content:center; font-size:0.85rem; color:#666; margin-top:0.25rem; }
 .quarter-score { background: rgba(0,0,0,0.05); padding:0.15rem 0.3rem; border-radius:3px; }
+
+[data-theme="dark"] .basketball-info {
+  background: transparent;
+  border: none;
+}
+[data-theme="dark"] .basketball-info .penalties,
+[data-theme="dark"] .basketball-info .quarter-scores { color: #9ca3af; }
+[data-theme="dark"] .basketball-info .quarter-score { background: rgba(255,255,255,0.08); }
+
+/* Win-probability differential graph */
+.win-prob-svg {
+  background: #f8f9fa;
+  border-radius: 6px;
+  border: 1px solid #eee;
+}
+.win-prob-area-home { fill: #e3eafe; }
+.win-prob-area-away { fill: #ffd6d6; }
+.win-prob-line { stroke: #333; }
+.win-prob-axis { stroke: #bbb; }
+.win-prob-tick { fill: #888; }
+
+[data-theme="dark"] .win-prob-svg {
+  background: var(--tile-bg-secondary, #1f2937);
+  border-color: var(--tile-border, #374151);
+}
+[data-theme="dark"] .win-prob-area-home { fill: #3b5bdb; }
+[data-theme="dark"] .win-prob-area-away { fill: #c0392b; }
+[data-theme="dark"] .win-prob-line { stroke: #e5e7eb; }
+[data-theme="dark"] .win-prob-axis { stroke: #6b7280; }
+[data-theme="dark"] .win-prob-tick { fill: #9ca3af; }

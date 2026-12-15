@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useId } from 'react';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import GameTile from '../game-tiles/GameTileFactory';
 import DetailPane from '../detail/DetailPane';
-import { OPENLIGADB_LEAGUES } from '../../config/constants';
+import { OPENLIGADB_LEAGUES, LEAGUE_INFO } from '../../config/constants';
 import { isFavoriteGame } from '../../services/gameUtils';
 import './DateNavigation.css';
 
@@ -181,6 +181,62 @@ const GamesContent = ({
   );
 };
 
+const getLeagueEmoji = (league) => {
+  const key = typeof league === 'string' ? league.toLowerCase() : '';
+  return Object.hasOwn(LEAGUE_INFO, key) ? LEAGUE_INFO[key].emoji : '🏆';
+};
+
+const LiveGamesIndicator = ({ liveGames, count }) => {
+  const [open, setOpen] = useState(false);
+  const popupId = useId();
+  const games = Array.isArray(liveGames) ? liveGames : [];
+  // Group by league, keeping the order in which each league first appears.
+  const groupMap = new Map();
+  games.forEach(game => {
+    if (!groupMap.has(game.league)) groupMap.set(game.league, []);
+    groupMap.get(game.league).push(game);
+  });
+  const groups = [...groupMap];
+
+  return (
+    <p
+      className="live-games-info"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}
+    >
+      <button
+        type="button"
+        className="live-games-trigger"
+        aria-label="Show live games"
+        aria-expanded={open}
+        aria-controls={popupId}
+        onClick={() => setOpen(value => !value)}
+        onBlur={() => setOpen(false)}
+      >
+        🔴
+      </button>{' '}
+      {count} live game{count !== 1 ? 's' : ''} active
+      {open && games.length > 0 && (
+        <div id={popupId} className="live-games-popup" role="group" aria-label="Live games">
+          {groups.map(([league, leagueGames]) => (
+            <div key={league} className="live-games-group">
+              <div className="live-games-league">{getLeagueEmoji(league)} {league}</div>
+              <ul>
+                {leagueGames.map(game => (
+                  <li key={game.id}>
+                    {game.awayTeam?.abbreviation} @ {game.homeTeam?.abbreviation}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </p>
+  );
+};
+
 const ActiveGameLayout = ({
   filteredGames,
   settings,
@@ -189,6 +245,7 @@ const ActiveGameLayout = ({
   useIncrementalMode,
   updateFrequency,
   liveGamesCount,
+  liveGames = [],
   onForceRefresh,
   recordsOverlay,
   pinnedIds,
@@ -243,7 +300,7 @@ const ActiveGameLayout = ({
             : `Updates every ${settings.refreshInterval} seconds`}
         </p>
         {useIncrementalMode && liveGamesCount > 0 && (
-          <p>🔴 {liveGamesCount} live game{liveGamesCount !== 1 ? 's' : ''} active</p>
+          <LiveGamesIndicator liveGames={liveGames} count={liveGamesCount} />
         )}
       </div>
     </div>

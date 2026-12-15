@@ -90,6 +90,7 @@
 
 .hockey-rink-legend {
   display: flex;
+  justify-content: center;
   gap: 0.75rem;
   margin-top: 0.4rem;
   flex-wrap: wrap;
@@ -104,8 +105,9 @@
 }
 
 .rink-legend-dot {
-  width: 8px;
-  height: 8px;
+  /* 14px matches the basketball legend circles (r=7 in a 16px box) */
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   flex-shrink: 0;
 }

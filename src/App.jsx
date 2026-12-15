@@ -92,6 +92,7 @@ function App() {
     recentChanges,
     changeSummary,
     liveGamesCount,
+    liveGames,
     updateFrequency
   } = useIncrementalUpdates(
     settings.selectedLeagues,
@@ -486,6 +487,7 @@ function App() {
         useIncrementalMode={useIncrementalMode}
         updateFrequency={updateFrequency}
         liveGamesCount={liveGamesCount}
+        liveGames={liveGames}
         onForceRefresh={handleForceRefresh}
         recordsOverlay={recordsOverlay}
         pinnedIds={pinnedIds}
