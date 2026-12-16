@@ -459,11 +459,9 @@ function DrivesList({ drives, teams }) {
 }
 
 function TeamStats({ teams }) {
-  if (!teams?.length) return null;
-
-  const away = teams.find(t => t.homeAway === 'away');
-  const home = teams.find(t => t.homeAway === 'home');
-  if (!away || !home) return null;
+  const away = Array.isArray(teams) ? teams.find(t => t?.homeAway === 'away') : null;
+  const home = Array.isArray(teams) ? teams.find(t => t?.homeAway === 'home') : null;
+  if (!away || !home) return <div className="detail-empty">No team stats available</div>;
 
   const statKeys = [
     { name: 'totalYards', label: 'Total Yards' },
@@ -483,7 +481,6 @@ function TeamStats({ teams }) {
 
   return (
     <>
-      <div className="detail-section-title">Team Stats</div>
       <div className="team-stats">
         <div className="stat-row">
           <span className="stat-row-away">{away.team?.abbreviation}</span>
@@ -516,60 +513,91 @@ const PS_GROUPS = [
   { key: 'defensive', label: 'Defense',   keep: ['TOT','SACKS','TFL','PD','INT'] },
 ];
 
-function PlayerTeamCol({ group }) {
-  if (!group?.athletes?.length) return <div className="ps-col" />;
+// Jersey numbers come straight from the API: only a plain 1-3 digit number is shown.
+export function formatJerseyNumber(jersey) {
+  const text = typeof jersey === 'number' ? String(jersey) : typeof jersey === 'string' ? jersey.trim() : '';
+  return /^\d{1,3}$/.test(text) ? text : '';
+}
 
+// Same table layout as the hockey player stats (see HockeyDetailContent).
+function PlayerStatTable({ group }) {
   // Filter columns to the whitelist; record which indices to show
-  const allLabels = group.labels ?? [];
-  const keep = PS_GROUPS.find(g => g.key === group.name)?.keep ?? allLabels;
+  const allLabels = Array.isArray(group?.labels) ? group.labels : [];
+  const keep = PS_GROUPS.find(g => g.key === group?.name)?.keep ?? allLabels;
   const colIdx = keep
     .map(lbl => allLabels.indexOf(lbl))
     .filter(i => i !== -1);
   const shownLabels = colIdx.map(i => allLabels[i]);
 
   return (
-    <div className="ps-col">
-      <div className="ps-col-hdr">
-        <span className="ps-pname" />
-        {shownLabels.map((lbl, i) => <span key={i} className="ps-stat">{lbl}</span>)}
-      </div>
-      {group.athletes.map((a, i) => (
-        <div key={i} className="ps-row">
-          <span className="ps-pname">{a.athlete?.shortName ?? a.athlete?.displayName ?? '?'}</span>
-          {colIdx.map((si, j) => <span key={j} className="ps-stat">{a.stats?.[si] || '—'}</span>)}
-        </div>
-      ))}
+    <div className="football-player-table-wrap">
+      <table className="football-player-table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Player</th>
+            {shownLabels.map((lbl, i) => <th scope="col" key={i}>{lbl}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {group.athletes.map((a, i) => (
+            <tr key={a?.athlete?.id ?? i}>
+              <td className="football-player-num">{formatJerseyNumber(a?.athlete?.jersey)}</td>
+              <td className="football-player-name">{a?.athlete?.shortName ?? a?.athlete?.displayName ?? '?'}</td>
+              {colIdx.map((si, j) => <td key={j}>{a?.stats?.[si] || '—'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function PlayerStats({ players, teams }) {
-  if (!players?.length) return null;
+// One tab per team, labelled with the team abbreviation (away first), like the hockey detail view.
+const MAX_TAB_LABEL = 8;
 
-  const away = teams?.find(t => t.homeAway === 'away')?.team;
-  const home = teams?.find(t => t.homeAway === 'home')?.team;
-  const awayData = players.find(p => p.team?.id === away?.id);
-  const homeData = players.find(p => p.team?.id === home?.id);
+export function getPlayerTabs(teams, game) {
+  const entry = (side) => {
+    const fromBoxscore = Array.isArray(teams) ? teams.find(t => t?.homeAway === side)?.team : null;
+    const fromGame = side === 'away' ? game?.awayTeam : game?.homeTeam;
+    const team = fromBoxscore ?? fromGame ?? null;
+    const name = [
+      fromBoxscore?.abbreviation, fromBoxscore?.shortDisplayName, fromBoxscore?.displayName,
+      fromGame?.abbreviation, fromGame?.shortDisplayName, fromGame?.displayName,
+    ].find(value => typeof value === 'string' && value.trim());
+    return {
+      key: `players-${side}`,
+      label: (name ?? (side === 'away' ? 'Away' : 'Home')).trim().slice(0, MAX_TAB_LABEL),
+      team,
+    };
+  };
+  return [entry('away'), entry('home')];
+}
+
+function PlayerStats({ players, team }) {
+  const teamData = Array.isArray(players) && team?.id != null
+    ? players.find(p => p?.team?.id != null && String(p.team.id) === String(team.id))
+    : null;
+  const groups = PS_GROUPS
+    .map(({ key, label }) => ({
+      key,
+      label,
+      group: Array.isArray(teamData?.statistics)
+        ? teamData.statistics.find(stat => stat?.name === key)
+        : null,
+    }))
+    .filter(({ group }) => group?.athletes?.length);
+
+  if (!groups.length) return <div className="detail-empty">No player stats available</div>;
 
   return (
-    <div className="player-stats">
-      {PS_GROUPS.map(({ key, label }) => {
-        const ag = awayData?.statistics?.find(s => s.name === key);
-        const hg = homeData?.statistics?.find(s => s.name === key);
-        if (!ag?.athletes?.length && !hg?.athletes?.length) return null;
-        const ref = ag ?? hg;
-        return (
-          <div key={key} className="ps-group">
-            <div className="ps-group-hdr">
-              <span className="ps-group-title">{label}</span>
-            </div>
-            <div className="ps-cols">
-              <PlayerTeamCol group={ag ? { ...ag, name: key } : null} />
-              <PlayerTeamCol group={hg ? { ...hg, name: key } : null} />
-            </div>
-          </div>
-        );
-      })}
+    <div className="football-player-stat-groups">
+      {groups.map(({ key, label, group }) => (
+        <section key={key} className="football-player-stat-group">
+          <h3 className="football-player-stat-title">{label}</h3>
+          <PlayerStatTable group={{ ...group, name: key }} />
+        </section>
+      ))}
     </div>
   );
 }
@@ -584,10 +612,17 @@ export function getFootballLastPlay(data) {
   return data?.scoringPlays?.at(-1) ?? null;
 }
 
+const FOOTBALL_TABS = [
+  { key: 'scoring', label: 'Scoring' },
+  { key: 'drives',  label: 'Drives' },
+  { key: 'team',    label: 'Team Stats' },
+];
+
 const FootballDetailContent = ({ data, game }) => {
   const teams = data?.boxscore?.teams;
   const [activeTab, setActiveTab] = useState('scoring');
-  const [statsTab, setStatsTab] = useState('team');
+  const playerTabs = useMemo(() => getPlayerTabs(teams, game), [teams, game]);
+  const tabs = [...FOOTBALL_TABS, ...playerTabs];
 
   const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
   const isLive = detailState ? detailState === 'in' : (game?.status?.state === 'in');
@@ -604,31 +639,24 @@ const FootballDetailContent = ({ data, game }) => {
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
       <LineScore scoring={data?.scoring} teams={teams} />
       <CurrentDriveVisual data={data} teams={teams} game={game} />
-      <div className="detail-tabs">
-        <button
-          className={`detail-tab${activeTab === 'scoring' ? ' detail-tab--active' : ''}`}
-          onClick={() => setActiveTab('scoring')}
-        >Scoring</button>
-        <button
-          className={`detail-tab${activeTab === 'drives' ? ' detail-tab--active' : ''}`}
-          onClick={() => setActiveTab('drives')}
-        >Drives</button>
+      <div className="detail-tabs" role="tablist" aria-label="Football game details">
+        {tabs.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === key}
+            className={`detail-tab${activeTab === key ? ' detail-tab--active' : ''}`}
+            onClick={() => setActiveTab(key)}
+          >{label}</button>
+        ))}
       </div>
       {activeTab === 'scoring' && <ScoringPlays plays={data?.scoringPlays} />}
-      {activeTab === 'drives' && <DrivesList drives={data?.drives} teams={teams} />}
-      <div className="stats-tab-toggle">
-        <button
-          className={`stats-tab${statsTab === 'team' ? ' stats-tab--active' : ''}`}
-          onClick={() => setStatsTab('team')}
-        >Team Stats</button>
-        <button
-          className={`stats-tab${statsTab === 'players' ? ' stats-tab--active' : ''}`}
-          onClick={() => setStatsTab('players')}
-        >Players</button>
-      </div>
-      {statsTab === 'team'    && <TeamStats teams={teams} />}
-      {statsTab === 'players' && <PlayerStats players={data?.boxscore?.players} teams={teams} />}
-      
+      {activeTab === 'drives'  && <DrivesList drives={data?.drives} teams={teams} />}
+      {activeTab === 'team'    && <TeamStats teams={teams} />}
+      {playerTabs.map(({ key, team }) => activeTab === key && (
+        <PlayerStats key={key} players={data?.boxscore?.players} team={team} />
+      ))}
     </>
   );
 };
