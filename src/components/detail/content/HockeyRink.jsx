@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import rinkSvg from '../../../../public/bg-rink.svg';
 import { ShootoutTracker } from '../../shared/ShootoutTracker';
 import './HockeyRink.css';
@@ -18,36 +18,49 @@ function toSvg(x, y) {
 const PERIOD_LABEL = p => p === 4 ? 'OT' : p === 5 ? 'SO' : `P${p}`;
 
 function classifyPlay(play) {
-  const t = (play.type?.text || '').toLowerCase();
+  const type = play.type ?? {};
+  const t = String(type.text ?? '').toLowerCase();
   if (play.scoringPlay || t === 'goal') return 'goal';
-  if (t.includes('shot on')) return 'shot';
   if (t.includes('missed')) return 'missed';
   if (t.includes('blocked')) return 'blocked';
+  // ESPN sends plain "Shot"; older feeds said "Shot on Goal"
+  if (/\bshot\b/.test(t)) return 'shot';
   if (t.includes('hit')) return 'hit';
-  if (t.includes('penalty')) return 'penalty';
-  if (t.includes('faceoff') || t.includes('face-off')) return 'faceoff';
+  // Penalties arrive under the infraction name ("Tripping"), with the minutes on the type
+  if (t.includes('penalty') || type.penaltyMinutes != null || type.penaltyType != null) return 'penalty';
+  if (/face[\s-]?off/.test(t)) return 'faceoff';
+  if (t.includes('stoppage')) return 'stoppage';
   if (t.includes('giveaway')) return 'giveaway';
   if (t.includes('takeaway')) return 'takeaway';
   return 'other';
 }
 
+// `r` is the marker radius in on-screen pixels. The map converts it to SVG units for the current
+// rink width, and the legend draws the same pixel size, so a legend dot is exactly as big as its marker.
 const MARKER_CFG = {
   goal:     { color: '#1a1a1a', r: 8   },
-  shot:     { color: '#3182ce', r: 5 },
-  missed:   { color: '#3182ce', r: 5 },
-  blocked:  { color: '#3182ce', r: 5 },
-  hit:      { color: '#ed8936', r: 5 },
-  penalty:  { color: '#d97706', r: 5 },
-  faceoff:  { color: '#a0aec0', r: 3 },
-  giveaway: { color: '#805ad5', r: 5 },
-  takeaway: { color: '#805ad5', r: 5 },
-  other:    { color: '#cbd5e0', r: 3 },
+  shot:     { color: '#3182ce', r: 7 },
+  missed:   { color: '#3182ce', r: 7 },
+  blocked:  { color: '#3182ce', r: 7 },
+  hit:      { color: '#ed8936', r: 7 },
+  penalty:  { color: '#d97706', r: 7 },
+  faceoff:  { color: '#a0aec0', r: 4.5 },
+  stoppage: { color: '#a0aec0', r: 4.5 },
+  giveaway: { color: '#805ad5', r: 7 },
+  takeaway: { color: '#805ad5', r: 7 },
+  other:    { color: '#cbd5e0', r: 4.5 },
 };
 
+// SVG units per on-screen pixel for a rink rendered `widthPx` wide (the SVG scales uniformly).
+const DEFAULT_UNIT = RINK_W / 270; // a typical rink width until the real one is measured
+export function getMarkerUnit(widthPx) {
+  return Number.isFinite(widthPx) && widthPx > 0 ? RINK_W / widthPx : DEFAULT_UNIT;
+}
+
 // Hockey puck viewed from a slight angle — two stacked ellipses with a highlight
-function PuckMarker({ sx, sy, alpha, onActivate, onDeactivate }) {
+function PuckMarker({ sx, sy, unit, alpha, onActivate, onDeactivate }) {
   return (
-    <g transform={`translate(${sx},${sy})`} opacity={alpha}
+    <g transform={`translate(${sx},${sy}) scale(${unit})`} opacity={alpha}
       style={{ cursor: 'pointer', pointerEvents: 'all' }}
       onMouseEnter={onActivate} onMouseLeave={onDeactivate}
       onClick={onActivate}
@@ -78,14 +91,14 @@ function WhistleMarker({ sx, sy, alpha, onActivate, onDeactivate }) {
   );
 }
 
-function Marker({ play, alpha, onActivate, onDeactivate }) {
+function Marker({ play, unit, alpha, onActivate, onDeactivate }) {
   const c = play.coordinate;
   if (c?.x == null || c?.y == null) return null;
 
   const { sx, sy } = toSvg(c.x, c.y);
   const kind = classifyPlay(play);
 
-  if (kind === 'goal') return <PuckMarker sx={sx} sy={sy} alpha={alpha} onActivate={onActivate} onDeactivate={onDeactivate} />;
+  if (kind === 'goal') return <PuckMarker sx={sx} sy={sy} unit={unit} alpha={alpha} onActivate={onActivate} onDeactivate={onDeactivate} />;
   if (kind === 'penalty') return <WhistleMarker sx={sx} sy={sy} alpha={alpha} onActivate={onActivate} onDeactivate={onDeactivate} />;
 
   const { color, r } = MARKER_CFG[kind] ?? MARKER_CFG.other;
@@ -94,8 +107,8 @@ function Marker({ play, alpha, onActivate, onDeactivate }) {
       onMouseEnter={onActivate} onMouseLeave={onDeactivate}
       onClick={onActivate}
     >
-      <circle cx={sx} cy={sy} r={r} fill={color} stroke="rgba(255,255,255,0.7)" strokeWidth="0.8" />
-      <circle cx={sx} cy={sy} r={Math.max(r + 3, 6)} fill="transparent" />
+      <circle cx={sx} cy={sy} r={r * unit} fill={color} stroke="rgba(255,255,255,0.7)" strokeWidth={0.8 * unit} />
+      <circle cx={sx} cy={sy} r={Math.max(r + 3, 8) * unit} fill="transparent" />
     </g>
   );
 }
@@ -128,6 +141,7 @@ const LEGEND = [
   { kind: 'hit',      label: 'Hit'     },
   { kind: 'penalty',  label: 'Penalty',  custom: <LegendWhistle /> },
   { kind: 'giveaway', label: 'Give/Takeaway' },
+  { kind: 'faceoff',  label: 'Face-off/Stoppage' },
 ];
 
 // Resolve the team logo for a play using homeAway, team id, or participant team id
@@ -247,6 +261,26 @@ export { classifyPlay, MARKER_CFG, PERIOD_LABEL, getPlayTeamLogo, TeamLogo };
 
 export function HockeyRink({ plays = [], isLive, game }) {
   const [tooltip, setTooltip] = useState(null);
+  const [unit, setUnit] = useState(DEFAULT_UNIT);
+  const containerRef = useRef(null);
+
+  // Track the rendered rink width so markers keep the same on-screen size as the legend
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return undefined;
+    const measure = () => setUnit(getMarkerUnit(element.clientWidth));
+    measure();
+    let observer = null;
+    try {
+      observer = new ResizeObserver(measure);
+      observer.observe(element);
+      return () => observer.disconnect();
+    } catch {
+      // No usable ResizeObserver (old browser, or a stub): fall back to window resizes
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   const markers = useMemo(() => {
     const withCoord = plays.filter(p => p.coordinate?.x != null);
@@ -267,7 +301,7 @@ export function HockeyRink({ plays = [], isLive, game }) {
       <div className="detail-section-title">
         {isLive ? 'Last 10 Events' : 'Goal Positions'}
       </div>
-      <div className="hockey-rink-container" onMouseLeave={handleDeactivate}>
+      <div className="hockey-rink-container" ref={containerRef} onMouseLeave={handleDeactivate}>
         <img src={rinkSvg} alt="Hockey rink" className="hockey-rink-bg" />
         {markers.length > 0 && (
           <svg className="hockey-rink-overlay" viewBox="0 0 443 200" style={{ pointerEvents: 'none' }}>
@@ -276,6 +310,7 @@ export function HockeyRink({ plays = [], isLive, game }) {
               <Marker
                 key={play.id ?? i}
                 play={play}
+                unit={unit}
                 alpha={isLive ? 0.45 + (i / markers.length) * 0.55 : 1}
                 onActivate={() => handleActivate(play)}
                 onDeactivate={handleDeactivate}
@@ -293,7 +328,16 @@ export function HockeyRink({ plays = [], isLive, game }) {
           <span key={kind} className="rink-legend-item">
             {custom
               ? custom
-              : <span className="rink-legend-dot" style={{ background: MARKER_CFG[kind].color }} />
+              : (
+                <span
+                  className="rink-legend-dot"
+                  style={{
+                    background: MARKER_CFG[kind].color,
+                    width: MARKER_CFG[kind].r * 2,
+                    height: MARKER_CFG[kind].r * 2,
+                  }}
+                />
+              )
             }
             {label}
           </span>
