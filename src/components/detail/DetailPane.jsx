@@ -2,6 +2,8 @@ import React, { useMemo, useEffect, useRef } from 'react';
 import GameTile from '../game-tiles/GameTileFactory';
 import { useGameDetail } from '../../hooks/useGameDetail';
 import { isGameOngoing } from '../../config/constants';
+import { getLeagueColors } from '../../services/gameUtils';
+import SeasonPhaseBadges from '../shared/SeasonPhaseBadges';
 import FootballDetailContent from './content/FootballDetailContent';
 import BaseballDetailContent from './content/BaseballDetailContent';
 import HockeyDetailContent from './content/HockeyDetailContent';
@@ -65,6 +67,7 @@ const DetailPane = ({
   const { data, displayGame, loading, error } = useGameDetail(game, refreshKey, refreshInterval);
   const synchronizedGame = displayGame ?? game;
   const leagueLabel = (game.league || '').toUpperCase();
+  const leagueColors = getLeagueColors(synchronizedGame.league || game.league);
 
   const competitors = data?.header?.competitions?.[0]?.competitors ?? [];
   const homeRecord = competitors.length ? getOverallRecord(competitors, 'home') : null;
@@ -113,7 +116,15 @@ const DetailPane = ({
     <div className="detail-pane">
       <div className="detail-pane-header">
         <span className="detail-pane-label">
-          {leagueLabel && <span className="detail-pane-league">{leagueLabel}</span>}
+          {leagueLabel && (
+            <span
+              className="detail-pane-league"
+              style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
+            >
+              {leagueLabel}
+            </span>
+          )}
+          <SeasonPhaseBadges game={synchronizedGame} color={leagueColors.primary} />
           Detail View
         </span>
         <button

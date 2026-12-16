@@ -340,7 +340,7 @@ describe('football drive orientation', () => {
             team: awayTeam,
             start: { text: 'MIA 21' },
             plays: [
-              { start: { yardsToEndzone: 17 }, end: { yardsToEndzone: 62 }, statYardage: 11, type: { text: 'Punt' } },
+              { start: { yardsToEndzone: 17 }, end: { yardsToEndzone: 62 }, statYardage: 11, type: { text: 'Rush' } },
               { start: { yardsToEndzone: 0 }, end: { yardsToEndzone: 62 }, type: { text: 'Official Timeout' } }
             ]
           } }

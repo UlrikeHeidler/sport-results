@@ -129,7 +129,8 @@ function DriveRow({ drive, teamInfo }) {
       </button>
       {open && plays.length > 0 && (
         <ul className="drive-plays-list">
-          {plays.map((play, i) => {
+          {/* Newest play first, like the drive list itself (ESPN delivers plays oldest first) */}
+          {[...plays].reverse().map((play, i) => {
             const down = play.start?.down;
             const dist = play.start?.distance;
             const yds  = play.statYardage ?? play.yards ?? null;
@@ -178,8 +179,13 @@ export function getDriveFieldPosition(position, isHomeDrive, driveTeam, homeTeam
       ? false
       : isHomeDrive;
 
-  if (position?.yardsToEndzone != null) {
-    return yardsToFieldPosition(position.yardsToEndzone, positionIsHomeDrive);
+  // Blank or non-numeric values must not become 0, which would put the ball in the end zone.
+  const rawYards = position?.yardsToEndzone;
+  const hasYards = typeof rawYards === 'number'
+    ? Number.isFinite(rawYards)
+    : typeof rawYards === 'string' && rawYards.trim() !== '' && Number.isFinite(Number(rawYards));
+  if (hasYards) {
+    return yardsToFieldPosition(rawYards, positionIsHomeDrive);
   }
 
   const textMatch = String(position?.text ?? '').trim().match(/^(.+?)\s+(\d+)$/);
@@ -212,6 +218,15 @@ export function getDriveFieldPosition(position, isHomeDrive, driveTeam, homeTeam
 const isTimeoutPlay = (play) =>
   /\btime[\s-]?out\b/i.test(`${play?.type?.text ?? ''} ${play?.text ?? ''}`);
 
+// Events ESPN lists inside a drive that are not a snap from the line of scrimmage. Their start/end
+// coordinates describe something else (the kicker's 35, the next kickoff spot, a period marker),
+// so drawing them puts false lines on the field, usually red and running to an end zone.
+const NON_SCRIMMAGE_TYPE =
+  /\b(kick[\s-]?off|onside|punt|field goal|extra point|two[\s-]?point|end (of )?(period|quarter|half|game|regulation)|start (of )?(period|quarter|half|game)|coin toss|two[\s-]?minute|official)\b/i;
+
+export const isNonScrimmagePlay = (play) =>
+  isTimeoutPlay(play) || NON_SCRIMMAGE_TYPE.test(String(play?.type?.text ?? ''));
+
 function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHistory = false }) {
   // SVG coordinate space: 0 0 120 80
   // x=0..10 = away EZ, x=10..110 = 100-yard field, x=110..120 = home EZ
@@ -238,13 +253,14 @@ function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHisto
   // Away scores in home EZ (right=100): yte shrinks as they advance → pos = 100 - yte
   // Home scores in away EZ (left=0):    yte shrinks as they advance → pos = yte
 
-  const startPos = (hideDriveHistory ? positionOverride : null) ?? (() => {
+  const driveStartPos = (hideDriveHistory ? positionOverride : null) ?? (() => {
     return getDriveFieldPosition(drive.start, isHomeDrive, drive.team, homeTeam, awayTeam) ??
       (isHomeDrive ? 80 : 20);
   })();
 
-  const plays = hideDriveHistory ? [] : (drive.plays ?? []).filter(play => !isTimeoutPlay(play));
-  let curPos = startPos;
+  const plays = hideDriveHistory ? [] : (drive.plays ?? []).filter(play => !isNonScrimmagePlay(play));
+  let curPos = driveStartPos;
+  let firstPlayStart = null;
   const segments = plays.map((play, idx) => {
     let sp, ep;
     const startPosition = getDriveFieldPosition(play.start, isHomeDrive, drive.team, homeTeam, awayTeam);
@@ -252,6 +268,7 @@ function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHisto
     if (startPosition != null && endPosition != null) {
       sp = startPosition;
       ep = endPosition;
+      if (firstPlayStart === null) firstPlayStart = startPosition;
     } else {
       // Fallback: cumulative statYardage
       sp = curPos;
@@ -263,6 +280,9 @@ function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHisto
     return { sp, ep, idx, yardsGained };
   });
   const lastSegment = segments.at(-1) ?? null;
+  // The first snap is where the drive really began; the drive's own start text can fail to parse
+  // (team labels differ between ESPN feeds) and would silently fall back to a default yard line.
+  const startPos = (!hideDriveHistory && segments.length > 0 ? firstPlayStart : null) ?? driveStartPos;
   const currentPosition = (hideDriveHistory ? positionOverride : null) ?? lastSegment?.ep ?? startPos;
   const driveProgress = (lastSegment?.ep ?? currentPosition) - startPos;
   const driveProgressTowardEndZone = isHomeDrive ? -driveProgress : driveProgress;
@@ -374,7 +394,7 @@ function CurrentDriveVisual({ data, teams, game }) {
   const result       = drive.shortDisplayResult ?? drive.displayResult ?? null;
   const numPlays     = drive.offensivePlays ?? drive.plays?.length ?? 0;
   const yards        = drive.yards ?? 0;
-  const lastPlay     = [...(drive.plays ?? [])].reverse().find(play => !isTimeoutPlay(play)) ??
+  const lastPlay     = [...(drive.plays ?? [])].reverse().find(play => !isNonScrimmagePlay(play)) ??
     drive.plays?.[drive.plays.length - 1];
   const sitDown      = situation?.down ?? lastPlay?.end?.down ?? null;
   const sitDistance  = situation?.distance ?? lastPlay?.end?.distance ?? null;

@@ -635,8 +635,8 @@
 
 /* ── Current Drive visualization ─────────────────────────── */
 .current-drive {
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
   overflow: hidden;
   margin-left: -0.5rem;
   margin-right: -0.5rem;

@@ -3,7 +3,8 @@ import { formatGameTime, getStatusClass } from '../../services/gamePresentation'
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
-import { formatScore, isPlayoffSeasonType, isBowlSeasonType, isUnneededSeriesGame } from '../../utils/gameHelpers';
+import SeasonPhaseBadges from '../shared/SeasonPhaseBadges';
+import { formatScore, isUnneededSeriesGame } from '../../utils/gameHelpers';
 import {
   ESPN_STANDINGS_LEAGUES,
   OPENLIGADB_LEAGUES,
@@ -207,36 +208,7 @@ const BaseGameTile = ({
           {game.league}
         </span>
       )}
-      {(game.seasonType?.type === 1 || game.seasonType?.slug === 'preseason') && (
-        <span className="season-phase-badge" style={{
-          borderColor: leagueColors.primary,
-          background: `${leagueColors.primary}22`,
-          color: leagueColors.primary,
-        }}>PRE-SEASON</span>
-      )}
-      {isPlayoffSeasonType(game.seasonType) && (
-        <span className="season-phase-badge" style={{
-          borderColor: leagueColors.primary,
-          background: `${leagueColors.primary}22`,
-          color: leagueColors.primary,
-        }}>PLAYOFFS</span>
-      )}
-      {isBowlSeasonType(game.seasonType) && (
-        <span className="season-phase-badge" style={{
-          borderColor: leagueColors.primary,
-          background: `${leagueColors.primary}22`,
-          color: leagueColors.primary,
-        }}>BOWL</span>
-      )}
-      {game.series?.summary && (
-        <span className="season-phase-badge" style={{
-          borderColor: leagueColors.primary,
-          background: `${leagueColors.primary}22`,
-          color: leagueColors.primary,
-          textTransform: 'none',
-          letterSpacing: 0,
-        }}>{game.series.summary}</span>
-      )}
+      <SeasonPhaseBadges game={game} color={leagueColors.primary} />
       {isUnneeded && (
         <span
           className="season-phase-badge"
