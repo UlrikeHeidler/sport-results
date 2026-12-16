@@ -1,18 +1,6 @@
 // Per-sport situation normalization helper
 import { detectPossession } from './detectPossession';
-
-/**
- * Returns the total elapsed game time in seconds.
- * @param {number} secondsLeftInPeriod - Seconds left in the current period.
- * @param {number} period - The current period number (1-based).
- * @returns {number} Elapsed seconds since game start.
- */
-function getElapsedGameTime(secondsLeftInPeriod, period, periodLengthInMinutes) {
-  const periodLength = periodLengthInMinutes * 60; // periodLengthInMinutes minutes per period
-  const periodsCompleted = Math.max(0, period - 1);
-  const elapsed = periodsCompleted * periodLength + (periodLength - secondsLeftInPeriod);
-  return elapsed;
-}
+import { getBasketballElapsedSeconds } from '../utils/basketballClock';
 
 /**
  * Normalize situation object for a given league
@@ -88,7 +76,7 @@ export function normalizeSituation(league, situation, competition, homeTeam, awa
   if (ln === 'nba' || ln === 'ncaaw' || ln === 'ncaam' || ln.includes('basketball')) {
     return {
       lastPlay: situation.lastPlay || null,
-      time: getElapsedGameTime(competition.status?.clock || 0, competition.status?.period || 1, 12)
+      time: getBasketballElapsedSeconds(ln, competition.status?.period, competition.status?.clock)
     };
   }
 

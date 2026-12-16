@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import BaseGameTile from './BaseGameTile';
 import { formatScore } from '../../utils/gameHelpers';
+import { fetchGameSummary } from '../../services/sportsApi';
+import { buildWinProbabilityHistory, mergeWinProbHistory, MAX_WIN_PROB_ENTRIES } from '../../services/winProbability';
+import { isGameOngoing } from '../../config/constants';
+import { AppError, ErrorSeverity, errorHandler } from '../../utils/errors';
 import './GameTiles.basketball.css';
 
 // Module-level store: survives component unmount/remount (e.g. opening detail view)
-// Map<gameId, { entries: WinProbEntry[], lastPlayId: string|null }>
+// Map<gameId, { entries: WinProbEntry[], lastPlayId: string|null, seeded: boolean }>
+// `seeded` is true once the game's full history was loaded from the summary endpoint.
 const winProbStore = new Map();
 
 const BasketballGameTile = (props) => {
@@ -16,6 +21,36 @@ const BasketballGameTile = (props) => {
   );
   const lastPlayIdRef = useRef(winProbStore.get(game.id)?.lastPlayId ?? null);
 
+  // Load the full history once per game. Without it the graph only covers the time since the app
+  // was opened, which looks flat for a game that is already well underway.
+  const gameId = game?.id;
+  const league = (game?.league || 'nba').toLowerCase();
+  const isLive = isGameOngoing(game?.status);
+  useEffect(() => {
+    if (!gameId || !isLive || winProbStore.get(gameId)?.seeded) return undefined;
+    const controller = new AbortController();
+    fetchGameSummary(league, gameId, { signal: controller.signal })
+      .then((summary) => {
+        const seeded = buildWinProbabilityHistory(summary, league);
+        const current = winProbStore.get(gameId) ?? { entries: [], lastPlayId: null };
+        // Keep whatever was collected live, and mark seeded even when the payload had no history.
+        const merged = mergeWinProbHistory(seeded, current.entries);
+        winProbStore.set(gameId, { ...current, entries: merged, seeded: true });
+        setWinProbHistory(merged);
+      })
+      .catch((error) => {
+        // Aborts are expected on unmount; API failures are already reported by fetchGameSummary.
+        // The graph keeps accumulating live data, so a failure only costs the earlier history.
+        if (controller.signal.aborted || error instanceof AppError) return;
+        errorHandler.handleError(
+          error instanceof Error ? error : new Error(String(error)),
+          ErrorSeverity.LOW,
+          { context: 'BasketballGameTile win probability history', gameId }
+        );
+      });
+    return () => controller.abort();
+  }, [gameId, league, isLive]);
+
   // Accumulate win probability history as the game progresses
   useEffect(() => {
     const prob = game?.situation?.lastPlay?.probability;
@@ -24,13 +59,16 @@ const BasketballGameTile = (props) => {
     if (lastPlayIdRef.current === playId) return;
     lastPlayIdRef.current = playId;
     const entry = {
+      playId: String(playId),
       time: game?.situation?.time ?? null,
       home: (prob?.homeWinPercentage != null) ? (prob.homeWinPercentage * 100) : null,
       away: (prob?.awayWinPercentage != null) ? (prob.awayWinPercentage * 100) : null
     };
     setWinProbHistory(prev => {
-      const next = [...prev, entry];
-      winProbStore.set(game.id, { entries: next, lastPlayId: playId });
+      // The loaded history may already contain this play
+      if (prev.some(existing => existing.playId === entry.playId)) return prev;
+      const next = [...prev, entry].slice(-MAX_WIN_PROB_ENTRIES);
+      winProbStore.set(game.id, { ...(winProbStore.get(game.id) ?? {}), entries: next, lastPlayId: playId });
       return next;
     });
   }, [game?.situation?.lastPlay?.id]);

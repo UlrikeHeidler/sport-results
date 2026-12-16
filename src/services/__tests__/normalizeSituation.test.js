@@ -138,4 +138,25 @@ describe('normalizeSituation — NBA', () => {
     expect(typeof result.time).toBe('number');
     expect(result.time).toBeGreaterThan(0);
   });
+
+  it('keeps the NBA 12-minute-quarter timeline', () => {
+    const comp = makeCompetition({ status: { period: 2, clock: 360, type: {} } });
+    expect(normalizeSituation('nba', { lastPlay: null }, comp, makeTeam(), makeTeam()).time).toBe(1080);
+  });
+
+  it('uses 20-minute halves for men\'s college basketball', () => {
+    const comp = makeCompetition({ status: { period: 1, clock: 689, type: {} } });
+    expect(normalizeSituation('ncaam', { lastPlay: null }, comp, makeTeam(), makeTeam()).time).toBe(511);
+  });
+
+  it('uses 10-minute quarters for women\'s college basketball', () => {
+    const comp = makeCompetition({ status: { period: 3, clock: 223, type: {} } });
+    expect(normalizeSituation('ncaaw', { lastPlay: null }, comp, makeTeam(), makeTeam()).time).toBe(1577);
+  });
+
+  it('returns a bounded time for a malformed clock or period', () => {
+    const comp = makeCompetition({ status: { period: 'x', clock: '<script>', type: {} } });
+    const { time } = normalizeSituation('ncaam', { lastPlay: null }, comp, makeTeam(), makeTeam());
+    expect(time).toBe(0);
+  });
 });
