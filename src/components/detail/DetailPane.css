@@ -32,14 +32,15 @@
   color: var(--text-secondary);
 }
 
+/* Same metrics as the tile's .league-badge (index.css) so the pill is the same size in both views */
 .detail-pane-league {
   background: #667eea;
   color: #fff;
-  border-radius: 10px;
-  padding: 0.1rem 0.45rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  border-radius: 12px;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: normal; /* the label around it adds letter-spacing, the tile pill has none */
 }
 
 .detail-pane-close {
