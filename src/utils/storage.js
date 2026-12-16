@@ -1,3 +1,5 @@
+import { normalizeTeamKey, normalizeTeamKeys } from './teamKeys';
+
 const SETTINGS_KEY = 'sportsAppSettings';
 
 const isStringArray = (value) =>
@@ -26,6 +28,14 @@ export const sanitizeSettings = (value) => {
   const clean = {};
   for (const [key, isValid] of Object.entries(SETTING_VALIDATORS)) {
     if (Object.hasOwn(value, key) && isValid(value[key])) clean[key] = value[key];
+  }
+  // Teams saved by older versions were keyed per league (`ucl132`); bring them to the current keys.
+  if (clean.hiddenTeams) clean.hiddenTeams = normalizeTeamKeys(clean.hiddenTeams);
+  if (clean.favoriteTeams) clean.favoriteTeams = normalizeTeamKeys(clean.favoriteTeams);
+  if (clean.favoriteTeamNames) {
+    clean.favoriteTeamNames = Object.fromEntries(
+      Object.entries(clean.favoriteTeamNames).map(([id, name]) => [normalizeTeamKey(id), name])
+    );
   }
   return clean;
 };

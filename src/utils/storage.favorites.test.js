@@ -5,10 +5,11 @@ describe('sanitizeSettings favorites', () => {
   it('keeps valid favorite teams and their remembered names', () => {
     expect(sanitizeSettings({
       favoriteTeams: ['nba5', 'mls183'],
-      favoriteTeamNames: { nba5: 'Chicago Bulls (NBA)' },
+      favoriteTeamNames: { nba5: 'Chicago Bulls (NBA)', mls183: 'Inter Miami (MLS)' },
     })).toEqual({
-      favoriteTeams: ['nba5', 'mls183'],
-      favoriteTeamNames: { nba5: 'Chicago Bulls (NBA)' },
+      // `mls183` was saved by an older version: soccer teams are now shared across competitions.
+      favoriteTeams: ['nba5', 'soccer183'],
+      favoriteTeamNames: { nba5: 'Chicago Bulls (NBA)', soccer183: 'Inter Miami (MLS)' },
     });
   });
 

@@ -273,7 +273,7 @@ export const LEAGUE_COLORS = {
     background: '#f0f8ff'
   },
   nhl: {
-    primary: '#000000',
+    primary: '#7B3FBF',
     secondary: '#C8102E',
     accent: '#FCB514',
     background: '#f0f8ff'
@@ -416,7 +416,8 @@ export const DEFAULT_SETTINGS = {
     'nba', 'ncaam', 'ncaaw'
   ],
   hiddenTeams: [],
-  // Team ids (league + team id, like hiddenTeams) whose games get a star, plus the display names
+  // Team keys (see utils/teamKeys: league + team id, or one shared key for a club that plays in several
+  // soccer competitions; like hiddenTeams) whose games get a star, plus the display names
   // remembered for them so the settings list can label a favorite that is not playing today.
   favoriteTeams: [],
   favoriteTeamNames: {},

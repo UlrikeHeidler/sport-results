@@ -129,3 +129,24 @@
   border-radius: 4px;
   background-color: var(--card-bg);
 }
+.team-search-status {
+  min-height: 1.2em;
+  margin: 0 0.5rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.team-search-retry {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #667eea;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.team-search-retry:focus-visible {
+  outline: 2px solid #667eea;
+  outline-offset: 2px;
+}

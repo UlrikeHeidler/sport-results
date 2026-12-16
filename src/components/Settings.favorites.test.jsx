@@ -72,3 +72,65 @@ describe('Settings favorite teams', () => {
     expect(saved.hiddenTeams).toEqual(['nba5']);
   });
 });
+
+describe('Settings teams that play in several competitions', () => {
+  const mergedTeams = [
+    { id: 'soccer132', name: 'Bayern Munich', abbreviation: 'BAY', league: 'BUNDESLIGA1, DFB_POKAL, UCL' },
+    { id: 'ncaam150', name: 'Duke Blue Devils', abbreviation: 'DUKE', league: 'NCAAM' },
+    { id: 'ncaaw150', name: 'Duke Blue Devils', abbreviation: 'DUKE', league: 'NCAAW' },
+  ];
+
+  const open = (settings, onSettingsChange = vi.fn()) => {
+    render(
+      <Settings
+        settings={{ ...DEFAULT_SETTINGS, ...settings }}
+        onSettingsChange={onSettingsChange}
+        isOpen
+        onClose={() => {}}
+        availableTeams={mergedTeams}
+        onClearStorage={() => {}}
+        openLigaDbEnabled={false}
+        onOpenLigaDbEnabledChange={() => {}}
+      />
+    );
+    return onSettingsChange;
+  };
+
+  it('lists a club once and names every competition it plays in', () => {
+    open({});
+    const favorites = screen.getByRole('heading', { name: /Favorite Teams/ }).closest('.setting-group');
+    expect(within(favorites).getAllByLabelText('Bayern Munich (BUNDESLIGA1, DFB_POKAL, UCL)')).toHaveLength(1);
+  });
+
+  it('shows a favorite saved by an older version (ucl132) as selected', () => {
+    open({ favoriteTeams: ['ucl132'], favoriteTeamNames: { ucl132: 'Bayern Munich (UCL)' } });
+    const favorites = screen.getByRole('heading', { name: /Favorite Teams/ }).closest('.setting-group');
+    expect(within(favorites).getByLabelText('Bayern Munich (BUNDESLIGA1, DFB_POKAL, UCL)')).toBeChecked();
+  });
+
+  it('removes an old-style favorite when it is unticked, instead of keeping both keys', () => {
+    const onSettingsChange = open({ favoriteTeams: ['ucl132'] });
+    const favorites = screen.getByRole('heading', { name: /Favorite Teams/ }).closest('.setting-group');
+    fireEvent.click(within(favorites).getByLabelText('Bayern Munich (BUNDESLIGA1, DFB_POKAL, UCL)'));
+    fireEvent.click(screen.getByText('Save Settings'));
+    expect(onSettingsChange.mock.calls[0][0].favoriteTeams).toEqual([]);
+  });
+
+  it('hides a club in all competitions with a single selection', () => {
+    const onSettingsChange = open({});
+    const hidden = screen.getByRole('heading', { name: /Hidden Teams/ }).closest('.setting-group');
+    fireEvent.click(within(hidden).getByLabelText('Bayern Munich (BUNDESLIGA1, DFB_POKAL, UCL)'));
+    fireEvent.click(screen.getByText('Save Settings'));
+    expect(onSettingsChange.mock.calls[0][0].hiddenTeams).toEqual(['soccer132']);
+  });
+
+  it("keeps men's and women's teams selectable independently", () => {
+    const onSettingsChange = open({});
+    const favorites = screen.getByRole('heading', { name: /Favorite Teams/ }).closest('.setting-group');
+    fireEvent.click(within(favorites).getByLabelText('Duke Blue Devils (NCAAW)'));
+    expect(within(favorites).getByLabelText('Duke Blue Devils (NCAAW)')).toBeChecked();
+    expect(within(favorites).getByLabelText('Duke Blue Devils (NCAAM)')).not.toBeChecked();
+    fireEvent.click(screen.getByText('Save Settings'));
+    expect(onSettingsChange.mock.calls[0][0].favoriteTeams).toEqual(['ncaaw150']);
+  });
+});

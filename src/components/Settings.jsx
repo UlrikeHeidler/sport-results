@@ -1,15 +1,30 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import './Settings.css';
 import { SettingsIcon, CloseIcon } from './shared/Icons';
 import { DEFAULT_SETTINGS } from '../config/constants';
+import { normalizeTeamKey } from '../utils/teamKeys';
+import { useTeamDirectory } from '../hooks/useTeamDirectory';
+import { mergeTeamLists, searchTeams } from '../services/teamDirectory';
+
+const MAX_SEARCH_RESULTS = 100;
+const MAX_SEARCH_LENGTH = 80;
 
 /**
  * Selected-team tags, a search box and a checkbox list. Used for both hidden and favorite teams.
+ * Without a search the list shows the teams in today's games; a search covers every supported team.
  * `labelFor(id)` resolves the tag text for ids that are not in the loaded team list.
  */
-const TeamPicker = ({ availableTeams, selectedIds, onToggle, labelFor, searchPlaceholder, removeTitle }) => {
+const TeamPicker = ({
+  todayTeams, allTeams, directory, onSearchStart,
+  selectedIds, onToggle, labelFor, searchPlaceholder, removeTitle
+}) => {
   const [searchFilter, setSearchFilter] = useState('');
-  const query = searchFilter.toLowerCase();
+  const selectedKeys = new Set(selectedIds.map(normalizeTeamKey));
+  const query = searchFilter.trim();
+  const { matches, total } = query
+    ? searchTeams(allTeams, query, MAX_SEARCH_RESULTS)
+    : { matches: todayTeams, total: todayTeams.length };
+  const failed = query ? directory.failedLeagues : [];
 
   return (
     <>
@@ -34,28 +49,39 @@ const TeamPicker = ({ availableTeams, selectedIds, onToggle, labelFor, searchPla
         <input
           type="text"
           placeholder={searchPlaceholder}
-          onChange={(e) => setSearchFilter(e.target.value)}
+          value={searchFilter}
+          maxLength={MAX_SEARCH_LENGTH}
+          onChange={(e) => {
+            const text = e.target.value.slice(0, MAX_SEARCH_LENGTH);
+            setSearchFilter(text);
+            if (text.trim()) onSearchStart();
+          }}
           className="search-input"
         />
       </div>
+      <p className="team-search-status" role="status">
+        {!query && "Showing teams in today's games. Type to search all supported leagues."}
+        {query && directory.loading && 'Loading all teams…'}
+        {query && !directory.loading && matches.length === 0 && 'No teams found.'}
+        {query && matches.length > 0 && total > matches.length && `Showing ${matches.length} of ${total} teams: keep typing to narrow it down.`}
+        {failed.length > 0 && !directory.loading && (
+          <>
+            {' '}Could not load the team list for {failed.map(league => league.toUpperCase()).join(', ')}.{' '}
+            <button type="button" className="team-search-retry" onClick={directory.reload}>Try again</button>
+          </>
+        )}
+      </p>
       <div className="hidden-teams-list">
-        {availableTeams
-          .filter(team =>
-            query
-              ? team.name.toLowerCase().includes(query) || team.league.toLowerCase().includes(query)
-              : true
-          )
-          .map(team => (
-            <label key={team.id} className="team-option">
-              <input
-                type="checkbox"
-                checked={selectedIds.includes(team.id)}
-                onChange={() => onToggle(team.id)}
-              />
-              <span>{team.name} ({team.league})</span>
-            </label>
-          ))
-        }
+        {matches.map(team => (
+          <label key={team.id} className="team-option">
+            <input
+              type="checkbox"
+              checked={selectedKeys.has(normalizeTeamKey(team.id))}
+              onChange={() => onToggle(team.id)}
+            />
+            <span>{team.name} ({team.league})</span>
+          </label>
+        ))}
       </div>
     </>
   );
@@ -72,6 +98,13 @@ const Settings = ({
   onOpenLigaDbEnabledChange
 }) => {
   const [localSettings, setLocalSettings] = useState(settings);
+  // The full team list is only requested once the user starts a search.
+  const [searchRequested, setSearchRequested] = useState(false);
+  const directory = useTeamDirectory(isOpen && searchRequested);
+  const allTeams = useMemo(
+    () => mergeTeamLists(availableTeams, directory.teams),
+    [availableTeams, directory.teams]
+  );
 
   // Sync localSettings with settings prop when it changes
   React.useEffect(() => {
@@ -109,8 +142,8 @@ const Settings = ({
   const toggleHiddenTeam = (teamId) => {
     setLocalSettings(prev => ({
       ...prev,
-      hiddenTeams: prev.hiddenTeams.includes(teamId)
-        ? prev.hiddenTeams.filter(id => id !== teamId)
+      hiddenTeams: prev.hiddenTeams.some(id => normalizeTeamKey(id) === normalizeTeamKey(teamId))
+        ? prev.hiddenTeams.filter(id => normalizeTeamKey(id) !== normalizeTeamKey(teamId))
         : [...prev.hiddenTeams, teamId]
     }));
   };
@@ -118,15 +151,19 @@ const Settings = ({
   const favoriteTeams = localSettings.favoriteTeams ?? [];
   const favoriteTeamNames = localSettings.favoriteTeamNames ?? {};
 
+  const sameTeam = (a, b) => normalizeTeamKey(a) === normalizeTeamKey(b);
+  const findTeam = teamId => allTeams.find(team => sameTeam(team.id, teamId));
+
   const toggleFavoriteTeam = (teamId) => {
     setLocalSettings(prev => {
       const current = prev.favoriteTeams ?? [];
-      const names = { ...(prev.favoriteTeamNames ?? {}) };
-      if (current.includes(teamId)) {
-        delete names[teamId];
-        return { ...prev, favoriteTeams: current.filter(id => id !== teamId), favoriteTeamNames: names };
+      const names = Object.fromEntries(
+        Object.entries(prev.favoriteTeamNames ?? {}).filter(([id]) => !sameTeam(id, teamId))
+      );
+      if (current.some(id => sameTeam(id, teamId))) {
+        return { ...prev, favoriteTeams: current.filter(id => !sameTeam(id, teamId)), favoriteTeamNames: names };
       }
-      const team = availableTeams.find(t => t.id === teamId);
+      const team = findTeam(teamId);
       if (team) names[teamId] = `${team.name} (${team.league})`;
       return { ...prev, favoriteTeams: [...current, teamId], favoriteTeamNames: names };
     });
@@ -208,11 +245,14 @@ const Settings = ({
               Games with a favorite team get a red star next to the pin
             </p>
             <TeamPicker
-              availableTeams={availableTeams}
+              todayTeams={availableTeams}
+              allTeams={allTeams}
+              directory={directory}
+              onSearchStart={() => setSearchRequested(true)}
               selectedIds={favoriteTeams}
               onToggle={toggleFavoriteTeam}
               labelFor={teamId =>
-                availableTeams.find(t => t.id === teamId)?.name ?? favoriteTeamNames[teamId] ?? teamId}
+                findTeam(teamId)?.name ?? favoriteTeamNames[teamId] ?? teamId}
               searchPlaceholder="Search favorite teams..."
               removeTitle={label => `Remove ${label} from favorites`}
             />
@@ -225,10 +265,13 @@ const Settings = ({
               Select teams to hide from the results display
             </p>
             <TeamPicker
-              availableTeams={availableTeams}
+              todayTeams={availableTeams}
+              allTeams={allTeams}
+              directory={directory}
+              onSearchStart={() => setSearchRequested(true)}
               selectedIds={localSettings.hiddenTeams}
               onToggle={toggleHiddenTeam}
-              labelFor={teamId => availableTeams.find(t => t.id === teamId)?.name ?? teamId}
+              labelFor={teamId => findTeam(teamId)?.name ?? teamId}
               searchPlaceholder="Search teams..."
               removeTitle={label => `Unhide ${label}`}
             />

@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import { isGameOngoing, isGameFinal, RANKED_GAME_FILTERS } from '../config/constants';
 import { isUnneededSeriesGame } from '../utils/gameHelpers';
+import { getTeamKey, toTeamKeySet } from '../utils/teamKeys';
 
 const isRankedTeam = team => {
   if (team?.ranking == null || team.ranking === '') return false;
@@ -56,9 +57,10 @@ export const useGameFiltering = ({
     });
 
     // Filter out hidden teams and optionally yesterday's results
+    const hiddenKeys = toTeamKeySet(hiddenTeams);
     const visibleGames = allGames.filter(game => {
-      const homeTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.homeTeam.id).toLowerCase());
-      const awayTeamHidden = hiddenTeams.map(id => id.toLowerCase()).includes((game.league + game.awayTeam.id).toLowerCase());
+      const homeTeamHidden = hiddenKeys.has(getTeamKey(game.league, game.homeTeam.id));
+      const awayTeamHidden = hiddenKeys.has(getTeamKey(game.league, game.awayTeam.id));
       if (homeTeamHidden || awayTeamHidden) return false;
       if (isHistoricalDate) {
         const gameDate = game.date instanceof Date ? game.date : new Date(game.date);
