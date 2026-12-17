@@ -3,17 +3,24 @@ import BaseGameTile from './BaseGameTile';
 import { formatScore } from '../../utils/gameHelpers';
 import { useSoccerTimeline } from '../../hooks/useSoccerTimeline';
 import { SoccerTimeline } from '../shared/SoccerTimeline';
+import { CardIcon } from '../shared/CardIcon';
+import { CARD_TEXT, getCardKind } from '../../utils/soccerCards';
 import './GameTiles.soccer.css';
 import { isGameOngoing } from '../../services/gameUtils';
 import { OPENLIGADB_LEAGUES, OPENLIGADB_SHOWSCORRER_LEAGUES } from '../../config/constants';
 
-// Return the display icon for a timeline event type, or null if it shouldn't appear in the scorer list
-function getEventIcon(typeText) {
-  const t = (typeText ?? '').toLowerCase();
-  if (t.includes('goal') || t.includes('scored')) return '⚽';
-  if (t.includes('yellow')) return '🟨';
-  if (t.includes('red')) return '🟥';
-  return null;
+// What a timeline event is in the scorer list: a goal, a card kind, or null when it should not appear
+function getEventKind(event) {
+  const t = (event?.type?.text ?? '').toLowerCase();
+  if (t.includes('goal') || t.includes('scored')) return 'goal';
+  return getCardKind(event?.type, event?.description);
+}
+
+// The same, as plain text for the popup, which is built as a string
+const kindText = kind => (kind === 'goal' ? '⚽' : CARD_TEXT[kind]);
+
+function EventIcon({ kind }) {
+  return kind === 'goal' ? '⚽' : <CardIcon kind={kind} />;
 }
 
 // Strip common ESPN verb prefixes so we show only the player name
@@ -66,7 +73,7 @@ const SoccerGameTile = (props) => {
     ) return null;
 
     // Goals and cards only — no substitutions in the scorer list
-    const scorerEvents = timeline.filter(e => getEventIcon(e.type?.text ?? '') !== null);
+    const scorerEvents = timeline.filter(e => getEventKind(e) !== null);
     const homeScorers = scorerEvents.filter(e => e.team === game.homeTeam?.id);
     const awayScorers = scorerEvents.filter(e => e.team === game.awayTeam?.id);
 
@@ -93,11 +100,12 @@ const SoccerGameTile = (props) => {
             <div className="scorer-col scorer-col--away">
               {awayScorers.map((e, i) => {
                 const key = `away-${i}`;
-                const full = `${getEventIcon(e.type.text)} ${cleanDescription(e.description)}${e.minute ? ` ${e.minute}` : ''}`;
+                const kind = getEventKind(e);
+                const full = `${kindText(kind)} ${cleanDescription(e.description)}${e.minute ? ` ${e.minute}` : ''}`;
                 return (
                   <span key={key} className="scorer-entry" onClick={(ev) => handleScorerClick(key, ev)}>
                     {activeScorerKey === key && <div className="scorer-popup">{full}</div>}
-                    <span className="scorer-entry-text">{getEventIcon(e.type.text)}{e.minute && <> {e.minute}</>} {cleanDescription(e.description)}</span>
+                    <span className="scorer-entry-text"><EventIcon kind={kind} />{e.minute && <> {e.minute}</>} {cleanDescription(e.description)}</span>
                   </span>
                 );
               })}
@@ -105,11 +113,12 @@ const SoccerGameTile = (props) => {
             <div className="scorer-col scorer-col--home">
               {homeScorers.map((e, i) => {
                 const key = `home-${i}`;
-                const full = `${getEventIcon(e.type.text)} ${cleanDescription(e.description)}${e.minute ? ` ${e.minute}` : ''}`;
+                const kind = getEventKind(e);
+                const full = `${kindText(kind)} ${cleanDescription(e.description)}${e.minute ? ` ${e.minute}` : ''}`;
                 return (
                   <span key={key} className="scorer-entry" onClick={(ev) => handleScorerClick(key, ev)}>
                     {activeScorerKey === key && <div className="scorer-popup">{full}</div>}
-                    <span className="scorer-entry-text">{getEventIcon(e.type.text)}{e.minute && <> {e.minute}</>} {cleanDescription(e.description)}</span>
+                    <span className="scorer-entry-text"><EventIcon kind={kind} />{e.minute && <> {e.minute}</>} {cleanDescription(e.description)}</span>
                   </span>
                 );
               })}

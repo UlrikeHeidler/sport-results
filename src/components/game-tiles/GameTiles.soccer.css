@@ -58,7 +58,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* One line of emoji is about 1.3em tall; the same minimum, centred, keeps the drawn second-yellow
+     card on the same centre line as the emoji markers around it. */
+  justify-content: center;
   min-width: 2.5em;
+  min-height: 1.3em;
   opacity: 0.85;
   transition: opacity 0.2s;
   font-size: 1.1em;
@@ -93,10 +97,16 @@
   margin-bottom: 2px;
   display: none;
 }
+/* Away entries on the left, home entries on the right. Each column is as wide as its longest entry,
+   but never more than what is left once the other column has what it needs: free space is shared out
+   evenly until the shorter column has all of its text, and the longer one gets the rest. So wide
+   tiles (or a zoomed-in page) show more of each entry, and only entries that truly do not fit are
+   cut with an ellipsis. The gap between the columns never gets smaller than the column gap. */
 .soccer-scorers {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, max-content);
   justify-content: space-between;
-  gap: 0.5rem;
+  column-gap: 0.75rem;
   padding: 0.25rem 0.5rem 0.2rem;
   border-top: 1px solid rgba(0, 102, 51, 0.12);
   font-size: 0.72rem;
@@ -122,7 +132,8 @@
 .scorer-entry {
   position: relative;
   overflow: visible;
-  max-width: 20ch;
+  min-width: 0;
+  max-width: 100%;
   color: #333;
   cursor: pointer;
 }
@@ -132,7 +143,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 20ch;
 }
 
 .scorer-popup {
@@ -144,7 +154,9 @@
   border-radius: 4px;
   font-size: 0.72em;
   white-space: normal;
-  max-width: 200px;
+  /* Its own width, not the (possibly narrow) entry it hangs from, but never wider than the screen. */
+  width: max-content;
+  max-width: min(260px, 80vw);
   z-index: 10;
   pointer-events: none;
   line-height: 1.6;

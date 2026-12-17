@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import '../game-tiles/GameTiles.soccer.css';
+import { getCardKind } from '../../utils/soccerCards';
+import { CardIcon } from './CardIcon';
 
 export function getTimelinePosition(minuteStr, overTime) {
   if (!minuteStr) return 0;
@@ -31,6 +33,10 @@ export function SoccerTimeline({ timeline, homeTeam, awayTeam, overTime = 'regul
     const isActive = activeEventIdx === idx;
     const text = (event.type?.text ?? '').toLowerCase();
     const isGoal = text.includes('goal') || text.includes('scored');
+    // Only "yellow card" and "red card" events are cards, as before; a second yellow is told apart by its text.
+    const card = text.includes('yellow card') || text.includes('red card')
+      ? getCardKind(event.type, event.description)
+      : null;
     const iconStyle = (isGoal && event.varCancelled) ? { opacity: 0.2 } : undefined;
     return (
       <span
@@ -46,8 +52,7 @@ export function SoccerTimeline({ timeline, homeTeam, awayTeam, overTime = 'regul
         )}
         {event.minute && <span className="timeline-minute">{event.minute}</span>}
         {isGoal && <span style={iconStyle}>⚽</span>}
-        {text.includes('yellow card') && '🟨'}
-        {text.includes('red card') && '🟥'}
+        {card && <CardIcon kind={card} />}
         {text.includes('substitution') && '🔄'}
       </span>
     );

@@ -1,0 +1,17 @@
+/* A second yellow that ends in a red: one square, left half yellow, right half red.
+
+   It is given the box of the yellow and red card emoji it sits next to, measured from the emoji font
+   the app uses, so all three line up: the same width and height, the same bottom edge below the
+   baseline, and the same side space (the emoji's ink is ~0.99em wide inside a 1.37em advance). All
+   sizes are in em, so it matches in every place the cards are shown, whatever the font size. */
+.card-icon--second-yellow {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.99em;
+  height: 0.985em;
+  margin: 0 0.19em;
+  border-radius: 0.2em;
+  vertical-align: -0.14em;
+  background: linear-gradient(90deg, #f7c92c 0 50%, #e0402f 50% 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}

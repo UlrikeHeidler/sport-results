@@ -1,6 +1,8 @@
 import React from 'react';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import { SoccerTimeline } from '../../shared/SoccerTimeline';
+import { CardIcon } from '../../shared/CardIcon';
+import { getCardKind } from '../../../utils/soccerCards';
 import './DetailContent.css';
 
 const getEvents = (data) => data?.keyEvents ?? data?.plays ?? [];
@@ -24,8 +26,9 @@ function eventIcon(e) {
   const t = e.type?.type ?? '';
   if (t.startsWith('goal') || t === 'penalty---scored') return '⚽';
   if (t === 'penalty---missed') return '✗';
-  if (t === 'yellow-card') return '🟨';
-  if (t === 'red-card' || t === 'yellow-red-card') return '🟥';
+  if (t === 'yellow-card' || t === 'red-card' || t === 'yellow-red-card') {
+    return <CardIcon kind={getCardKind(e.type, e.text, e.shortText)} />;
+  }
   if (t === 'substitution') return '↕';
   if (e.scoringPlay) return '⚽';
   return '•';
