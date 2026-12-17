@@ -1,0 +1,129 @@
+/* Development-only styles for demo mode. Imported by src/demo components only, so none of this
+   reaches the production CSS. */
+
+/* Header switch: hidden unless the window is wide enough for a desktop layout. */
+.demo-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font: 600 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+@media (min-width: 900px) {
+  .demo-toggle { display: inline-flex; }
+}
+.demo-toggle:hover { background: rgba(255, 255, 255, 0.16); }
+.demo-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.demo-toggle-track {
+  position: relative;
+  width: 24px;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: background 0.15s ease;
+}
+.demo-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+.demo-toggle-on { border-color: #e0a800; }
+.demo-toggle-on .demo-toggle-track { background: #e0a800; }
+.demo-toggle-on .demo-toggle-thumb { transform: translateX(12px); }
+
+/* Playback bar and settings popup (demo mode only). */
+.demo-bar {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 100000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(20, 24, 33, 0.94);
+  color: #fff;
+  font: 12px/1.2 system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.demo-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e0a800;
+  color: #111;
+  font-weight: 700;
+}
+.demo-btn {
+  padding: 3px 8px;
+  border: 1px solid #556;
+  border-radius: 5px;
+  background: #2a3040;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.demo-btn:disabled { opacity: 0.4; cursor: default; }
+.demo-btn:hover:not(:disabled) { background: #364058; }
+/* Written to also win over the hover rule, so a pressed button stays highlighted under the cursor. */
+.demo-btn.demo-btn-active,
+.demo-btn[aria-pressed='true'],
+.demo-btn.demo-btn-active:hover:not(:disabled),
+.demo-btn[aria-pressed='true']:hover:not(:disabled) {
+  background: #e0a800;
+  border-color: #e0a800;
+  color: #111;
+}
+
+.demo-popup {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(20, 24, 33, 0.98);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.demo-popup-head, .demo-popup-foot, .demo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.demo-popup-head { justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+.demo-popup-foot { justify-content: flex-end; margin-top: 10px; }
+.demo-popup section { padding: 8px 0; border-top: 1px solid #333b4d; }
+.demo-popup h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: #9aa4b8; }
+.demo-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.demo-popup input[type='text'], .demo-popup select {
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid #556;
+  border-radius: 5px;
+  background: #1a1f2b;
+  color: #fff;
+  font: inherit;
+}
+.demo-popup .demo-field select { max-width: 220px; }
+.demo-popup .demo-row input[type='text'] { flex: 1; }
+.demo-popup input[type='range'] { width: 100%; }
+
+.demo-tabs { display: inline-flex; gap: 4px; }
+.demo-check { display: inline-flex; align-items: center; gap: 6px; }

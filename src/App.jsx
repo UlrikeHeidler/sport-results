@@ -1,4 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+
+// Development only: the header switch for demo mode (src/demo). `import.meta.env.DEV` is `false` in
+// production builds, so this becomes `null` and the demo chunk is never emitted.
+const DemoToggle = import.meta.env.DEV ? lazy(() => import('./demo/DemoToggle.jsx')) : null;
 
 const LiveClock = () => {
   const [time, setTime] = useState(() => new Date());
@@ -327,6 +331,7 @@ function App() {
                 </span>
                 <span className="yesterday-toggle-label">Yesterday?</span>
               </label>
+              {DemoToggle && <Suspense fallback={null}><DemoToggle /></Suspense>}
               <button className="min-info-btn" onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} title="About & License" aria-label="About & License"><InfoIcon size={16} /></button>
               <div className="zoom-pill zoom-pill-compact">
                 <button className="min-zoom-btn" onClick={(e) => { e.stopPropagation(); zoomOut(); }} title="Zoom out" aria-label="Zoom out"><MinusIcon size={14} /></button>
@@ -376,6 +381,7 @@ function App() {
                     <button className="zoom-btn" onClick={zoomIn} title="Zoom in" aria-label="Zoom in"><PlusIcon /></button>
                     <button className="zoom-reset" onClick={resetZoom} title="Reset zoom" aria-label="Reset zoom"><ResetIcon /></button>
                   </div>
+                  {DemoToggle && <Suspense fallback={null}><DemoToggle /></Suspense>}
                   <button
                     className="monitor-button"
                     onClick={() => setShowIncrementalMonitor(true)}

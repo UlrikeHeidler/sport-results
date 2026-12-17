@@ -100,6 +100,13 @@ const waitBeforeRetry = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', onAbort, { once: true });
 });
 
+// Development only: `?demo=true` answers from recorded responses (src/demo) instead of the network.
+// `import.meta.env.DEV` is false in production builds, so Vite drops this flag, the branch below
+// and the whole src/demo folder from the deployed bundle.
+const DEMO_MODE =
+  import.meta.env.DEV &&
+  new URLSearchParams(globalThis.location?.search ?? '').get('demo') === 'true';
+
 /**
  * Fetch JSON with a timeout. `retries` (default 0) re-attempts transient failures with a short
  * linear backoff; leave it off for rate-limited APIs such as OpenLigaDB.
@@ -108,6 +115,10 @@ export const requestJson = async (
   endpoint,
   { signal, timeoutMs, retries = 0, retryDelayMs = DEFAULT_RETRY_DELAY_MS } = {},
 ) => {
+  if (DEMO_MODE) {
+    const { handleDemoRequest } = await import('../demo/demoServer');
+    return handleDemoRequest(endpoint, { signal });
+  }
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await requestJsonOnce(endpoint, { signal, timeoutMs });

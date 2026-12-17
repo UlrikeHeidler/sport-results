@@ -12,7 +12,8 @@
     "test": "vitest",
     "test:ci": "vitest --run",
     "test:coverage": "vitest --run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "demo:record": "node --use-system-ca scripts/record-demo-fixture.mjs"
   },
   "keywords": [
     "sports",
