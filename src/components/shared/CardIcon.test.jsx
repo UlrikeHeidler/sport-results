@@ -32,6 +32,73 @@ describe('CardIcon', () => {
   });
 });
 
+describe('no browser tooltip on the split card', () => {
+  // A title attribute makes the browser add its own tooltip, on top of the app's click popups. The
+  // emoji cards have none, so the split card must not either; it is named for screen readers instead.
+  const noTooltip = container => {
+    const icons = [...container.querySelectorAll('.card-icon--second-yellow')];
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) {
+      expect(icon.hasAttribute('title')).toBe(false);
+      expect(icon.closest('[title]')).toBeNull();
+      expect(icon).toHaveAttribute('aria-label', 'Second yellow card, sent off');
+    }
+  };
+
+  it('is true of the icon itself', () => {
+    const { container } = render(<CardIcon kind="second-yellow" />);
+    noTooltip(container);
+    expect(screen.queryByTitle(/yellow/i)).toBeNull();
+  });
+
+  it('is true on the timeline', () => {
+    const { container } = render(
+      <SoccerTimeline
+        timeline={[{ minute: "72'", type: { text: 'Red Card' }, team: 'away', description: SECOND_YELLOW }]}
+        homeTeam={{ id: 'home', name: 'Home FC' }}
+        awayTeam={{ id: 'away', name: 'Away FC' }}
+      />,
+    );
+    noTooltip(container);
+  });
+
+  it('is true in the key events list', () => {
+    const awayTeam = { id: 'away', abbreviation: 'AWY', displayName: 'Away FC' };
+    const homeTeam = { id: 'home', abbreviation: 'HOM', displayName: 'Home FC' };
+    const { container } = render(
+      <SoccerDetailContent
+        game={{ status: { state: 'post' }, awayTeam, homeTeam }}
+        data={{
+          boxscore: { teams: [{ homeAway: 'away', team: awayTeam }, { homeAway: 'home', team: homeTeam }] },
+          header: { competitions: [{ status: { type: { state: 'post' } } }] },
+          keyEvents: [{ type: { type: 'red-card', text: 'Red Card' }, text: SECOND_YELLOW, clock: { displayValue: "72'" }, team: { id: 'away' } }],
+          commentary: [],
+          rosters: [],
+        }}
+      />,
+    );
+    noTooltip(container.querySelector('.key-events-cols'));
+  });
+
+  it('is true in the scorer list of a finished match', () => {
+    const { container } = render(<SoccerGameTile colorCoding={false} game={{
+      id: 'bl3-match', league: 'BL3', date: new Date('2026-10-10T20:00:00Z'),
+      status: { type: 'STATUS_FINAL', completed: true },
+      awayTeam: { id: '2', name: 'Away Team', abbreviation: 'Away', score: '1' },
+      homeTeam: { id: '1', name: 'Home Team', abbreviation: 'Home', score: '1' },
+      goals: [{ minute: "72'", type: { text: 'Red Card' }, team: '2', description: SECOND_YELLOW }],
+    }} />);
+    noTooltip(container.querySelector('.soccer-scorers'));
+  });
+
+  it('is true however hostile the card text is', () => {
+    const { container } = render(<CardIcon kind="second-yellow" />);
+    const icon = container.querySelector('.card-icon--second-yellow');
+    expect(Object.keys(icon.attributes).length).toBeGreaterThan(0);
+    expect([...icon.attributes].map(attribute => attribute.name).sort()).toEqual(['aria-label', 'class', 'role']);
+  });
+});
+
 describe('card icon styling', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/components/shared/CardIcon.css'), 'utf8');
 

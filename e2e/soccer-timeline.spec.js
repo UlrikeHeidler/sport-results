@@ -63,4 +63,106 @@ test.describe('soccer timeline cards', () => {
     expect(sizes.width).toBeCloseTo(0.99, 1);
     expect(sizes.height).toBeCloseTo(0.985, 1);
   });
+
+  test('has no browser tooltip of its own, and opens the same popup as the other markers when clicked', async ({ page }) => {
+    await openTimelineAfterSendingOff(page);
+    const card = page.locator('.soccer-timeline-away .card-icon--second-yellow');
+    expect(await card.evaluate(element => element.closest('[title]') === null)).toBe(true);
+    await card.click();
+    const popup = page.locator('.timeline-popup');
+    await expect(popup).toHaveCount(1);
+    await expect(popup).toContainText('Second yellow card');
+
+    // And a plain yellow card's marker behaves the same way.
+    await page.mouse.click(5, 5);
+    await page.locator('.soccer-timeline-away .timeline-event').first().click();
+    await expect(page.locator('.timeline-popup')).toContainText('yellow card');
+  });
+});
+
+test.describe('soccer timeline popups', () => {
+  // The busiest moment of the recorded match (after the 90'+4' goal): the most markers, and goals whose
+  // commentary is a long sentence.
+  const openBusy = async (page, { detail }) => {
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await page.goto('./?demo=true&games=mls&speed=30');
+    await page.getByTestId('demo-controls').waitFor();
+    await page.getByTitle('Play / pause').click();
+    for (let goal = 0; goal < 4; goal += 1) await page.getByTitle('Next goal').click();
+    if (detail) await page.locator('button:has-text("🔎")').first().click();
+    await expect(page.locator('.timeline-event').first()).toBeVisible();
+    await page.waitForTimeout(600);
+  };
+
+  // Opens each marker in turn (a click event on the marker itself, so overlapping neighbours cannot
+  // take it) and measures the popup against what can show it.
+  const measureEveryPopup = page => page.evaluate(async () => {
+    const markers = [...document.querySelector('.soccer-timeline-outer').querySelectorAll('.timeline-event')];
+    const span = element => {
+      let left = 0;
+      let right = document.documentElement.clientWidth;
+      for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+        if (getComputedStyle(node).overflowX !== 'visible') {
+          const box = node.getBoundingClientRect();
+          left = Math.max(left, box.left);
+          right = Math.min(right, box.right);
+        }
+      }
+      return { left, right };
+    };
+    const results = [];
+    for (const marker of markers) {
+      document.body.click();
+      marker.click();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const popup = marker.querySelector('.timeline-popup');
+      if (!popup) continue;
+      const box = popup.getBoundingClientRect();
+      const visible = span(popup);
+      const font = parseFloat(getComputedStyle(popup).fontSize);
+      results.push({
+        text: popup.textContent.slice(0, 30),
+        insideBy: Math.min(box.left - visible.left, visible.right - box.right),
+        widthEm: box.width / font,
+        clippedText: popup.scrollWidth > popup.clientWidth + 1,
+        lines: Math.round(box.height / (parseFloat(getComputedStyle(popup).lineHeight) || font * 1.5)),
+      });
+    }
+    return results;
+  });
+
+  for (const [view, detail] of [['detail view', true], ['live tile', false]]) {
+    test(`keeps every popup fully inside what can show it in the ${view}`, async ({ page }) => {
+      await openBusy(page, { detail });
+      const popups = await measureEveryPopup(page);
+      expect(popups.length).toBeGreaterThan(10);
+      for (const popup of popups) {
+        expect(popup.insideBy, `popup "${popup.text}" is inside`).toBeGreaterThanOrEqual(0);
+        expect(popup.clippedText, `popup "${popup.text}" shows all its text`).toBe(false);
+        expect(popup.widthEm).toBeLessThanOrEqual(28.5);
+      }
+    });
+  }
+
+  test('wraps a long description instead of running off the tile', async ({ page }) => {
+    await openBusy(page, { detail: true });
+    const popups = await measureEveryPopup(page);
+    const goal = popups.find(popup => popup.text.startsWith("74'"));
+    expect(goal.lines).toBeGreaterThan(1);
+    expect(goal.lines).toBeLessThanOrEqual(6);
+  });
+
+  test('shows the popup of an early marker in full, where it used to be cut off on the left', async ({ page }) => {
+    await openBusy(page, { detail: true });
+    const early = (await measureEveryPopup(page)).find(popup => popup.text.startsWith("12'"));
+    expect(early.insideBy).toBeGreaterThanOrEqual(0);
+    expect(early.clippedText).toBe(false);
+  });
+
+  test('keeps the popup of a late marker in full, where it used to be cut off on the right', async ({ page }) => {
+    await openBusy(page, { detail: true });
+    const late = (await measureEveryPopup(page)).find(popup => popup.text.startsWith("75'"));
+    expect(late.insideBy).toBeGreaterThanOrEqual(0);
+    expect(late.clippedText).toBe(false);
+  });
 });

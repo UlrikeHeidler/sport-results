@@ -1,7 +1,48 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import '../game-tiles/GameTiles.soccer.css';
+import { roomBetween, shiftInside, visibleSpan } from '../../utils/popupPlacement';
 import { getCardKind } from '../../utils/soccerCards';
 import { CardIcon } from './CardIcon';
+
+// The most a popup is allowed to grow (in its own ems) before the text wraps, whatever room there is.
+const POPUP_MAX_WIDTH_EM = 28;
+
+/**
+ * Wraps the popup text to the room there is and moves the popup sideways so that all of it can be
+ * seen: a long description would otherwise run off the tile, or off the pane that clips it, on
+ * whichever side the marker is closest to.
+ */
+function useKeepInside(ref, content) {
+  useLayoutEffect(() => {
+    const popup = ref.current;
+    if (!popup) return undefined;
+
+    const place = () => {
+      // Measure from where the stylesheet puts it: centred on its marker, as wide as the text wants.
+      popup.style.maxWidth = '';
+      popup.style.transform = '';
+      const span = visibleSpan(popup);
+      const room = roomBetween(span);
+      if (room > 0) popup.style.maxWidth = `min(${POPUP_MAX_WIDTH_EM}em, ${room}px)`;
+      const shift = shiftInside(popup.getBoundingClientRect(), span);
+      if (shift !== 0) popup.style.transform = `translateX(calc(-50% + ${Math.round(shift)}px))`;
+    };
+
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [ref, content]);
+}
+
+function TimelinePopup({ event }) {
+  const ref = useRef(null);
+  useKeepInside(ref, `${event.minute}|${event.description}`);
+  return (
+    <div ref={ref} className="timeline-popup">
+      <strong>{event.minute}</strong> {event.description}
+    </div>
+  );
+}
 
 export function getTimelinePosition(minuteStr, overTime) {
   if (!minuteStr) return 0;
@@ -45,11 +86,7 @@ export function SoccerTimeline({ timeline, homeTeam, awayTeam, overTime = 'regul
         style={{ left: `calc(${getTimelinePosition(event.minute, overTime)}% - 1em)` }}
         onClick={(e) => handleEventClick(idx, e)}
       >
-        {isActive && (
-          <div className="timeline-popup">
-            <strong>{event.minute}</strong> {event.description}
-          </div>
-        )}
+        {isActive && <TimelinePopup event={event} />}
         {event.minute && <span className="timeline-minute">{event.minute}</span>}
         {isGoal && <span style={iconStyle}>⚽</span>}
         {card && <CardIcon kind={card} />}

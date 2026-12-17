@@ -82,7 +82,18 @@
   padding: 3px 8px;
   border-radius: 4px;
   font-size: 0.72em;
-  white-space: nowrap;
+  /* The text wraps instead of running off the tile. It is as wide as it wants up to this much; the
+     component narrows it further to the room that is really there, and moves it to stay in view. */
+  white-space: normal;
+  width: max-content;
+  max-width: 28em;
+  overflow-wrap: anywhere;
+  /* A very long description is cut after a few lines rather than covering the whole screen. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
   z-index: 10;
   pointer-events: none;
   line-height: 1.5;
