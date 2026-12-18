@@ -43,6 +43,14 @@
   letter-spacing: normal; /* the label around it adds letter-spacing, the tile pill has none */
 }
 
+/* Button variant (leagues with standings): reset native button chrome, keep pill metrics */
+.detail-pane-league--interactive {
+  border: 0;
+  font-family: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
 .detail-pane-close {
   background: none;
   border: none;

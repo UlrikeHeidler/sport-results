@@ -338,6 +338,118 @@ describe('fetchEspnStandings', () => {
     });
   });
 
+  describe('college basketball table order', () => {
+    let season = 2800;
+    // Conference play has started by default, so the table is ordered by seed.
+    const team = (id, name, stats = {}) => ({
+      team: { id: String(id), displayName: name },
+      stats: Object.entries({ vsconf_wins: 1, vsconf_losses: 0, ...stats }).map(([type, value]) => ({ type, value })),
+    });
+    const namesIn = async (entries, league = 'NCAAW') => {
+      requestJson.mockResolvedValue({ id: '5', name: 'Big Sky Conference', standings: { entries } });
+      const [group] = await fetchEspnStandings({
+        league, seasonYear: (season += 1), awayTeam: { id: '1' }, homeTeam: { id: '2' },
+      });
+      return group.rows.map(row => row.name);
+    };
+
+    it.each(['NCAAW', 'NCAAM'])('orders a %s conference by ESPN seed, not by overall record', async (league) => {
+      // Overall winpercent would rank "Idaho" first and "Eagles" level with "Bobcats"; the seed differs.
+      const order = await namesIn([
+        team(9, 'Tech', { playoffseed: 9, winpercent: 0.4 }),
+        team(1, 'Eagles', { playoffseed: 6, winpercent: 0.64 }),
+        team(7, 'Idaho', { playoffseed: 2, winpercent: 0.9 }),
+        team(2, 'Bears', { playoffseed: 5, winpercent: 0.67 }),
+        team(8, 'Montana', { playoffseed: 1, winpercent: 0.5 }),
+      ], league);
+      expect(order).toEqual(['Montana', 'Idaho', 'Bears', 'Eagles', 'Tech']);
+    });
+
+    it.each([
+      ['a missing seed', [1, undefined, 3]],
+      ['a zero seed', [1, 0, 3]],
+      ['a duplicate seed', [2, 2, 3]],
+      ['a fractional seed', [1, 1.5, 3]],
+      ['a negative seed', [1, -2, 3]],
+    ])('keeps the order ESPN sent with %s', async (_label, seeds) => {
+      const order = await namesIn(seeds.map((seed, i) => team(i + 1, `Sent ${i + 1}`, seed === undefined ? {} : { playoffseed: seed })));
+      expect(order).toEqual(['Sent 1', 'Sent 2', 'Sent 3']);
+    });
+
+    describe('conference record', () => {
+      const withConf = (id, name, seed, overall, conf) => team(id, name, {
+        playoffseed: seed,
+        wins: overall[0], losses: overall[1], winpercent: overall[0] / (overall[0] + overall[1]), gamesbehind: 9,
+        // No conference record at all: override the helper's default of one conference win.
+        ...(conf ? {
+          vsconf_wins: conf[0], vsconf_losses: conf[1], vsconf_winpercent: conf[2], vsconf_gamesbehind: conf[3],
+        } : { vsconf_wins: undefined, vsconf_losses: undefined }),
+      });
+      const rowsOf = async entries => {
+        requestJson.mockResolvedValue({ id: '2', name: 'ACC', standings: { entries } });
+        const [group] = await fetchEspnStandings({
+          league: 'NCAAW', seasonYear: (season += 1), awayTeam: { id: '1' }, homeTeam: { id: '2' },
+        });
+        return group.rows.map(row => [row.name, row.wins, row.losses, row.winPercentage, row.gamesBehind]);
+      };
+
+      it('shows the conference record, percentage and games behind instead of the overall ones', async () => {
+        expect(await rowsOf([
+          withConf(2, 'Cal', 2, [12, 0], [1, 0, 1, 0.5]),
+          withConf(1, 'UNC', 1, [11, 3], [2, 0, 1, 0]),
+        ])).toEqual([
+          ['UNC', 2, 0, 1, 0],
+          ['Cal', 1, 0, 1, 0.5],
+        ]);
+      });
+
+      it('falls back to overall records, ordered by them, when one team has no conference record', async () => {
+        expect(await rowsOf([
+          withConf(1, 'UNC', 1, [11, 3], [2, 0, 1, 0]),
+          withConf(2, 'Cal', 2, [12, 0], null),
+        ])).toEqual([
+          ['Cal', 12, 0, 1, 9],
+          ['UNC', 11, 3, 11 / 14, 9],
+        ]);
+      });
+
+      it('shows overall records, ordered by overall percentage, before any conference game is played', async () => {
+        // ESPN reports 0-0 for everyone and a seed that disagrees with the overall record.
+        expect(await rowsOf([
+          withConf(1, 'Seed one', 1, [8, 4], [0, 0, 0, 0]),
+          withConf(2, 'Seed two', 2, [11, 1], [0, 0, 0, 0]),
+          withConf(3, 'Seed three', 3, [9, 3], [0, 0, 0, 0]),
+        ])).toEqual([
+          ['Seed two', 11, 1, 11 / 12, 9],
+          ['Seed three', 9, 3, 9 / 12, 9],
+          ['Seed one', 8, 4, 8 / 12, 9],
+        ]);
+      });
+
+      it('keeps a 0-0 team in a table once some teams have played conference games', async () => {
+        expect(await rowsOf([
+          withConf(1, 'Played', 1, [8, 4], [1, 0, 1, 0]),
+          withConf(2, 'Not yet', 2, [11, 1], [0, 0, 0, 0.5]),
+        ])).toEqual([
+          ['Played', 1, 0, 1, 0],
+          ['Not yet', 0, 0, 0, 0.5],
+        ]);
+      });
+
+      it('does not use a non-numeric conference record', async () => {
+        const entries = [withConf(1, 'UNC', 1, [11, 3], [2, 0, 1, 0]), withConf(2, 'Cal', 2, [12, 0], [1, 0, 1, 0.5])];
+        entries[0].stats.find(stat => stat.type === 'vsconf_wins').value = '<script>alert(1)</script>';
+        expect((await rowsOf(entries))[0].slice(0, 3)).toEqual(['Cal', 12, 0]);
+      });
+    });
+
+    it('ignores a non-numeric seed', async () => {
+      const entries = [team(1, 'Sent 1', { playoffseed: 3 }), team(2, 'Sent 2', { playoffseed: 1 })];
+      entries[1].stats[0].value = '<img src=x onerror=alert(1)>';
+      expect(await namesIn(entries)).toEqual(['Sent 1', 'Sent 2']);
+    });
+  });
+
   describe('NHL standings', () => {
     let season = 2800;
     const matchup = (awayId = '1', homeId = '2') => ({

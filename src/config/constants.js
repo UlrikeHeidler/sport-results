@@ -81,10 +81,17 @@ export const ESPN_STANDINGS_LEAGUES = {
   ncaam: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/mens-college-basketball/standings`,
     rankingsEndpoint: `${ESPN_SITE_API_BASE_URL}/basketball/mens-college-basketball/rankings`,
+    // ESPN sends conference teams unordered; its own conference seed gives the table order.
+    sortBy: 'seed',
+    // Show the conference record (what the table is ranked by) instead of the overall record.
+    conferenceRecord: true,
   },
   ncaaw: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/basketball/womens-college-basketball/standings`,
     rankingsEndpoint: `${ESPN_SITE_API_BASE_URL}/basketball/womens-college-basketball/rankings`,
+    // ESPN sends conference teams unordered; its own conference seed gives the table order.
+    sortBy: 'seed',
+    conferenceRecord: true,
   },
 };
 

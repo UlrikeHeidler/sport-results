@@ -1,7 +1,8 @@
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef, useState } from 'react';
 import GameTile from '../game-tiles/GameTileFactory';
 import { useGameDetail } from '../../hooks/useGameDetail';
-import { isGameOngoing } from '../../config/constants';
+import { isGameOngoing, ESPN_STANDINGS_LEAGUES } from '../../config/constants';
+import EspnStandingsPopup from '../shared/EspnStandingsPopup';
 import { getLeagueColors } from '../../services/gameUtils';
 import SeasonPhaseBadges from '../shared/SeasonPhaseBadges';
 import FootballDetailContent from './content/FootballDetailContent';
@@ -56,6 +57,7 @@ const DetailPane = ({
   refreshInterval = 30,
   onRecordsUpdate,
 }) => {
+  const [showStandings, setShowStandings] = useState(false);
   // For baseball: re-fetch whenever the at-bat situation changes
   const refreshKey = useMemo(() => {
     if (!isGameOngoing(game.status)) return null;
@@ -73,6 +75,7 @@ const DetailPane = ({
   const homeRecord = competitors.length ? getOverallRecord(competitors, 'home') : null;
   const awayRecord = competitors.length ? getOverallRecord(competitors, 'away') : null;
   const league = (synchronizedGame.league || '').toLowerCase();
+  const standingsEnabled = Object.hasOwn(ESPN_STANDINGS_LEAGUES, league);
   const footballTimeouts = FOOTBALL_LEAGUES.has(league)
     ? getFootballTimeoutsRemaining(data, synchronizedGame)
     : null;
@@ -116,14 +119,26 @@ const DetailPane = ({
     <div className="detail-pane">
       <div className="detail-pane-header">
         <span className="detail-pane-label">
-          {leagueLabel && (
+          {leagueLabel && (standingsEnabled ? (
+            <button
+              type="button"
+              className="detail-pane-league detail-pane-league--interactive league-badge--interactive"
+              style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
+              title={`View ${leagueLabel} standings`}
+              aria-label={`View ${leagueLabel} standings`}
+              aria-haspopup="dialog"
+              onClick={() => setShowStandings(true)}
+            >
+              {leagueLabel}
+            </button>
+          ) : (
             <span
               className="detail-pane-league"
               style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
             >
               {leagueLabel}
             </span>
-          )}
+          ))}
           <SeasonPhaseBadges game={synchronizedGame} color={leagueColors.primary} />
           Detail View
         </span>
@@ -153,6 +168,10 @@ const DetailPane = ({
       <div className="detail-content">
         <DetailContent game={synchronizedGame} data={data} loading={loading} error={error} />
       </div>
+
+      {standingsEnabled && showStandings && (
+        <EspnStandingsPopup game={synchronizedGame} onClose={() => setShowStandings(false)} />
+      )}
     </div>
   );
 };

@@ -77,10 +77,24 @@ const sortWinPercentEntries = entries => {
     .map(item => item.entry);
 };
 
+// College basketball: ESPN sends a conference's teams in no particular order and shows overall
+// records, but ranks the conference by its own `playoffseed` stat (conference record and
+// tie-breakers). Only trust it when every team has a distinct seed of 1 or more; otherwise keep
+// the order ESPN sent.
+const sortSeedEntries = entries => {
+  const keyed = entries.map((entry, index) => ({ entry, index, seed: getStatsByType(entry.stats).get('playoffseed') }));
+  const seeds = keyed.map(item => item.seed);
+  if (!seeds.every(seed => seed != null && Number.isInteger(seed) && seed > 0)
+    || new Set(seeds).size !== seeds.length) return entries;
+
+  return keyed.sort((a, b) => a.seed - b.seed || a.index - b.index).map(item => item.entry);
+};
+
 const SORTERS = {
   points: sortPointsEntries,
   hockey: sortHockeyEntries,
   winpercent: sortWinPercentEntries,
+  seed: sortSeedEntries,
 };
 
 // Hockey awards a point for losing in overtime or a shootout. ESPN names that stat differently
@@ -97,13 +111,36 @@ const getOvertimeLosses = entry => {
   return stat?.value != null && Number.isFinite(value) ? value : null;
 };
 
-const getStandingRow = (entry, index, matchupTeamIds) => {
+// A conference table is ranked by conference play, but ESPN's plain `wins`/`losses`/... are the
+// overall record. ESPN also sends the conference record under a `vsconf_` prefix. Use it only when
+// every team in the table has one, so a table never mixes conference and overall records.
+const CONFERENCE_PREFIX = 'vsconf_';
+
+// Before conference play starts every team is 0-0, which would blank the table: in that case the
+// conference record is not used, and the table shows (and is ordered by) the overall record.
+const hasConferenceRecord = entries => {
+  const played = entries.map(entry => {
+    const stats = getStatsByType(entry.stats);
+    const wins = stats.get(`${CONFERENCE_PREFIX}wins`);
+    const losses = stats.get(`${CONFERENCE_PREFIX}losses`);
+    return wins == null || losses == null ? null : wins + losses;
+  });
+  return played.every(games => games != null) && played.some(games => games > 0);
+};
+
+const getStandingRow = (entry, index, matchupTeamIds, prefix = '') => {
   const team = entry.team;
   if (team?.id == null || (!team.displayName && !team.name)) {
     throw new Error('ESPN returned a standings row without team details.');
   }
 
-  const stats = getStatsByType(entry.stats);
+  const allStats = getStatsByType(entry.stats);
+  // Record columns come from the prefixed stats (when requested); everything else is unprefixed.
+  const stats = {
+    get: type => (['wins', 'losses', 'winpercent', 'gamesbehind'].includes(type)
+      ? allStats.get(`${prefix}${type}`)
+      : allStats.get(type)),
+  };
   const wins = stats.get('wins') ?? null;
   const gamesPlayed = stats.get('gamesplayed') ?? null;
   const overtimeLosses = getOvertimeLosses(entry);
@@ -134,13 +171,17 @@ const getStandingRow = (entry, index, matchupTeamIds) => {
   };
 };
 
-const getMatchingStandingsGroups = (group, matchupTeamIds, sortMode) => {
+const getMatchingStandingsGroups = (group, matchupTeamIds, sortMode, conferenceRecord = false) => {
   const entries = group.standings?.entries;
   if (Array.isArray(entries) && entries.length > 0) {
-    const orderedEntries = SORTERS[sortMode] ? SORTERS[sortMode](entries) : entries;
-    const rows = orderedEntries.map((entry, index) => getStandingRow(entry, index, matchupTeamIds));
+    const useConferenceRecord = conferenceRecord && hasConferenceRecord(entries);
+    // A table that falls back to overall records is ordered by them too, not by ESPN's seed.
+    const effectiveSort = conferenceRecord && !useConferenceRecord ? 'winpercent' : sortMode;
+    const orderedEntries = SORTERS[effectiveSort] ? SORTERS[effectiveSort](entries) : entries;
+    const prefix = useConferenceRecord ? CONFERENCE_PREFIX : '';
+    const rows = orderedEntries.map((entry, index) => getStandingRow(entry, index, matchupTeamIds, prefix));
     const childGroups = Array.isArray(group.children)
-      ? group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds, sortMode))
+      ? group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds, sortMode, conferenceRecord))
       : [];
     if (childGroups.length) return childGroups;
     return rows.some(row => row.isMatchupTeam)
@@ -155,7 +196,7 @@ const getMatchingStandingsGroups = (group, matchupTeamIds, sortMode) => {
   }
 
   if (Array.isArray(group.children) && group.children.length > 0) {
-    return group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds, sortMode));
+    return group.children.flatMap(child => getMatchingStandingsGroups(child, matchupTeamIds, sortMode, conferenceRecord));
   }
 
   if (Array.isArray(entries)) return [];
@@ -187,7 +228,8 @@ export const fetchEspnStandings = async (game, { signal } = {}) => {
   const data = await requestCachedJson(url.toString(), { signal });
   const tableFormat = config.tableFormat || 'record';
   const sortMode = config.sortBy ?? (tableFormat === 'points' ? 'points' : undefined);
-  const matchingGroups = getMatchingStandingsGroups(data, matchupTeamIds, sortMode)
+  const conferenceRecord = config.conferenceRecord === true;
+  const matchingGroups = getMatchingStandingsGroups(data, matchupTeamIds, sortMode, conferenceRecord)
     .map(group => ({ ...group, tableFormat }));
   if (!matchingGroups.length) {
     throw new Error('ESPN standings did not include either matchup team.');
@@ -199,7 +241,7 @@ export const fetchEspnStandings = async (game, { signal } = {}) => {
     groupUrl.searchParams.set('group', group.id);
     groupUrl.searchParams.set('season', String(seasonYear));
     const groupData = await requestCachedJson(groupUrl.toString(), { signal });
-    const childGroups = getMatchingStandingsGroups(groupData, matchupTeamIds, sortMode)
+    const childGroups = getMatchingStandingsGroups(groupData, matchupTeamIds, sortMode, conferenceRecord)
       .map(child => ({ ...child, tableFormat }));
     if (!childGroups.length) return [group];
     // Leagues that want it (NHL) show the conference table after its divisions.
