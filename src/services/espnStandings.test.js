@@ -1221,3 +1221,37 @@ describe('fetchEspnStandings', () => {
     expect(requestJson).not.toHaveBeenCalled();
   });
 });
+
+describe("fetchEspnStandings with an unusable game or league", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const teams = { awayTeam: { id: "1" }, homeTeam: { id: "2" } };
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["a string", "nba"],
+    ["a number", 7],
+    ["an empty object", {}],
+  ])("rejects %s as the game without asking ESPN", async (_label, game) => {
+    await expect(fetchEspnStandings(game)).rejects.toThrow(/not available/);
+    expect(requestJson).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "__proto__", "constructor", "toString", "hasOwnProperty", "valueOf", "prototype",
+    "<img src=x onerror=alert(1)>", "nba/../../x", "", " ",
+  ])("treats the league key %j as unsupported and asks ESPN nothing", async (league) => {
+    await expect(fetchEspnStandings({ league, seasonYear: 2027, ...teams })).rejects.toThrow(/not available/);
+    expect(requestJson).not.toHaveBeenCalled();
+  });
+
+  it.each([[null], [undefined], ["x"], [2027.5], [1800], [{}]])(
+    "rejects the season year %j before any request", async (seasonYear) => {
+      await expect(fetchEspnStandings({ league: "NBA", seasonYear, ...teams })).rejects.toThrow(/season year/);
+      expect(requestJson).not.toHaveBeenCalled();
+    },
+  );
+});

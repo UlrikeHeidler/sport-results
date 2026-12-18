@@ -256,16 +256,16 @@ const EspnStandingsPopup = ({ game, onClose }) => {
   const isHockey = activeGroup?.tableFormat === 'hockey';
   const hasPoints = isPoints || isHockey;
   const isRecord = Boolean(activeGroup) && !hasPoints;
+  // The rows of the shown table; empty when there is none (loading, error or the rankings tab).
+  const activeRows = Array.isArray(activeGroup?.rows) ? activeGroup.rows : [];
   // Only show these columns when ESPN actually sent the numbers for this table.
-  const showGamesPlayed = hasPoints && activeGroup.rows.some(row => row.gamesPlayed != null);
-  const showOvertimeLosses = isHockey && activeGroup.rows.some(row => row.overtimeLosses != null);
-  const showGoalDifference = isPoints && activeGroup.rows.some(row => row.goalDifference != null);
-  const showPercentage = isRecord && activeGroup.rows.some(row => row.winPercentage != null);
-  const showGamesBehind = isRecord && activeGroup.rows.some(row => row.gamesBehind != null);
+  const showGamesPlayed = hasPoints && activeRows.some(row => row.gamesPlayed != null);
+  const showOvertimeLosses = isHockey && activeRows.some(row => row.overtimeLosses != null);
+  const showGoalDifference = isPoints && activeRows.some(row => row.goalDifference != null);
+  const showPercentage = isRecord && activeRows.some(row => row.winPercentage != null);
+  const showGamesBehind = isRecord && activeRows.some(row => row.gamesBehind != null);
   // Qualification and relegation zones, one legend entry per description in table order.
-  const zones = activeGroup
-    ? [...new Map(activeGroup.rows.filter(row => row.note).map(row => [row.note.description, row.note])).values()]
-    : [];
+  const zones = [...new Map(activeRows.filter(row => row.note).map(row => [row.note.description, row.note])).values()];
   const showZones = zones.length > 0;
   const hasTabs = panels.length > 1;
   const showTabs = !isLoading && !error && hasTabs;
@@ -388,7 +388,7 @@ const EspnStandingsPopup = ({ game, onClose }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {activeGroup.rows.map(row => (
+                  {activeRows.map(row => (
                     <tr
                       className={row.isMatchupTeam ? 'standings-matchup-team' : ''}
                       aria-current={row.isMatchupTeam ? 'true' : undefined}

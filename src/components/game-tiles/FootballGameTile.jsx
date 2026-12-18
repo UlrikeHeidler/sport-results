@@ -33,8 +33,10 @@ const FootballGameTile = (props) => {
     const distance = situation.distance ?? null;
     const yardLine = situation.yardLine ? parseInt(situation.yardLine) : null;
     const inOpponent = situation.fieldSide === 'opponent';
-    const ballPercent = getFootballFieldPosition(situation) ??
+    const rawBallPercent = getFootballFieldPosition(situation) ??
       (yardLine ? (inOpponent ? 50 + (50 - yardLine) : yardLine) : 50);
+    // Third-party numbers: keep the marker on the field, and at midfield when it is not a number.
+    const ballPercent = Number.isFinite(rawBallPercent) ? Math.min(100, Math.max(0, rawBallPercent)) : 50;
     const possession = situation.possessionWhich ?? null;
     const isHalftime = /halftime/i.test(game.status?.type ?? '');
     const hasPossession = !!possession && !isHalftime;
@@ -54,7 +56,7 @@ const FootballGameTile = (props) => {
           <div className="field-display compact-field">
             <div className="field-line compact-line">
               {hasPossession && (
-                <div className="ball-marker compact-ball" style={{ left: `${(ballPercent / 100) * 100}%` }}>
+                <div className="ball-marker compact-ball" style={{ left: `${ballPercent}%` }}>
                   <FootballIcon possession={possession} />
                 </div>
               )}
@@ -62,7 +64,7 @@ const FootballGameTile = (props) => {
           </div>
         </div>
       </div>
-    );s
+    );
   };
 
   return (

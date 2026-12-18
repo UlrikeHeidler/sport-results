@@ -63,6 +63,21 @@ describe('shiftInside', () => {
     expect(shiftInside(rect, bounds)).toBe(0);
   });
 
+  it.each([
+    [0, BOUNDS], ['', BOUNDS], [false, BOUNDS], [[], BOUNDS], [() => 0, BOUNDS],
+    [{ left: 0, right: 100 }, 0], [{ left: 0, right: 100 }, ''], [{ left: 0, right: 100 }, false], [{ left: 0, right: 100 }, []],
+    [0, 0], [null, null], [undefined, undefined],
+  ])('treats falsy and non-box values as unusable (%j, %j)', (rect, bounds) => {
+    expect(shiftInside(rect, bounds)).toBe(0);
+  });
+
+  it.each([0, '', false, [], () => 0, 0n, Symbol('x')])(
+    'roomBetween has no room for the falsy or non-box value %s',
+    (bounds) => {
+      expect(roomBetween(bounds)).toBe(0);
+    },
+  );
+
   it('copes with absurd sizes', () => {
     expect(Number.isFinite(shiftInside({ left: -1e15, right: 1e15 }, BOUNDS))).toBe(true);
     expect(Number.isFinite(shiftInside({ left: 1e15, right: 1e15 + 5 }, BOUNDS))).toBe(true);

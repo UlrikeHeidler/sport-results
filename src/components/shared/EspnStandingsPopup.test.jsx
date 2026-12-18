@@ -43,6 +43,23 @@ describe('EspnStandingsPopup', () => {
     expect(screen.getByRole('row', { name: /Home Team/ })).toHaveClass('standings-matchup-team');
   });
 
+  it.each([
+    ['no rows', undefined],
+    ['rows that are null', null],
+    ['rows that are a string', 'Away Team'],
+    ['rows that are an object', { id: '1' }],
+    ['an empty list of rows', []],
+  ])('still opens when a table arrives with %s', async (_label, rows) => {
+    fetchEspnStandings.mockResolvedValue([{ id: '2', name: 'Broken table', tableFormat: 'record', rows }]);
+    for (const tableFormat of ['points', 'hockey', 'record']) {
+      fetchEspnStandings.mockResolvedValueOnce([{ id: '2', name: `Broken ${tableFormat}`, tableFormat, rows }]);
+      const { unmount } = render(<EspnStandingsPopup game={game} onClose={vi.fn()} />);
+      expect(await screen.findByRole('heading', { name: `Broken ${tableFormat}` })).toBeInTheDocument();
+      expect(screen.queryAllByRole('row')).toHaveLength(1); // only the header row
+      unmount();
+    }
+  });
+
   it('renders draw and points columns for league-points tables', async () => {
     fetchEspnStandings.mockResolvedValue([{
       id: '1',

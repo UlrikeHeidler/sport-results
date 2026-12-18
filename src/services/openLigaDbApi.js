@@ -167,24 +167,37 @@ const parseOpenLigaDbDateTime = value => {
   return new Date(timestamp);
 };
 
+const isRecord = value => value !== null && typeof value === 'object';
+
+// A team's score in one result or goal entry: the final-result field, else the running-score
+// field, else 0. The entry may be missing or malformed, so nothing is read from it unchecked.
+const readTeamScore = (entry, pointsKey, scoreKey) => {
+  const points = isRecord(entry) ? entry[pointsKey] : undefined;
+  if (Number.isFinite(points)) return points;
+  const score = isRecord(entry) ? entry[scoreKey] : undefined;
+  return Number.isFinite(score) ? score : 0;
+};
+
 const getMatchScore = match => {
-  const results = Array.isArray(match.matchResults) ? match.matchResults : [];
+  // OpenLigaDB is a third-party API: skip null or non-object entries in the lists.
+  const results = (Array.isArray(match.matchResults) ? match.matchResults : []).filter(isRecord);
   const finalResult = results.find(result => result.resultTypeKind === 'After90Minutes');
   const latestResult = [...results].sort(
     (first, second) => (second.resultOrderID ?? 0) - (first.resultOrderID ?? 0)
   )[0];
-  const latestGoal = Array.isArray(match.goals) ? match.goals.at(-1) : null;
+  // The running score of the last goal that actually carries one.
+  const latestGoal = Array.isArray(match.goals)
+    ? match.goals
+      .filter(goal => isRecord(goal) && Number.isFinite(goal.scoreTeam1) && Number.isFinite(goal.scoreTeam2))
+      .at(-1)
+    : null;
   const result = match.matchIsFinished
     ? finalResult ?? latestResult
     : latestGoal ?? latestResult;
 
   return {
-    home: Number.isFinite(result?.pointsTeam1)
-      ? result.pointsTeam1
-      : Number.isFinite(result?.scoreTeam1) ? result.scoreTeam1 : 0,
-    away: Number.isFinite(result?.pointsTeam2)
-      ? result.pointsTeam2
-      : Number.isFinite(result?.scoreTeam2) ? result.scoreTeam2 : 0,
+    home: readTeamScore(result, 'pointsTeam1', 'scoreTeam1'),
+    away: readTeamScore(result, 'pointsTeam2', 'scoreTeam2'),
   };
 };
 
@@ -195,6 +208,7 @@ const normalizeOpenLigaGoals = (goals, team1, team2) => {
   const team2Id = String(team2.teamId ?? team2.teamName);
 
   return goals.flatMap(goal => {
+    if (!isRecord(goal)) return [];
     const scoringTeamId = String(goal.scoringTeamId ?? '');
     const scoringTeam = scoringTeamId === team1Id
       ? team1Id

@@ -14,16 +14,19 @@ const winProbStore = new Map();
 
 const BasketballGameTile = (props) => {
   const { game } = props;
+  // A game without an id has no slot in the store: it neither reads nor writes one, so games that
+  // lack an id can never see each other's history.
+  const gameId = game?.id;
+  const storeKey = gameId === undefined || gameId === null || gameId === '' ? null : gameId;
 
   // Read initial history from the persistent store so remounts don't lose data
   const [winProbHistory, setWinProbHistory] = useState(
-    () => winProbStore.get(game.id)?.entries ?? []
+    () => (storeKey === null ? undefined : winProbStore.get(storeKey)?.entries) ?? []
   );
-  const lastPlayIdRef = useRef(winProbStore.get(game.id)?.lastPlayId ?? null);
+  const lastPlayIdRef = useRef((storeKey === null ? undefined : winProbStore.get(storeKey)?.lastPlayId) ?? null);
 
   // Load the full history once per game. Without it the graph only covers the time since the app
   // was opened, which looks flat for a game that is already well underway.
-  const gameId = game?.id;
   const league = (game?.league || 'nba').toLowerCase();
   const isLive = isGameOngoing(game?.status);
   useEffect(() => {
@@ -68,7 +71,9 @@ const BasketballGameTile = (props) => {
       // The loaded history may already contain this play
       if (prev.some(existing => existing.playId === entry.playId)) return prev;
       const next = [...prev, entry].slice(-MAX_WIN_PROB_ENTRIES);
-      winProbStore.set(game.id, { ...(winProbStore.get(game.id) ?? {}), entries: next, lastPlayId: playId });
+      if (storeKey !== null) {
+        winProbStore.set(storeKey, { ...(winProbStore.get(storeKey) ?? {}), entries: next, lastPlayId: playId });
+      }
       return next;
     });
   }, [game?.situation?.lastPlay?.id]);
@@ -200,6 +205,9 @@ const BasketballGameTile = (props) => {
       </div>
     );
   };
+
+  // After all hooks (they must run on every render); there is nothing to show without a game.
+  if (!game) return null;
 
   return (
     <BaseGameTile

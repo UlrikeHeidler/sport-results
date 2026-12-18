@@ -151,20 +151,24 @@ const hitsAndErrorsAt = (timeline, index) => {
 const seriesAt = (competition, winnerId) => {
   const series = competition.series;
   if (!series || winnerId == null || series.completed !== true || !Array.isArray(series.competitors)) return;
-  const wins = series.competitors.map(item => ({
-    id: String(item.id),
-    wins: Math.max(0, (Number(item.wins) || 0) - (String(item.id) === String(winnerId) ? 1 : 0)),
-  }));
-  wins.forEach(entry => {
-    const target = series.competitors.find(item => String(item.id) === entry.id);
-    target.wins = entry.wins;
-  });
-  const abbreviation = id => competition.competitors.find(item => String(item.id) === id)?.team?.abbreviation ?? '';
-  const [first, second] = [...wins].sort((a, b) => b.wins - a.wins);
   series.completed = false;
-  series.summary = first.wins === second?.wins
+  // Recordings are data files: ignore entries that are not objects. Fewer than two real teams
+  // cannot be compared, so show no series line rather than the one that names the winner.
+  const competitors = series.competitors.filter(item => item !== null && typeof item === 'object');
+  if (competitors.length < 2) {
+    delete series.summary;
+    return;
+  }
+
+  const wins = competitors.map((item) => {
+    item.wins = Math.max(0, (Number(item.wins) || 0) - (String(item.id) === String(winnerId) ? 1 : 0));
+    return { id: String(item.id), wins: item.wins };
+  });
+  const abbreviation = id => competition.competitors.find(item => String(item?.id) === id)?.team?.abbreviation ?? '';
+  const [first, second] = [...wins].sort((a, b) => b.wins - a.wins);
+  series.summary = first.wins === second.wins
     ? `Series tied ${first.wins}-${second.wins}`
-    : `${abbreviation(first.id)} leads series ${first.wins}-${second?.wins ?? 0}`;
+    : `${abbreviation(first.id)} leads series ${first.wins}-${second.wins}`;
 };
 
 export const buildBaseballScoreboard = (fixture, timeline, ms, { kickoffDate }) => {

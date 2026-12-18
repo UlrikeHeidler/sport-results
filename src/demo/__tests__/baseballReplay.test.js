@@ -239,3 +239,44 @@ describe('baseball replay: playback markers', () => {
     expect(() => buildBaseballScoreboard(sparse, sparseTimeline, sparseTimeline.endMs * 0.5, options)).not.toThrow();
   });
 });
+
+describe('baseball replay: malformed series data in a recording', () => {
+  const midGame = timeline.endMs * 0.5;
+  const withSeriesCompetitors = (build) => {
+    const recording = structuredClone(fixture);
+    const series = recording.scoreboard.events[0].competitions[0].series;
+    series.competitors = build(series.competitors);
+    return recording;
+  };
+  const seriesOf = recording =>
+    buildBaseballScoreboard(recording, timeline, midGame, options).events[0].competitions[0].series;
+
+  it.each([
+    ['an empty list', () => []],
+    ['one competitor only', list => [list[0]]],
+    ['only null entries', () => [null, undefined]],
+    ['entries that are not objects', () => ['x', 7, true]],
+    ['null entries mixed with the real ones', list => [null, ...list, undefined, 'x']],
+  ])('does not throw, and does not give the result away, with %s', (_label, build) => {
+    const recording = withSeriesCompetitors(build);
+    let series;
+    expect(() => { series = seriesOf(recording); }).not.toThrow();
+    expect(series.completed).not.toBe(true);
+    expect(String(series.summary ?? '')).not.toMatch(/wins series/i);
+  });
+
+  it('still shows the series as it stood before the game when null entries are mixed in', () => {
+    const series = seriesOf(withSeriesCompetitors(list => [null, ...list, 'x']));
+    expect(series.summary).toMatch(/leads series|tied/);
+  });
+
+  it.each([
+    ['a non-list', 'x'],
+    ['null', null],
+    ['an object', { a: 1 }],
+  ])('does not throw when the series competitors are %s', (_label, value) => {
+    const recording = structuredClone(fixture);
+    recording.scoreboard.events[0].competitions[0].series.competitors = value;
+    expect(() => buildBaseballScoreboard(recording, timeline, midGame, options)).not.toThrow();
+  });
+});

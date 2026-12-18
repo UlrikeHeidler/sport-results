@@ -9,7 +9,7 @@ const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(val
 
 /** The width a popup may use between `bounds` with a margin on each side, or 0 when there is none. */
 export const roomBetween = (bounds, margin = POPUP_MARGIN) => {
-  if (!isFiniteNumber(bounds?.left) || !isFiniteNumber(bounds?.right)) return 0;
+  if (!bounds || !isFiniteNumber(bounds.left) || !isFiniteNumber(bounds.right)) return 0;
   const room = bounds.right - bounds.left - 2 * (isFiniteNumber(margin) ? margin : POPUP_MARGIN);
   return room > 0 ? room : 0;
 };
@@ -19,8 +19,10 @@ export const roomBetween = (bounds, margin = POPUP_MARGIN) => {
  * A popup that cannot fit is lined up with the left edge, so its beginning is the part that shows.
  */
 export const shiftInside = (rect, bounds, margin = POPUP_MARGIN) => {
-  if (!isFiniteNumber(rect?.left) || !isFiniteNumber(rect?.right)) return 0;
-  if (!isFiniteNumber(bounds?.left) || !isFiniteNumber(bounds?.right) || bounds.right <= bounds.left) return 0;
+  // Null or undefined are ruled out first, so every property read below is on a real value.
+  if (!rect || !bounds) return 0;
+  if (!isFiniteNumber(rect.left) || !isFiniteNumber(rect.right)) return 0;
+  if (!isFiniteNumber(bounds.left) || !isFiniteNumber(bounds.right) || bounds.right <= bounds.left) return 0;
   const gap = isFiniteNumber(margin) ? margin : POPUP_MARGIN;
   const leftLimit = bounds.left + gap;
   const rightLimit = bounds.right - gap;

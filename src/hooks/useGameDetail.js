@@ -56,8 +56,11 @@ export function useGameDetail(game, refreshKey, refreshInterval = 30) {
     };
   }, [game?.id, game?.league, snapshotKey, refreshKey, refreshSequence]);
 
-  const sameGame = snapshot?.game?.id === game?.id &&
-    snapshot?.game?.league === game?.league;
+  // A snapshot must exist to be "the same game": without one, a game that has no id and league
+  // would match it by comparing undefined with undefined.
+  const sameGame = snapshot !== null &&
+    snapshot.game?.id === game?.id &&
+    snapshot.game?.league === game?.league;
 
   return {
     data: sameGame ? snapshot.data : null,

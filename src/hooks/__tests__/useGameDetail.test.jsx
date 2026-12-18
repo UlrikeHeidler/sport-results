@@ -98,3 +98,42 @@ describe('useGameDetail', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+describe('useGameDetail without a usable game', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['an empty object', {}],
+    ['a game without an id', { league: 'nfl' }],
+    ['a game without a league', { id: 'game-1' }],
+    ['a game with a null id', { id: null, league: 'nfl' }],
+    ['a game with a hostile id and no league', { id: '<img src=x onerror=alert(1)>' }],
+  ])('does not throw and loads nothing for %s', (_label, game) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useGameDetail(game, null));
+
+    expect(result.current.data).toBeNull();
+    expect(result.current.displayGame).toBe(game);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows no data for the new game while it loads, after switching to a game without an id', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ summary: 1 }) }));
+    const { result, rerender } = renderHook(({ game }) => useGameDetail(game, null), {
+      initialProps: { game: { id: 'game-1', league: 'nfl', snapshotFetchedAt: 1, status: {} } },
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ summary: 1 }));
+
+    rerender({ game: {} });
+    expect(result.current.data).toBeNull();
+    expect(result.current.displayGame).toEqual({});
+  });
+});

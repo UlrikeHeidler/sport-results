@@ -77,6 +77,73 @@ describe('OpenLigaDB 3. Liga integration', () => {
     expect(game.awayTeam.score).toBe('0');
   });
 
+  describe('hostile result data', () => {
+    const scoreOf = overrides => {
+      const game = normalizeOpenLigaMatch(makeMatch(overrides), 'bl3');
+      return [game.homeTeam.score, game.awayTeam.score];
+    };
+
+    it.each([
+      ['null', null],
+      ['a number', 7],
+      ['a string', 'x'],
+    ])('skips a result entry that is %s and still uses the real ones', (_label, bad) => {
+      expect(scoreOf({
+        matchResults: [bad, { resultTypeKind: 'After90Minutes', resultOrderID: 2, pointsTeam1: 3, pointsTeam2: 2 }, bad],
+      })).toEqual(['3', '2']);
+    });
+
+    it('shows 0:0 when every result entry is unusable', () => {
+      expect(scoreOf({ matchResults: [null, undefined, 5] })).toEqual(['0', '0']);
+    });
+
+    it('shows 0:0 when matchResults is not a list', () => {
+      for (const matchResults of [null, 'x', 42, { a: 1 }]) {
+        expect(scoreOf({ matchResults })).toEqual(['0', '0']);
+      }
+    });
+
+    it.each([null, undefined, 'x', 3, {}])('ignores the unusable last goal %j for a live match', (lastGoal) => {
+      expect(scoreOf({
+        matchIsFinished: false,
+        matchDateTimeUTC: new Date().toISOString(),
+        matchResults: [{ resultTypeKind: 'Live', resultOrderID: 1, pointsTeam1: 1, pointsTeam2: 1 }],
+        goals: [lastGoal],
+      })).toEqual(['1', '1']);
+    });
+
+    it('skips unusable goal entries when listing the goals of a BL3 match', () => {
+      const game = normalizeOpenLigaMatch(makeMatch({
+        goals: [
+          null,
+          'x',
+          7,
+          { scoringTeamId: 1, goalGetterName: 'Real Scorer', matchMinute: 10, scoreTeam1: 1, scoreTeam2: 0 },
+          undefined,
+        ],
+      }), 'bl3');
+      expect(game.goals).toEqual([
+        { minute: "10'", type: { text: 'Goal' }, team: '1', description: 'Real Scorer' },
+      ]);
+    });
+
+    it.each([
+      [{ pointsTeam1: '2', pointsTeam2: 'x' }],
+      [{ pointsTeam1: NaN, pointsTeam2: Infinity }],
+      [{ pointsTeam1: null, pointsTeam2: {} }],
+    ])('does not show non-numeric scores %j', (fields) => {
+      expect(scoreOf({
+        matchResults: [{ resultTypeKind: 'After90Minutes', resultOrderID: 1, ...fields }],
+      })).toEqual(['0', '0']);
+    });
+
+    it('falls back to the running score when the final-result score is missing', () => {
+      expect(scoreOf({
+        matchResults: [{ resultTypeKind: 'After90Minutes', resultOrderID: 1, scoreTeam1: 4, scoreTeam2: 3 }],
+      })).toEqual(['4', '3']);
+    });
+  });
+
   it('normalizes BL3 goals by credited team and marks own goals', () => {
     const match = makeMatch({
       goals: [

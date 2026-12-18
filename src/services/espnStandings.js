@@ -204,9 +204,12 @@ const getMatchingStandingsGroups = (group, matchupTeamIds, sortMode, conferenceR
 };
 
 export const fetchEspnStandings = async (game, { signal } = {}) => {
-  const league = String(game?.league || '').toLowerCase();
-  const config = ESPN_STANDINGS_LEAGUES[league];
-  if (!config) throw new Error(`Standings are not available for ${game?.league || 'this league'}.`);
+  if (!game || typeof game !== 'object') throw new Error('Standings are not available for this game.');
+
+  const league = String(game.league || '').toLowerCase();
+  // Own keys only: a league such as "constructor" or "__proto__" must not find Object.prototype.
+  const config = Object.hasOwn(ESPN_STANDINGS_LEAGUES, league) ? ESPN_STANDINGS_LEAGUES[league] : null;
+  if (!config) throw new Error(`Standings are not available for ${game.league || 'this league'}.`);
 
   const seasonYear = Number(game.seasonYear);
   if (!Number.isInteger(seasonYear) || seasonYear < 1900) {

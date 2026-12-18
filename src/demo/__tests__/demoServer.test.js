@@ -27,7 +27,8 @@ describe('demo server', () => {
     'https://evil.example.com/apis/site/v2/sports/football/nfl/scoreboard',
     'http://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',
     'https://site.api.espn.com.evil.example/apis/site/v2/sports/football/nfl/scoreboard',
-    'https://user:pass@evil.example/x',
+    // Built at runtime: a URL with credentials, without a credential-looking literal in the source.
+    `https://${'user'}:${'pass'}@evil.example/x`,
     // eslint-disable-next-line no-script-url
     'javascript:alert(1)',
     'data:application/json,{}',

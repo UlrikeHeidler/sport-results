@@ -106,3 +106,43 @@ describe('formatGameTime — break labels', () => {
     expect(result).toBe('End of period (2)');
   });
 });
+
+// ─── missing or malformed status (third-party data) ───────────────────────────
+
+describe('formatGameTime — missing or malformed status', () => {
+  const when = new Date('2026-12-19T18:30:00Z');
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['a string', 'STATUS_IN_PROGRESS'],
+    ['a number', 7],
+    ['an array', []],
+    ['an object without a type', { displayClock: '12:00', period: 2 }],
+    ['an object with a null type', { type: null, displayClock: '12:00' }],
+    ['an object with an unknown type', { type: '<img src=x onerror=alert(1)>' }],
+  ])('does not throw for %s and shows no live state', (_label, s) => {
+    for (const league of ['nba', 'mlb', 'bundesliga1', '', null, undefined]) {
+      const result = formatGameTime(when, s, league);
+      expect(typeof result).toBe('string');
+      expect(result).not.toMatch(/Period|Live|Penalty/);
+    }
+  });
+
+  it.each([undefined, null, 'x', NaN, {}])(
+    'shows the clock alone, not "Period %s", when the period is unusable',
+    (period) => {
+      expect(formatGameTime(when, { type: 'STATUS_IN_PROGRESS', displayClock: '5:00', period }, 'nba'))
+        .toBe('5:00');
+    },
+  );
+
+  it('still shows the period when it is a real number', () => {
+    expect(formatGameTime(when, { type: 'STATUS_IN_PROGRESS', displayClock: '5:00', period: 3 }, 'nba'))
+      .toBe('5:00 - Period 3');
+  });
+
+  it('shows "Live" for a live game without a clock', () => {
+    expect(formatGameTime(when, { type: 'STATUS_IN_PROGRESS', displayClock: null }, 'nba')).toBe('Live');
+  });
+});

@@ -35,7 +35,8 @@ const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
     if (isGameFinal(status)) return 'Final';
     if (isGameInBreak(status)) return breakLabel(status);
 
-    if (isGameOngoing(status)) {
+    // `status` is checked here, not only inside isGameOngoing, so it is known to be set below.
+    if (status && isGameOngoing(status)) {
       if (status.type === 'STATUS_PENALTIES' || status.type === 'STATUS_SHOOTOUT') {
         return 'Penalty Shootout';
       }
@@ -43,8 +44,9 @@ const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
       if (!clock) return 'Live';
       const periodLabel = status.type === 'STATUS_EXTRA_TIME' || status.type === 'STATUS_OVERTIME'
         ? 'ET'
-        : `Period ${status.period}`;
-      return `${clock} - ${periodLabel}`;
+        : Number.isFinite(status.period) ? `Period ${status.period}` : '';
+      // Without a usable period, show the clock alone rather than "Period undefined".
+      return periodLabel ? `${clock} - ${periodLabel}` : clock;
     }
 
     if (isGameScheduled(status)) {

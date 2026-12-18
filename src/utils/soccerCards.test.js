@@ -86,7 +86,7 @@ describe('getCardKind with hostile input', () => {
   });
 
   it('survives unicode edge cases and a pathological type', () => {
-    expect(getCardKind(red, 'Sécond yéllow \u0000 ‮ second \uD800 yellow')).toBe('red');
+    expect(getCardKind(red, 'Sécond yéllow \u0000 \u202E second \uD800 yellow')).toBe('red');
     // Spaces between the words are fine within the window that is read, and cannot stall the match.
     expect(getCardKind(red, `second${' '.repeat(100)}yellow`)).toBe('second-yellow');
     expect(getCardKind(red, `second${' '.repeat(100_000)}yellow`)).toBe('red');
