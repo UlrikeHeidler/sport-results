@@ -221,6 +221,17 @@ const Settings = ({
               />
               <span>Enable dark mode</span>
             </label>
+            <label className="display-option">
+              <input
+                type="checkbox"
+                checked={localSettings.showYesterdayResults !== false}
+                onChange={() => setLocalSettings(prev => ({
+                  ...prev,
+                  showYesterdayResults: prev.showYesterdayResults === false
+                }))}
+              />
+              <span>Show yesterday's results</span>
+            </label>
           </div>
 
           <div className="setting-group">
