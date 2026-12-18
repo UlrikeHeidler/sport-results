@@ -11,6 +11,33 @@ const getEventHeadline = competition => {
   return note ? note.headline.slice(0, MAX_HEADLINE_LENGTH) : null;
 };
 
+const MAX_BROADCAST_LENGTH = 100;
+
+const cleanBroadcast = value => {
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/\s+/g, ' ').trim();
+  return text ? text.slice(0, MAX_BROADCAST_LENGTH) : null;
+};
+
+/**
+ * The national broadcaster(s) of a game, e.g. "ESPN+/NHL Net".
+ * ESPN's legacy `broadcast` string holds them for most US games, but it is an empty string for
+ * others (Bundesliga on Fandango or USA Network, say) whose channels are only listed in
+ * `broadcasts: [{ market: 'national', names: [...] }]`, so fall back to that list.
+ * Local (home/away market) channels are not shown, as before.
+ */
+const getBroadcast = competition => {
+  const legacy = cleanBroadcast(competition?.broadcast);
+  if (legacy) return legacy;
+
+  const broadcasts = Array.isArray(competition?.broadcasts) ? competition.broadcasts : [];
+  const names = broadcasts
+    .filter(entry => entry?.market === 'national' && Array.isArray(entry.names))
+    .flatMap(entry => entry.names.map(cleanBroadcast));
+  const unique = [...new Set(names.filter(Boolean))];
+  return unique.length ? unique.join('/').slice(0, MAX_BROADCAST_LENGTH) : null;
+};
+
 /**
  * Convert an ESPN scoreboard response into the app's game model.
  */
@@ -86,7 +113,7 @@ export const normalizeScoreboard = (data, league) => {
             }
           : null,
         status: normalizeStatus(competition?.status),
-        broadcast: competition?.broadcast || null,
+        broadcast: getBroadcast(competition),
         homeTeam: {
           id: homeTeam.id,
           name: homeTeam.team.displayName || homeTeam.team.name,

@@ -53,6 +53,84 @@ describe('normalizeScoreboard rankings', () => {
   });
 });
 
+describe('normalizeScoreboard broadcaster', () => {
+  const broadcastOf = competitionFields => {
+    const data = {
+      events: [{
+        id: 'tv-game',
+        date: '2026-12-19T18:00:00Z',
+        competitions: [{
+          status: { type: { name: 'STATUS_SCHEDULED', completed: false } },
+          competitors: [
+            { id: 'away', homeAway: 'away', team: { id: 'away', name: 'Away' } },
+            { id: 'home', homeAway: 'home', team: { id: 'home', name: 'Home' } },
+          ],
+          ...competitionFields,
+        }],
+      }],
+    };
+    return normalizeScoreboard(data, 'bundesliga1')[0].broadcast;
+  };
+
+  it('uses the broadcast string when ESPN sends one', () => {
+    expect(broadcastOf({ broadcast: 'ESPN+/NHL Net', broadcasts: [{ market: 'national', names: ['Other'] }] }))
+      .toBe('ESPN+/NHL Net');
+  });
+
+  it('falls back to the national broadcasters when the string is empty (Bundesliga on Fandango)', () => {
+    expect(broadcastOf({ broadcast: '', broadcasts: [{ market: 'national', names: ['Fandango'] }] })).toBe('Fandango');
+    expect(broadcastOf({ broadcast: '', broadcasts: [{ market: 'national', names: ['USA Net'] }] })).toBe('USA Net');
+  });
+
+  it('joins several national broadcasters like the broadcast string does, without repeats', () => {
+    expect(broadcastOf({
+      broadcasts: [
+        { market: 'national', names: ['ESPN+', 'NHL Net'] },
+        { market: 'national', names: ['NHL Net'] },
+      ],
+    })).toBe('ESPN+/NHL Net');
+  });
+
+  it('does not show local broadcasters', () => {
+    expect(broadcastOf({
+      broadcast: '',
+      broadcasts: [{ market: 'home', names: ['MavsTV'] }, { market: 'away', names: ['Spectrum Sports Net'] }],
+    })).toBeNull();
+  });
+
+  it('has no broadcaster when ESPN lists none', () => {
+    expect(broadcastOf({})).toBeNull();
+    expect(broadcastOf({ broadcast: '', broadcasts: [] })).toBeNull();
+  });
+
+  it.each([
+    ['null', null],
+    ['a string', 'Fandango'],
+    ['an object', { market: 'national', names: ['Fandango'] }],
+    ['entries that are not objects', [null, 3, 'x', ['national']]],
+    ['names that are not a list', [{ market: 'national', names: 'Fandango' }]],
+    ['names that are not text', [{ market: 'national', names: [1, null, {}, ['x'], '', '   '] }]],
+  ])('ignores malformed broadcasts: %s', (_label, broadcasts) => {
+    expect(broadcastOf({ broadcast: '', broadcasts })).toBeNull();
+  });
+
+  it('ignores a broadcast that is not text', () => {
+    expect(broadcastOf({ broadcast: { name: 'ESPN' } })).toBeNull();
+    expect(broadcastOf({ broadcast: ['ESPN'] })).toBeNull();
+    expect(broadcastOf({ broadcast: 42 })).toBeNull();
+  });
+
+  it('keeps hostile names as bounded plain text', () => {
+    const hostile = `<img src=x onerror=alert(1)>${'x'.repeat(10_000)}`;
+    const fromList = broadcastOf({ broadcasts: [{ market: 'national', names: [hostile] }] });
+    const fromString = broadcastOf({ broadcast: hostile });
+    for (const result of [fromList, fromString]) {
+      expect(result.startsWith('<img src=x')).toBe(true);
+      expect(result.length).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
 describe('normalizeScoreboard playoff series', () => {
   const build = (competitionExtras = {}) => ({
     events: [{
