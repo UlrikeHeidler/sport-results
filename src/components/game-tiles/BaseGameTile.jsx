@@ -25,7 +25,8 @@ const BaseGameTile = ({
   isFavorite = false,
   isInDetailMode = false,
   powerPlayTeamId = null,
-  onToggleDetailMode
+  onToggleDetailMode,
+  onTeamClick
 }) => {
   const [showStandings, setShowStandings] = useState(false);
   const statusClass = getStatusClass(game.status || {});
@@ -123,8 +124,26 @@ const BaseGameTile = ({
         {powerPlayMarker}
       </div>
     ) : renderTeamLogo(team);
+    // In the detail view the logo and name open the team's schedule popup.
+    const teamLabel = team?.displayName || team?.name || team?.abbreviation || 'team';
+    const clickable = isInDetailMode && typeof onTeamClick === 'function' && team?.id != null;
+    const clickProps = clickable ? {
+      role: 'button',
+      tabIndex: 0,
+      title: `Show ${teamLabel} schedule`,
+      'aria-label': `Show ${teamLabel} schedule`,
+      'aria-haspopup': 'dialog',
+      onClick: (event) => { event.stopPropagation(); onTeamClick(team); },
+      onKeyDown: (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          onTeamClick(team);
+        }
+      },
+    } : {};
     const teamInfo = (
-      <div className={`team-info${isHome ? ' home' : ''}`}>
+      <div className={`team-info${isHome ? ' home' : ''}${clickable ? ' team-info--clickable' : ''}`} {...clickProps}>
         {isHome ? <TeamRanking team={team} /> : teamLogo}
         {!hideTeamNames && (
           <TeamName team={team} game={game} isHome={isHome} />

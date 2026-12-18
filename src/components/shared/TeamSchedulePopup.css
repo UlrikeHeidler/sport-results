@@ -1,0 +1,129 @@
+.team-schedule-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.team-schedule-heading h2 {
+  overflow-wrap: anywhere;
+}
+
+.team-schedule-section h3 {
+  margin: 0.75rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.team-schedule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-schedule-row {
+  display: grid;
+  grid-template-columns: 3.5rem 8.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.25rem;
+  border-bottom: 1px solid var(--border-color, rgb(127 127 127 / 20%));
+  font-size: 0.85rem;
+}
+
+.team-schedule-league {
+  justify-self: start;
+  padding: 0.15rem 0.45rem;
+  border-radius: 12px;
+  background: #667eea;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.team-schedule-date {
+  color: var(--text-secondary, #666);
+}
+
+.team-schedule-opponent {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.team-schedule-venue {
+  flex: none;
+  width: 1.2rem;
+  color: var(--text-secondary, #666);
+  font-size: 0.75rem;
+}
+
+.team-schedule-opponent img {
+  flex: none;
+  object-fit: contain;
+}
+
+.team-schedule-opponent-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-schedule-outcome {
+  justify-self: end;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.team-schedule-result {
+  margin-right: 0.4rem;
+  font-size: 0.7rem;
+}
+
+.team-schedule-score--W { color: #2e9e5b; }
+.team-schedule-score--L { color: #d64545; }
+
+.team-schedule-live {
+  margin-right: 0.5rem;
+  color: #d64545;
+  font-size: 0.7rem;
+}
+
+.team-schedule-empty,
+.team-schedule-status,
+.team-schedule-notice {
+  margin: 0.5rem 0;
+  color: var(--text-secondary, #666);
+  font-size: 0.85rem;
+}
+
+.team-schedule-retry {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .team-schedule-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  }
+
+  .team-schedule-date {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .team-schedule-opponent {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .team-schedule-outcome {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}

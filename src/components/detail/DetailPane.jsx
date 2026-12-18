@@ -3,6 +3,8 @@ import GameTile from '../game-tiles/GameTileFactory';
 import { useGameDetail } from '../../hooks/useGameDetail';
 import { isGameOngoing, ESPN_STANDINGS_LEAGUES } from '../../config/constants';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
+import TeamSchedulePopup from '../shared/TeamSchedulePopup';
+import { getScheduleLeagues } from '../../services/teamSchedule';
 import { getLeagueColors } from '../../services/gameUtils';
 import SeasonPhaseBadges from '../shared/SeasonPhaseBadges';
 import FootballDetailContent from './content/FootballDetailContent';
@@ -58,6 +60,7 @@ const DetailPane = ({
   onRecordsUpdate,
 }) => {
   const [showStandings, setShowStandings] = useState(false);
+  const [scheduleTeam, setScheduleTeam] = useState(null);
   // For baseball: re-fetch whenever the at-bat situation changes
   const refreshKey = useMemo(() => {
     if (!isGameOngoing(game.status)) return null;
@@ -76,6 +79,7 @@ const DetailPane = ({
   const awayRecord = competitors.length ? getOverallRecord(competitors, 'away') : null;
   const league = (synchronizedGame.league || '').toLowerCase();
   const standingsEnabled = Object.hasOwn(ESPN_STANDINGS_LEAGUES, league);
+  const scheduleSupported = getScheduleLeagues(league).length > 0;
   const footballTimeouts = FOOTBALL_LEAGUES.has(league)
     ? getFootballTimeoutsRemaining(data, synchronizedGame)
     : null;
@@ -162,12 +166,22 @@ const DetailPane = ({
           onTogglePin={onTogglePin}
           isFavorite={isFavorite}
           isInDetailMode={true}
+          onTeamClick={scheduleSupported ? setScheduleTeam : undefined}
         />
       </div>
 
       <div className="detail-content">
         <DetailContent game={synchronizedGame} data={data} loading={loading} error={error} />
       </div>
+
+      {scheduleTeam && (
+        <TeamSchedulePopup
+          team={scheduleTeam}
+          league={league}
+          colorCoding={colorCoding}
+          onClose={() => setScheduleTeam(null)}
+        />
+      )}
 
       {standingsEnabled && showStandings && (
         <EspnStandingsPopup game={synchronizedGame} onClose={() => setShowStandings(false)} />

@@ -74,6 +74,22 @@
   min-width: 0;
 }
 
+/* Detail view: the logo and name open the team's schedule */
+.team-info--clickable {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.team-info--clickable:hover,
+.team-info--clickable:focus-visible {
+  background: rgb(127 127 127 / 15%);
+  outline: none;
+}
+
+.team-info--clickable:focus-visible {
+  box-shadow: 0 0 0 2px #667eea;
+}
+
 .team-info.home {
   justify-content: flex-end;
 }
