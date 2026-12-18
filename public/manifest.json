@@ -1,6 +1,6 @@
 {
   "name": "Sports Results",
-  "short_name": "Scores 2",
+  "short_name": "Scores",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -2,7 +2,7 @@ import React, { useState, useId, useRef, useEffect } from 'react';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import GameTile from '../game-tiles/GameTileFactory';
 import DetailPane from '../detail/DetailPane';
-import { OPENLIGADB_LEAGUES, LEAGUE_INFO } from '../../config/constants';
+import { OPENLIGADB_LEAGUES, LEAGUE_INFO, hasDetailView } from '../../config/constants';
 import { isFavoriteGame } from '../../services/gameUtils';
 import './DateNavigation.css';
 
@@ -48,7 +48,7 @@ const GamesGrid = ({
                 onTogglePin={() => togglePin(gameKey)}
                 isFavorite={isFavoriteGame(game, settings.favoriteTeams)}
                 isInDetailMode={isInDetailMode(gameKey)}
-                onToggleDetailMode={OPENLIGADB_LEAGUES.includes(game.league.toLowerCase())
+                onToggleDetailMode={OPENLIGADB_LEAGUES.includes(game.league.toLowerCase()) || !hasDetailView(game.league)
                   ? undefined
                   : () => toggleDetailMode(gameKey)}
               />

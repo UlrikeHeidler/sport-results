@@ -28,7 +28,7 @@ describe('GameTileFactory picks the tile by sport', () => {
 
   it.each([
     ['NFL', 'football'], ['FBS', 'football'], ['NHL', 'hockey'], ['DEL', 'hockey'], ['DEL2', 'hockey'],
-    ['MLB', 'baseball'], ['WBC', 'baseball'], ['NBA', 'basketball'], ['NCAAW', 'basketball'],
+    ['MLB', 'baseball'], ['WBC', 'baseball'], ['LLWS', 'baseball'], ['NBA', 'basketball'], ['NCAAW', 'basketball'],
   ])('keeps the %s tile', (league, expected) => {
     expect(tileFor(league)).toBe(expected);
   });

@@ -163,7 +163,8 @@ describe('App', () => {
       const { container } = render(<App />);
 
       // Development builds only (the switch is lazy-loaded): it shows up in the compact header bar.
-      await waitFor(() => expect(container.querySelectorAll('.demo-toggle')).toHaveLength(1));
+      // The switch is a dynamic import: give it time when the whole suite is running in parallel.
+      await waitFor(() => expect(container.querySelectorAll('.demo-toggle')).toHaveLength(1), { timeout: 8000 });
       expect(container.querySelector('.minimized-controls .demo-toggle')).not.toBeNull();
 
       expandHeader(container);

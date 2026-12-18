@@ -1,17 +1,18 @@
 import React from 'react';
-import { isPlayoffSeasonType, isBowlSeasonType } from '../../utils/gameHelpers';
+import { isPlayoffSeasonType, isBowlSeasonType, getRoundName } from '../../utils/gameHelpers';
+import { showsRoundName } from '../../config/constants';
 
 /**
- * Pre-season / playoffs / bowl / series-score pills for a game, tinted with the league colour.
+ * Pre-season / playoffs / bowl / round / series-score pills for a game, tinted with the league colour.
  * Shared by the game tile header and the detail pane header so both always agree.
  */
 const SeasonPhaseBadges = ({ game, color }) => {
-  const badgeStyle = {
-    borderColor: color,
-    background: `${color}22`,
-    color,
-  };
+  // Only the league colour is handed over; the stylesheet (index.css) derives the border, the tint
+  // and the text colour from it, and lightens the text and border in dark mode so every sport's
+  // badges stay readable on the dark tile.
+  const badgeStyle = { '--badge-color': color };
   const seriesSummary = typeof game?.series?.summary === 'string' ? game.series.summary.trim() : '';
+  const roundName = showsRoundName(game?.league) ? getRoundName(game?.seasonType) : '';
 
   return (
     <>
@@ -23,6 +24,9 @@ const SeasonPhaseBadges = ({ game, color }) => {
       )}
       {isBowlSeasonType(game?.seasonType) && (
         <span className="season-phase-badge" style={badgeStyle}>BOWL</span>
+      )}
+      {roundName && (
+        <span className="season-phase-badge" style={badgeStyle}>{roundName}</span>
       )}
       {seriesSummary && (
         <span className="season-phase-badge" style={{ ...badgeStyle, textTransform: 'none', letterSpacing: 0 }}>

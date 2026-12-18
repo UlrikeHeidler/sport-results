@@ -204,41 +204,40 @@ const BaseGameTile = ({
   
   const renderGameStatus = () => (
     <div className={`game-header ${game.id}`}>
-      {standingsEnabled ? (
-        <button
-          type="button"
-          title={`View ${game.league} standings`}
-          className="league-badge league-badge--interactive"
-          style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : {}}
-          aria-haspopup="dialog"
-          aria-label={`View ${game.league} standings`}
-          onClick={event => {
-            event.stopPropagation();
-            setShowStandings(true);
-          }}
-        >
-          {game.league}
-        </button>
-      ) : (
-        <span title={game.id} className="league-badge" style={colorCoding ? {
-          backgroundColor: leagueColors.primary,
-          color: 'white'
-        } : {}}>
-          {game.league}
-        </span>
-      )}
-      <SeasonPhaseBadges game={game} color={leagueColors.primary} />
-      {isUnneeded && (
-        <span
-          className="season-phase-badge"
-          title="The series is already decided, so this game will not be played"
-          style={{
-            borderColor: leagueColors.primary,
-            background: `${leagueColors.primary}22`,
-            color: leagueColors.primary,
-          }}
-        >NOT NEEDED</span>
-      )}
+      {/* The league pill and its badges (playoffs, round, ...) are one left-aligned, connected group. */}
+      <span className="league-pills">
+        {standingsEnabled ? (
+          <button
+            type="button"
+            title={`View ${game.league} standings`}
+            className="league-badge league-badge--interactive"
+            style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : {}}
+            aria-haspopup="dialog"
+            aria-label={`View ${game.league} standings`}
+            onClick={event => {
+              event.stopPropagation();
+              setShowStandings(true);
+            }}
+          >
+            {game.league}
+          </button>
+        ) : (
+          <span title={game.id} className="league-badge" style={colorCoding ? {
+            backgroundColor: leagueColors.primary,
+            color: 'white'
+          } : {}}>
+            {game.league}
+          </span>
+        )}
+        <SeasonPhaseBadges game={game} color={leagueColors.primary} />
+        {isUnneeded && (
+          <span
+            className="season-phase-badge"
+            title="The series is already decided, so this game will not be played"
+            style={{ '--badge-color': leagueColors.primary }}
+          >NOT NEEDED</span>
+        )}
+      </span>
       {!isGameFinal(game.status) && renderBroadcastInfo()}
       {onToggleDetailMode && (
         <button

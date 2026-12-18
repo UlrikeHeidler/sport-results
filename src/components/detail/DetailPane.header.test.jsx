@@ -55,7 +55,8 @@ describe('detail pane header pills', () => {
     });
     const pills = [...playoff.container.querySelectorAll('.season-phase-badge')];
     expect(pills.map(pill => pill.textContent)).toEqual(['PLAYOFFS', 'BOS leads series 2-1']);
-    for (const pill of pills) expect(pill.style.color).toBe(hex(LEAGUE_COLORS.nhl.primary));
+    // The badges get the league colour as a CSS variable; index.css turns it into border, tint and text.
+    for (const pill of pills) expect(pill.style.getPropertyValue('--badge-color')).toBe(LEAGUE_COLORS.nhl.primary);
     playoff.unmount();
 
     const bowl = renderPane({ league: 'fbs', seasonType: { type: 3, headline: 'Cure Bowl' } });

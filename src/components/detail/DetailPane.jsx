@@ -17,7 +17,7 @@ import { getBasketballTimeoutCounts } from '../../utils/basketballTimeouts';
 import './DetailPane.css';
 
 const FOOTBALL_LEAGUES  = new Set(['nfl', 'fbs', 'fcs']);
-const BASEBALL_LEAGUES  = new Set(['mlb', 'wbc']);
+const BASEBALL_LEAGUES  = new Set(['mlb', 'wbc', 'llws']);
 const HOCKEY_LEAGUES    = new Set(['nhl']);
 const BASKETBALL_LEAGUES = new Set(['nba', 'ncaam', 'ncaaw']);
 const SOCCER_LEAGUES    = new Set([
@@ -125,27 +125,30 @@ const DetailPane = ({
     <div className="detail-pane">
       <div className="detail-pane-header">
         <span className="detail-pane-label">
-          {leagueLabel && (standingsEnabled ? (
-            <button
-              type="button"
-              className="detail-pane-league detail-pane-league--interactive league-badge--interactive"
-              style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
-              title={`View ${leagueLabel} standings`}
-              aria-label={`View ${leagueLabel} standings`}
-              aria-haspopup="dialog"
-              onClick={() => setShowStandings(true)}
-            >
-              {leagueLabel}
-            </button>
-          ) : (
-            <span
-              className="detail-pane-league"
-              style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
-            >
-              {leagueLabel}
-            </span>
-          ))}
-          <SeasonPhaseBadges game={synchronizedGame} color={leagueColors.primary} />
+          {/* Same connected group as on the tile: the league pill and its badges touch each other. */}
+          <span className="league-pills">
+            {leagueLabel && (standingsEnabled ? (
+              <button
+                type="button"
+                className="detail-pane-league detail-pane-league--interactive league-badge--interactive"
+                style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
+                title={`View ${leagueLabel} standings`}
+                aria-label={`View ${leagueLabel} standings`}
+                aria-haspopup="dialog"
+                onClick={() => setShowStandings(true)}
+              >
+                {leagueLabel}
+              </button>
+            ) : (
+              <span
+                className="detail-pane-league"
+                style={colorCoding ? { backgroundColor: leagueColors.primary, color: 'white' } : undefined}
+              >
+                {leagueLabel}
+              </span>
+            ))}
+            <SeasonPhaseBadges game={synchronizedGame} color={leagueColors.primary} />
+          </span>
           Detail View
         </span>
         <button

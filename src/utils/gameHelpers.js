@@ -248,6 +248,18 @@ export function isBowlSeasonType(seasonType) {
   return /\bbowl\b/i.test(headline) && !/\bplayoffs?\b/i.test(headline);
 }
 
+const MAX_ROUND_NAME_LENGTH = 40;
+
+/**
+ * The round of a competition from ESPN's event headline, which reads "<Competition> - <Round>", e.g.
+ * "Little League Baseball World Series - Championship" -> "Championship". Empty when there is none.
+ */
+export const getRoundName = (seasonType) => {
+  const headline = typeof seasonType?.headline === 'string' ? seasonType.headline : '';
+  const round = headline.split(' - ').pop().replace(/\s+/g, ' ').trim();
+  return round.slice(0, MAX_ROUND_NAME_LENGTH);
+};
+
 /**
  * A scheduled game of a playoff series that is already decided (e.g. Game 3 after a 2-0 sweep in a
  * best-of-3). ESPN keeps it on the schedule, but it will not be played.

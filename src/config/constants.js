@@ -17,6 +17,7 @@ export const API_ENDPOINTS = {
   fbs: `${ESPN_SITE_API_BASE_URL}/football/college-football/scoreboard?groups=80`,
   mlb: `${ESPN_SITE_API_BASE_URL}/baseball/mlb/scoreboard`,
   wbc: `${ESPN_SITE_API_BASE_URL}/baseball/world-baseball-classic/scoreboard`,
+  llws: `${ESPN_SITE_API_BASE_URL}/baseball/llb/scoreboard`,
   bundesliga1: `${ESPN_SITE_API_BASE_URL}/soccer/ger.1/scoreboard`,
   bundesliga2: `${ESPN_SITE_API_BASE_URL}/soccer/ger.2/scoreboard`,
   dfb_pokal: `${ESPN_SITE_API_BASE_URL}/soccer/ger.dfb_pokal/scoreboard`,
@@ -219,6 +220,19 @@ export const LEAGUE_INFO = {
     sport: 'Baseball',
     category: 'international'
   },
+  llws: {
+    name: 'LLWS',
+    fullName: 'Little League World Series',
+    emoji: '⚾',
+    sport: 'Baseball',
+    category: 'youth',
+    // ESPN sends no plays, box score or line score for these games (as of 2026), so a detail view
+    // would be empty and the tile offers no way into it. The detail view itself stays wired up for
+    // this league (see DetailPane): remove this line if ESPN starts publishing the data.
+    detailView: false,
+    // The round ("Championship", "Double Elimination", ...) is the one piece of context ESPN gives.
+    showRoundName: true
+  },
   bundesliga1: { 
     name: 'BL1', 
     fullName: 'German Bundesliga 1', 
@@ -366,6 +380,7 @@ export const LEAGUE_COLORS = {
   // Baseball
   mlb: { ...BASEBALL_THEME },
   wbc: { ...BASEBALL_THEME },
+  llws: { ...BASEBALL_THEME },
   // Soccer
   bundesliga1: { ...SOCCER_THEME },
   bundesliga2: { ...SOCCER_THEME },
@@ -388,14 +403,14 @@ export const LEAGUE_COLORS = {
 export const SPORT_GROUPS = [
   { sport: 'Football', leagues: ['nfl', 'fbs', 'fcs'] },
   { sport: 'Hockey', leagues: ['nhl', 'del', 'del2'] },
-  { sport: 'Baseball', leagues: ['mlb', 'wbc'] },
+  { sport: 'Baseball', leagues: ['mlb', 'wbc', 'llws'] },
   { sport: 'Soccer', leagues: ['bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls'] },
   { sport: 'Basketball', leagues: ['nba', 'ncaam', 'ncaaw'] }
 ];
 
 // Available leagues list
 export const AVAILABLE_LEAGUES = [
-  'nfl', 'fbs', 'fcs', 'nhl', 'del', 'del2', 'mlb', 'wbc',
+  'nfl', 'fbs', 'fcs', 'nhl', 'del', 'del2', 'mlb', 'wbc', 'llws',
   'bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls',
   'nba', 'ncaam', 'ncaaw'
 ];
@@ -504,3 +519,16 @@ export const getLeagueInfo = (league) => {
   const key = typeof league === 'string' ? league.toLowerCase() : '';
   return Object.hasOwn(LEAGUE_INFO, key) ? LEAGUE_INFO[key] : LEAGUE_INFO.nfl;
 };
+
+// The info of a known league, or null. Unlike getLeagueInfo there is no fallback to another league,
+// and API-supplied keys such as "__proto__" or "constructor" never reach Object.prototype.
+const getOwnLeagueInfo = (league) => {
+  const key = typeof league === 'string' ? league.toLowerCase() : '';
+  return Object.hasOwn(LEAGUE_INFO, key) ? LEAGUE_INFO[key] : null;
+};
+
+/** Whether game tiles of this league offer the detail view: every league does unless it opts out. */
+export const hasDetailView = (league) => getOwnLeagueInfo(league)?.detailView !== false;
+
+/** Whether game tiles of this league show the round of the competition ("Championship"). */
+export const showsRoundName = (league) => getOwnLeagueInfo(league)?.showRoundName === true;

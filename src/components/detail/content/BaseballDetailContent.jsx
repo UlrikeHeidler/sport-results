@@ -434,8 +434,14 @@ function BoxScore({ players, teams, currentBatterId, currentPitcherId }) {
 
 /* ── Root component ─────────────────────────────────────── */
 const BaseballDetailContent = ({ data, game }) => {
-  const players          = data?.boxscore?.players ?? [];
-  const teams            = data?.boxscore?.teams   ?? [];
+  // ESPN data is untrusted: anything that should be a list but is not counts as an empty one.
+  const players          = Array.isArray(data?.boxscore?.players) ? data.boxscore.players : [];
+  const teams            = Array.isArray(data?.boxscore?.teams)   ? data.boxscore.teams   : [];
+  const rawPlays         = data?.plays;
+  const plays            = useMemo(
+    () => (Array.isArray(rawPlays) ? rawPlays : []).filter(play => play !== null && typeof play === 'object'),
+    [rawPlays]
+  );
   const currentBatterId  = game?.situation?.currentBatter?.id ?? null;
   const currentPitcherId = game?.situation?.currentPitcher?.id ?? null;
   const isLive           = isGameOngoing(game?.status);
@@ -445,8 +451,8 @@ const BaseballDetailContent = ({ data, game }) => {
   const handleTabChange = (tab) => setTabState({ gameId: game?.id, tab });
 
   const lastPlay = useMemo(() =>
-    [...(data?.plays ?? [])].reverse().find(p => p.text && !isPitchEvent(p.text)) ?? null,
-  [data?.plays]);
+    [...plays].reverse().find(p => p.text && !isPitchEvent(p.text)) ?? null,
+  [plays]);
   const lastPlayLogo = resolveTeamLogo(lastPlay, game);
   const lastPlayTime = lastPlay?.period?.number != null
     ? `${ordinal(lastPlay.period.number)} Inning`
@@ -455,7 +461,7 @@ const BaseballDetailContent = ({ data, game }) => {
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
-      <PlaysSection plays={data?.plays} teams={teams} activeTab={activeTab} onTabChange={handleTabChange} />
+      <PlaysSection plays={plays} teams={teams} activeTab={activeTab} onTabChange={handleTabChange} />
       <PitchingDecisions players={players} />
       <BoxScore
         players={players}

@@ -16,7 +16,8 @@ const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = tru
   const getTileComponent = () => {
     const league = game.league.toLowerCase();
     
-    if (league === 'mlb' || league === 'wbc') {
+    // Every baseball competition in the league config (MLB, WBC, Little League World Series).
+    if (LEAGUE_INFO[league]?.sport === 'Baseball') {
       return BaseballGameTile;
     }
 
