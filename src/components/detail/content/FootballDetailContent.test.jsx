@@ -160,6 +160,34 @@ describe('football drive orientation', () => {
     expect(container.querySelector('.drive-legend')).toBeNull();
   });
 
+  it('keeps end zones neutral so logos stay visible, and rejects hostile team colors', () => {
+    const homeTeam = { id: 'home-id', abbreviation: 'HOM', color: '"><script>alert(1)</script>' };
+    const awayTeam = { id: 'away-id', abbreviation: 'AWY', color: '003594' };
+    const { container } = render(
+      <FootballDetailContent
+        game={{ league: 'NFL', status: { type: 'STATUS_IN_PROGRESS', state: 'in' }, homeTeam, awayTeam }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: [
+            { homeAway: 'away', team: awayTeam },
+            { homeAway: 'home', team: homeTeam }
+          ] },
+          drives: { current: { team: awayTeam, start: { yardsToEndzone: 80 }, plays: [
+            { start: { yardsToEndzone: 80 }, end: { yardsToEndzone: 70 }, statYardage: 10, type: { text: 'Rush' } }
+          ] } }
+        }}
+      />
+    );
+
+    const fills = [...container.querySelectorAll('.drive-field-svg rect')].map(r => r.getAttribute('fill'));
+    // Neutral base in both end zones; the team color is never the opaque end zone fill.
+    expect(fills.filter(f => f === '#1a1a1a')).toHaveLength(2);
+    expect(fills).toContain('#003594');
+    // Hostile color falls back to a safe hex instead of reaching the DOM.
+    expect(fills.every(f => /^#[0-9a-fA-F]{6}$/.test(f))).toBe(true);
+    expect(container.innerHTML).not.toContain('<script>');
+  });
+
   it('draws a distinct line between the boundaries for a positive latest play', () => {
     const homeTeam = { id: 'home-id', abbreviation: 'HOM' };
     const awayTeam = { id: 'away-id', abbreviation: 'AWY' };

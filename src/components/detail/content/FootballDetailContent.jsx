@@ -240,8 +240,11 @@ function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHisto
   const findById = (id) => allBoxTeams.find(t => t.id != null && String(t.id) === String(id));
   const homeTeam = findById(game?.homeTeam?.id) ?? teams?.find(t => t.homeAway === 'home')?.team;
   const awayTeam = findById(game?.awayTeam?.id) ?? teams?.find(t => t.homeAway === 'away')?.team;
-  const awayColor = awayTeam?.color ? `#${awayTeam.color}` : '#1e293b';
-  const homeColor = homeTeam?.color ? `#${homeTeam.color}` : '#1e293b';
+  const EZ_STRIPE = 0.6;
+  // Only accept 6-digit hex from the API; anything else falls back to a neutral color.
+  const safeColor = (c) => (typeof c === 'string' && /^[0-9a-fA-F]{6}$/.test(c) ? `#${c}` : '#64748b');
+  const awayColor = safeColor(awayTeam?.color);
+  const homeColor = safeColor(homeTeam?.color);
   const awayLogo  = awayTeam?.logo;
   const homeLogo  = homeTeam?.logo;
   const toX = p => EZ + Math.max(0, Math.min(100, p));
@@ -295,12 +298,17 @@ function FieldDriveVisual({ drive, teams, game, positionOverride, hideDriveHisto
       </defs>
 
       {/* Field: away EZ + 10 alternating yard bands + home EZ */}
-      <rect x={0}        y={0} width={EZ} height={H} fill={awayColor} opacity={0.9} />
+      {/* End zones: neutral dark base so any logo stays visible; team color only as a faint tint + goal-line stripe */}
+      <rect x={0} y={0} width={EZ} height={H} fill="#1a1a1a" />
+      <rect x={0} y={0} width={EZ} height={H} fill={awayColor} opacity={0.18} />
+      <rect x={EZ - EZ_STRIPE} y={0} width={EZ_STRIPE} height={H} fill={awayColor} />
       {Array.from({ length: 10 }, (_, i) => (
         <rect key={i} x={(i + 1) * EZ} y={0} width={EZ} height={H}
           fill={i % 2 === 0 ? '#166534' : '#15803d'} />
       ))}
-      <rect x={W - EZ}  y={0} width={EZ} height={H} fill={homeColor} opacity={0.9} />
+      <rect x={W - EZ} y={0} width={EZ} height={H} fill="#1a1a1a" />
+      <rect x={W - EZ} y={0} width={EZ} height={H} fill={homeColor} opacity={0.18} />
+      <rect x={W - EZ} y={0} width={EZ_STRIPE} height={H} fill={homeColor} />
 
 
       {/* 50-yard centre line */}
