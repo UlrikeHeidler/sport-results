@@ -381,7 +381,6 @@ function App() {
                     <button className="zoom-btn" onClick={zoomIn} title="Zoom in" aria-label="Zoom in"><PlusIcon /></button>
                     <button className="zoom-reset" onClick={resetZoom} title="Reset zoom" aria-label="Reset zoom"><ResetIcon /></button>
                   </div>
-                  {DemoToggle && <Suspense fallback={null}><DemoToggle /></Suspense>}
                   <button
                     className="monitor-button"
                     onClick={() => setShowIncrementalMonitor(true)}

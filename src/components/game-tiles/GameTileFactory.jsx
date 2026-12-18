@@ -9,7 +9,7 @@ import HockeyGameTile from './HockeyGameTile';
 import SoccerGameTile from './SoccerGameTile';
 import './GameTiles.css';
 import { debug } from '../../utils/logger';
-import { LEAGUE_INFO, OPENLIGADB_LEAGUES } from '../../config/constants';
+import { LEAGUE_INFO } from '../../config/constants';
 
 const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = true, provided, snapshot, isPinned = false, onTogglePin, isFavorite = false, isInDetailMode = false, onToggleDetailMode, onTeamClick }) => {
   // Select the appropriate tile component based on league/sport
@@ -32,7 +32,8 @@ const GameTileFactory = ({ game, index, colorCoding = true, isDragDisabled = tru
       return HockeyGameTile;
     }
     
-    if (league === 'mls' || league === 'bundesliga1' || league === 'bundesliga2' || OPENLIGADB_LEAGUES.includes(league) || league === 'ucl' || league === 'dfb_pokal' || league === 'fifa_world') {
+    // Every soccer competition in the league config (OpenLigaDB's 3. Liga included).
+    if (LEAGUE_INFO[league]?.sport === 'Soccer') {
       return SoccerGameTile;
     }
     

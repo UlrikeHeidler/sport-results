@@ -1255,3 +1255,41 @@ describe("fetchEspnStandings with an unusable game or league", () => {
     },
   );
 });
+
+describe("fetchEspnStandings for the national team competitions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["FIFA_WWC", "fifa.wwc", 2027],
+    ["UEFA_NATIONS", "uefa.nations", 2026],
+    ["WCQ_UEFA", "fifa.worldq.uefa", 2025],
+    ["UEFA_EURO", "uefa.euro", 2024],
+  ])("reads the group tables of %s as a points table for the game's season", async (league, slug, seasonYear) => {
+    const entry = (id, name, points) => ({
+      team: { id, displayName: name },
+      stats: [{ type: "points", value: points }, { type: "wins", value: 1 }, { type: "losses", value: 0 }, { type: "ties", value: 0 }],
+    });
+    requestJson.mockResolvedValue({
+      id: "0",
+      name: "Qualifying",
+      children: [
+        { id: "A", name: "Group A", standings: { entries: [entry("2", "Home", 3), entry("1", "Away", 6), entry("9", "Other", 1)] } },
+        { id: "B", name: "Group B", standings: { entries: [entry("7", "Elsewhere", 4), entry("8", "Nowhere", 2)] } },
+      ],
+    });
+
+    const groups = await fetchEspnStandings({ league, seasonYear, awayTeam: { id: "1" }, homeTeam: { id: "2" } });
+
+    expect(requestJson).toHaveBeenCalledWith(
+      `https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings?season=${seasonYear}`,
+      expect.any(Object),
+    );
+    expect(groups).toHaveLength(1); // only the group of the two teams
+    expect(groups[0]).toMatchObject({ name: "Group A", tableFormat: "points" });
+    expect(groups[0].rows.map(row => [row.rank, row.name, row.points, row.isMatchupTeam])).toEqual([
+      [1, "Away", 6, true], [2, "Home", 3, true], [3, "Other", 1, false],
+    ]);
+  });
+});

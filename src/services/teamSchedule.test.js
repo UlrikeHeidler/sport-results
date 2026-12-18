@@ -55,6 +55,14 @@ describe('team schedule leagues', () => {
     );
   });
 
+  it('asks the national team competitions together, but not the women\x27s World Cup', () => {
+    for (const league of ['fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro']) {
+      expect(getScheduleLeagues(league)).toEqual(expect.arrayContaining(['fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro']));
+      expect(getScheduleLeagues(league)).not.toContain('fifa_wwc');
+    }
+    expect(getScheduleLeagues('fifa_wwc')).toEqual(['fifa_wwc']);
+  });
+
   it('never mixes sports or men and women whose team ids overlap', () => {
     expect(getScheduleLeagues('ncaam')).toEqual(['ncaam']);
     expect(getScheduleLeagues('ncaaw')).toEqual(['ncaaw']);

@@ -24,6 +24,17 @@ describe('team keys across competitions', () => {
       expect(getTeamKey(league, '132')).toBe('soccer132');
     });
 
+  it.each(['FIFA_WORLD', 'UEFA_NATIONS', 'WCQ_UEFA', 'UEFA_EURO', 'uefa_nations'])(
+    'treats Germany (481) in %s as the same national team', (league) => {
+      expect(getTeamKey(league, '481')).toBe('soccer481');
+    });
+
+  it('keeps the women\x27s World Cup apart: its national teams have their own ids', () => {
+    expect(getTeamKey('FIFA_WWC', '2756')).toBe('fifa_wwc2756');
+    expect(getSharedScope('FIFA_WWC')).toBeUndefined();
+    expect(getTeamKey('FIFA_WWC', '481')).not.toBe(getTeamKey('FIFA_WORLD', '481'));
+  });
+
   it('keeps FBS and FCS together as college football', () => {
     expect(getTeamKey('FBS', '150')).toBe('cfb150');
     expect(getTeamKey('FCS', '150')).toBe('cfb150');
@@ -55,6 +66,9 @@ describe('normalizeTeamKey (keys saved by older versions)', () => {
     ['bundesliga2131', 'soccer131'],
     ['dfb_pokal124', 'soccer124'],
     ['fifa_world481', 'soccer481'],
+    ['uefa_nations481', 'soccer481'],
+    ['wcq_uefa481', 'soccer481'],
+    ['uefa_euro481', 'soccer481'],
     ['mls183', 'soccer183'],
     ['UCL132', 'soccer132'],
     ['fbs150', 'cfb150'],
@@ -63,7 +77,7 @@ describe('normalizeTeamKey (keys saved by older versions)', () => {
     expect(normalizeTeamKey(stored)).toBe(expected);
   });
 
-  it.each(['nba5', 'ncaam150', 'ncaaw150', 'nhl7', 'bl3123', 'del2123', 'del2123456'])(
+  it.each(['nba5', 'ncaam150', 'ncaaw150', 'nhl7', 'bl3123', 'del2123', 'del2123456', 'fifa_wwc2756'])(
     'leaves league-specific key %s untouched', (key) => {
       expect(normalizeTeamKey(key)).toBe(key);
     });

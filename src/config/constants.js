@@ -22,6 +22,10 @@ export const API_ENDPOINTS = {
   dfb_pokal: `${ESPN_SITE_API_BASE_URL}/soccer/ger.dfb_pokal/scoreboard`,
   ucl: `${ESPN_SITE_API_BASE_URL}/soccer/uefa.champions/scoreboard`,
   fifa_world: `${ESPN_SITE_API_BASE_URL}/soccer/fifa.world/scoreboard`,
+  fifa_wwc: `${ESPN_SITE_API_BASE_URL}/soccer/fifa.wwc/scoreboard`,
+  uefa_nations: `${ESPN_SITE_API_BASE_URL}/soccer/uefa.nations/scoreboard`,
+  wcq_uefa: `${ESPN_SITE_API_BASE_URL}/soccer/fifa.worldq.uefa/scoreboard`,
+  uefa_euro: `${ESPN_SITE_API_BASE_URL}/soccer/uefa.euro/scoreboard`,
   nba: `${ESPN_SITE_API_BASE_URL}/basketball/nba/scoreboard`,
   ncaaw: `${ESPN_SITE_API_BASE_URL}/basketball/womens-college-basketball/scoreboard?groups=50`,
   ncaam: `${ESPN_SITE_API_BASE_URL}/basketball/mens-college-basketball/scoreboard?groups=50`,
@@ -66,6 +70,22 @@ export const ESPN_STANDINGS_LEAGUES = {
   },
   fifa_world: {
     standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/fifa.world/standings`,
+    tableFormat: 'points',
+  },
+  fifa_wwc: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/fifa.wwc/standings`,
+    tableFormat: 'points',
+  },
+  uefa_nations: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/uefa.nations/standings`,
+    tableFormat: 'points',
+  },
+  wcq_uefa: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/fifa.worldq.uefa/standings`,
+    tableFormat: 'points',
+  },
+  uefa_euro: {
+    standingsEndpoint: `${ESPN_V2_API_BASE_URL}/soccer/uefa.euro/standings`,
     tableFormat: 'points',
   },
   // College sports: conference standings plus the polls (AP Top 25, Coaches, ...) that rank teams.
@@ -241,6 +261,34 @@ export const LEAGUE_INFO = {
     sport: 'Soccer',
     category: 'international'
   },
+  fifa_wwc: {
+    name: 'WWC',
+    fullName: 'FIFA Women\'s World Cup',
+    emoji: '⚽',
+    sport: 'Soccer',
+    category: 'international'
+  },
+  uefa_nations: {
+    name: 'UNL',
+    fullName: 'UEFA Nations League',
+    emoji: '⚽',
+    sport: 'Soccer',
+    category: 'international'
+  },
+  wcq_uefa: {
+    name: 'WCQ UEFA',
+    fullName: 'FIFA World Cup Qualifying - UEFA',
+    emoji: '⚽',
+    sport: 'Soccer',
+    category: 'international'
+  },
+  uefa_euro: {
+    name: 'EURO',
+    fullName: 'UEFA European Championship',
+    emoji: '⚽',
+    sport: 'Soccer',
+    category: 'international'
+  },
   mls: { 
     name: 'MLS', 
     fullName: 'Major League Soccer', 
@@ -271,116 +319,69 @@ export const LEAGUE_INFO = {
   }
 };
 
-// League color themes - consolidated and organized
+// One colour palette per sport, shared by all of its leagues so they cannot drift apart. The league
+// pill, tile border and badges are drawn in `primary`. Each palette is the one of the sport's main
+// league, and every league gets its own copy (`{ ...THEME }`), so changing one can never change another.
+const FOOTBALL_THEME = { // NFL
+  primary: '#013369',
+  secondary: '#D50A0A',
+  accent: '#FFB612',
+  background: '#f0f8ff'
+};
+const HOCKEY_THEME = { // NHL
+  primary: '#7B3FBF',
+  secondary: '#C8102E',
+  accent: '#FCB514',
+  background: '#f0f8ff'
+};
+const BASEBALL_THEME = { // MLB
+  primary: '#002D72',
+  secondary: '#D50032',
+  accent: '#FFFFFF',
+  background: '#f0f8ff'
+};
+const SOCCER_THEME = { // MLS and the German Bundesliga
+  primary: '#D20515',
+  secondary: '#000000',
+  accent: '#FFCC02',
+  background: '#f0f8ff'
+};
+const BASKETBALL_THEME = { // NBA
+  primary: '#614304',
+  secondary: '#FFFFFF',
+  accent: '#FFFFFF',
+  background: '#f0f8ff'
+};
+
+// League color themes: one palette per sport (see above)
 export const LEAGUE_COLORS = {
-  nfl: {
-    primary: '#013369',
-    secondary: '#D50A0A',
-    accent: '#FFB612',
-    background: '#f0f8ff'
-  },
-  nhl: {
-    primary: '#7B3FBF',
-    secondary: '#C8102E',
-    accent: '#FCB514',
-    background: '#f0f8ff'
-  },
-  del: {
-    primary: '#003A70',
-    secondary: '#FFFFFF',
-    accent: '#D71920',
-    background: '#f0f8ff'
-  },
-  del2: {
-    primary: '#003A70',
-    secondary: '#FFFFFF',
-    accent: '#D71920',
-    background: '#f0f8ff'
-  },
-  fcs: {
-    primary: '#8B0000',
-    secondary: '#FFD700',
-    accent: '#228B22',
-    background: '#f0f8ff'
-  },
-  fbs: {
-    primary: '#FF8C00',
-    secondary: '#4169E1',
-    accent: '#32CD32',
-    background: '#f0f8ff'
-  },
-  mlb: {
-    primary: '#002D72',
-    secondary: '#D50032',
-    accent: '#FFFFFF',
-    background: '#f0f8ff'
-  },
-  wbc: {
-    primary: '#001F4D',
-    secondary: '#E53A23',
-    accent: '#FFD700',
-    background: '#f0f8ff'
-  },
-  bundesliga1: {
-    primary: '#D20515',
-    secondary: '#000000',
-    accent: '#FFCC02',
-    background: '#f0f8ff'
-  },
-  bundesliga2: {
-    primary: '#005CA9',
-    secondary: '#FFFFFF',
-    accent: '#E30613',
-    background: '#f0f8ff'
-  },
-  bl3: {
-    primary: '#008751',
-    secondary: '#FFFFFF',
-    accent: '#FFD700',
-    background: '#f0f8ff'
-  },
-  dfb_pokal: {
-    primary: '#008751',
-    secondary: '#FFFFFF',
-    accent: '#FFD700',
-    background: '#f0f8ff'
-  },
-  ucl: {
-    primary: '#1B1E3C',
-    secondary: '#FFFFFF',
-    accent: '#FFD700',
-    background: '#f0f8ff'
-  },
-  fifa_world: {
-    primary: '#1B1E3C',
-    secondary: '#FFFFFF',
-    accent: '#FFD700',
-    background: '#f0f8ff'
-  },
-  nba: {
-    primary: '#614304',
-    secondary: '#FFFFFF',
-    accent: '#FFFFFF',
-    background: '#f0f8ff'
-  },
-  mls: {
-    primary: '#D20515',
-    secondary: '#000000',
-    accent: '#FFCC02',
-    background: '#f0f8ff'
-  },
-  ncaaw: {
-    primary: '#614304',
-    secondary: '#FFFFFF',
-    accent: '#E30613',
-    background: '#f0f8ff'
-  },
-  ncaam: {
-    primary: '#614304',
-    secondary: '#FFFFFF',
-    accent: '#E30613',
-    background: '#f0f8ff'
-  }
+  // Football
+  nfl: { ...FOOTBALL_THEME },
+  fbs: { ...FOOTBALL_THEME },
+  fcs: { ...FOOTBALL_THEME },
+  // Hockey
+  nhl: { ...HOCKEY_THEME },
+  del: { ...HOCKEY_THEME },
+  del2: { ...HOCKEY_THEME },
+  // Baseball
+  mlb: { ...BASEBALL_THEME },
+  wbc: { ...BASEBALL_THEME },
+  // Soccer
+  bundesliga1: { ...SOCCER_THEME },
+  bundesliga2: { ...SOCCER_THEME },
+  bl3: { ...SOCCER_THEME },
+  dfb_pokal: { ...SOCCER_THEME },
+  ucl: { ...SOCCER_THEME },
+  fifa_world: { ...SOCCER_THEME },
+  fifa_wwc: { ...SOCCER_THEME },
+  uefa_nations: { ...SOCCER_THEME },
+  wcq_uefa: { ...SOCCER_THEME },
+  uefa_euro: { ...SOCCER_THEME },
+  mls: { ...SOCCER_THEME },
+  // Basketball
+  nba: { ...BASKETBALL_THEME },
+  ncaam: { ...BASKETBALL_THEME },
+  ncaaw: { ...BASKETBALL_THEME }
 };
 
 // Sport groups for UI organization
@@ -388,14 +389,14 @@ export const SPORT_GROUPS = [
   { sport: 'Football', leagues: ['nfl', 'fbs', 'fcs'] },
   { sport: 'Hockey', leagues: ['nhl', 'del', 'del2'] },
   { sport: 'Baseball', leagues: ['mlb', 'wbc'] },
-  { sport: 'Soccer', leagues: ['bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'mls'] },
+  { sport: 'Soccer', leagues: ['bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls'] },
   { sport: 'Basketball', leagues: ['nba', 'ncaam', 'ncaaw'] }
 ];
 
 // Available leagues list
 export const AVAILABLE_LEAGUES = [
   'nfl', 'fbs', 'fcs', 'nhl', 'del', 'del2', 'mlb', 'wbc',
-  'bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'mls',
+  'bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls',
   'nba', 'ncaam', 'ncaaw'
 ];
 

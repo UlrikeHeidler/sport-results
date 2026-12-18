@@ -283,6 +283,7 @@ describe('gameHelpers', () => {
     it('should correctly identify soccer leagues', () => {
       expect(isSoccerLeague('bundesliga1')).toBe(true);
       expect(isSoccerLeague('fifa_world')).toBe(true);
+      for (const league of ['fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro']) expect(isSoccerLeague(league)).toBe(true);
       expect(isSoccerLeague('NFL')).toBe(false);
     });
   });

@@ -6,8 +6,10 @@
  * separate even though ESPN reuses the school id for both).
  *
  * Some competitions share one team namespace on ESPN and are the same club in every one of them:
- *   - soccer: Bundesliga, 2. Bundesliga, DFB-Pokal, Champions League, World Cup, MLS
- *     (Bayern Munich is team 132 in all of them)
+ *   - soccer: Bundesliga, 2. Bundesliga, DFB-Pokal, Champions League, World Cup, Nations League,
+ *     European Championship, World Cup qualifying (UEFA), MLS (Bayern Munich is team 132 in all of them, Germany is 481 in
+ *     all the men's national team competitions). The Women's World Cup is NOT in this list: its teams
+ *     have their own ids, so it keeps league-specific keys like women's college basketball.
  *   - college football: FBS and FCS (a school that moves up keeps its team)
  * Those leagues map to one shared scope, so selecting Bayern once applies in every soccer competition.
  *
@@ -15,7 +17,7 @@
  * normalizeTeamKey.
  */
 export const TEAM_SCOPES = {
-  soccer: ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'mls'],
+  soccer: ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls'],
   cfb: ['fbs', 'fcs'],
 };
 

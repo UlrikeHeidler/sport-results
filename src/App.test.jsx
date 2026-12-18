@@ -159,6 +159,21 @@ describe('App', () => {
       expect(screen.queryByText('Live Sports Results')).not.toBeInTheDocument();
     });
 
+    it('has the demo-mode switch in the compact header only, not in the expanded header buttons', async () => {
+      const { container } = render(<App />);
+
+      // Development builds only (the switch is lazy-loaded): it shows up in the compact header bar.
+      await waitFor(() => expect(container.querySelectorAll('.demo-toggle')).toHaveLength(1));
+      expect(container.querySelector('.minimized-controls .demo-toggle')).not.toBeNull();
+
+      expandHeader(container);
+      expect(container.querySelector('.header-buttons')).not.toBeNull();
+      expect(container.querySelector('.header-buttons .demo-toggle')).toBeNull();
+      expect(container.querySelector('.header-expanded .demo-toggle')).toBeNull();
+      // The settings button next to where it used to be is still there.
+      expect(container.querySelector('.header-buttons .settings-button')).not.toBeNull();
+    });
+
     it('closes when the user clicks outside the header', () => {
       const { container } = render(<App />);
       expandHeader(container);

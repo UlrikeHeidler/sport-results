@@ -22,7 +22,8 @@ export const SCHEDULE_COUNT = 5;
 
 /** Competitions whose team ids are shared, so a team's games in all of them belong together. */
 const SHARED_ID_FAMILIES = [
-  ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'mls', 'fifa_world'],
+  // The women's World Cup (fifa_wwc) is not here: women's national teams have their own ids.
+  ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'mls', 'fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro'],
 ];
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,24}$/;

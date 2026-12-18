@@ -20,7 +20,9 @@ const FOOTBALL_LEAGUES  = new Set(['nfl', 'fbs', 'fcs']);
 const BASEBALL_LEAGUES  = new Set(['mlb', 'wbc']);
 const HOCKEY_LEAGUES    = new Set(['nhl']);
 const BASKETBALL_LEAGUES = new Set(['nba', 'ncaam', 'ncaaw']);
-const SOCCER_LEAGUES    = new Set(['mls', 'bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world']);
+const SOCCER_LEAGUES    = new Set([
+  'mls', 'bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro',
+]);
 
 function DetailContent({ game, data, loading, error }) {
   if (loading && !data) {
