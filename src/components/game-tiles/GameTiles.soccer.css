@@ -26,8 +26,13 @@
   z-index: 1;
 }
 
+/* The row starts at 4% of the box (92% wide), so 4.35% of the row (4 / 92) reaches the box's left edge
+   at any width. The logos sit just outside that edge, instead of a fixed offset that only fits one width. */
 .soccer-timeline-logos {
-  margin-left: -2.2rem;
+  position: absolute;
+  right: calc(100% + 4.35% + 0.45rem);
+  display: flex;
+  align-items: center;
 }
 
 .soccer-timeline-row {
@@ -185,3 +190,22 @@
 .timeline-yellow { color: #fbc02d; }
 .timeline-red { color: #d32f2f; }
 .timeline-substitution { color: #1976d2; }
+
+/* Dark mode (kept after the base rules above): a deep, desaturated pitch green instead of the
+   near-white one, with readable scorer text. */
+[data-theme="dark"] .soccer-info {
+  background: linear-gradient(to bottom, #16231b 0%, #0f1913 100%);
+  border-color: rgba(102, 187, 106, 0.18);
+}
+
+[data-theme="dark"] .soccer-scorers {
+  border-top-color: rgba(102, 187, 106, 0.2);
+}
+
+[data-theme="dark"] .scorer-entry {
+  color: #d1d5db;
+}
+
+[data-theme="dark"] .timeline-minute {
+  color: #81c784;
+}
