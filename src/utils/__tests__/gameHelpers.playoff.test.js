@@ -34,8 +34,13 @@ describe('isPlayoffSeasonType', () => {
     [{ type: 2, slug: 'playoffs' }],
     [{ type: 2, slug: 'post-season' }],
     [{ type: 13835, slug: 'western-conference-playoffs---round-one' }],
+    [{ type: 13830, slug: 'mls-cup' }],
+    [{ type: 13830, slug: 'MLS-Cup' }],
   ])('detects playoffs for %j', (st) => expect(isPlayoffSeasonType(st)).toBe(true));
 
-  it.each([[null], [undefined], [{ type: 13846, slug: 'regular-season' }], [{ type: 1, slug: 'preseason' }]])(
+  it.each([
+    [null], [undefined], [{ type: 13846, slug: 'regular-season' }], [{ type: 1, slug: 'preseason' }],
+    [{ type: 2, slug: 12345 }], [{ type: 2, slug: { toLowerCase: () => 'mls-cup' } }], [{ type: 2, slug: 'us-open-cup' }],
+  ])(
     'rejects %j', (st) => expect(isPlayoffSeasonType(st)).toBe(false));
 });
