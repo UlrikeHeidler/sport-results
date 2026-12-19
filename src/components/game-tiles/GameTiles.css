@@ -35,6 +35,17 @@
   container-name: game-wrapper;
 }
 
+/* Rounded corners (the same 6px as the basketball win-probability graph) for the info box of every sport.
+   The box inside inherits them, so its border and background are rounded too. No overflow: hidden here:
+   the soccer timeline and scorer popups reach out of the box and must not be clipped. */
+.additional-info-wrapper {
+  border-radius: 6px;
+}
+
+.additional-info-wrapper > * {
+  border-radius: inherit;
+}
+
 @media (max-width: 480px) and (orientation: portrait) {
   .game-tile {
     padding: 0.45rem 0.6rem;

@@ -42,6 +42,19 @@ describe('basketball win-probability graph dark mode', () => {
     expect(graph).toMatch(/<line[^>]*className="win-prob-axis"[^>]*strokeDasharray/);
   });
 
+  it('has no padding on the info box, in either theme', () => {
+    const base = css.match(/^\.basketball-info\s*\{([^}]*)\}/m)?.[1] ?? '';
+    expect(base).toMatch(/padding:\s*0\s*;/);
+    // Every rule that targets the box itself (not its children) sets no non-zero padding.
+    const rules = [...css.matchAll(/(?:\[data-theme="dark"\]\s+)?\.basketball-info\s*\{([^}]*)\}/g)];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, body] of rules) {
+      for (const [, value] of body.matchAll(/padding[\w-]*:\s*([^;]+);/g)) {
+        expect(value.trim()).toMatch(/^0(px|rem)?$/);
+      }
+    }
+  });
+
   it('does not hard-code light colours in the SVG markup', () => {
     const graph = jsx.slice(jsx.indexOf('className="win-prob-graph"'), jsx.indexOf('</svg>'));
     expect(graph).not.toMatch(/#f8f9fa|#e3eafe|#ffd6d6|stroke="#|fill="#|background:/i);
