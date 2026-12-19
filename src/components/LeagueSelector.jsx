@@ -60,6 +60,7 @@ const LeagueSelector = ({
       </div>
 
       {groups.map(group => {
+        const groupName = group.label ?? group.sport;
         const selectedCount = group.leagues.filter(l => selectedSet.has(l)).length;
         const allSelected = selectedCount === group.leagues.length;
         const someSelected = selectedCount > 0 && !allSelected;
@@ -69,14 +70,14 @@ const LeagueSelector = ({
         const firstCollegeFootballLeague = collegeFootballLeagues[0];
 
         return (
-          <div key={group.sport} className="sport-group">
+          <div key={groupName} className="sport-group">
             <button
               className={`sport-header${allSelected ? ' all-selected' : someSelected ? ' some-selected' : ''}`}
               onClick={() => toggleSportGroup(group.leagues)}
-              title={`Toggle all ${group.sport} leagues`}
+              title={`Toggle all ${groupName} leagues`}
             >
               <span className="sport-emoji">{SPORT_EMOJI[group.sport] ?? '🏆'}</span>
-              <span className="sport-name">{group.sport}</span>
+              <span className="sport-name">{groupName}</span>
               <span className="sport-count">{selectedCount}/{group.leagues.length}</span>
             </button>
             <div className="league-chips">

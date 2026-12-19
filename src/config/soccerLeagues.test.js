@@ -38,8 +38,8 @@ describe('national team competitions', () => {
 
     it('can be selected, once, in the soccer group', () => {
       expect(AVAILABLE_LEAGUES.filter(item => item === league)).toHaveLength(1);
-      const soccer = SPORT_GROUPS.find(group => group.sport === 'Soccer');
-      expect(soccer.leagues.filter(item => item === league)).toHaveLength(1);
+      const soccer = SPORT_GROUPS.filter(group => group.sport === 'Soccer').flatMap(group => group.leagues);
+      expect(soccer.filter(item => item === league)).toHaveLength(1);
     });
   });
 

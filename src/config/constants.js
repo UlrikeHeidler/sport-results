@@ -404,7 +404,9 @@ export const SPORT_GROUPS = [
   { sport: 'Football', leagues: ['nfl', 'fbs', 'fcs'] },
   { sport: 'Hockey', leagues: ['nhl', 'del', 'del2'] },
   { sport: 'Baseball', leagues: ['mlb', 'wbc', 'llws'] },
-  { sport: 'Soccer', leagues: ['bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls'] },
+  // Soccer is split in two selector sections; both keep sport 'Soccer' (emoji, theme), `label` is the heading.
+  { sport: 'Soccer', label: 'Club Soccer', leagues: ['bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl', 'mls'] },
+  { sport: 'Soccer', label: 'Nations Soccer', leagues: ['fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro'] },
   { sport: 'Basketball', leagues: ['nba', 'ncaam', 'ncaaw'] }
 ];
 
