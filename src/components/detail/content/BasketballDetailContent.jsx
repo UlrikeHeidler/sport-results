@@ -5,6 +5,7 @@ import {
   PERIOD_LABEL, getPlayTeamLogo, TeamLogo,
 } from './BasketballCourt';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
+import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
 import './DetailContent.css';
 import './BasketballCourt.css';
 
@@ -63,12 +64,13 @@ function LineScore({ scoring, teams }) {
 
 // ── Team stats ────────────────────────────────────────────────────────────────
 
+// `barNames`: made-attempted rows ("41-90") draw their bar from the percentage, not from the made count.
 const TEAM_STAT_KEYS = [
-  { names: ['fieldGoalsMade-fieldGoalsAttempted'],                    label: 'FG'        },
+  { names: ['fieldGoalsMade-fieldGoalsAttempted'],                    label: 'FG',   barNames: ['fieldGoalPct'] },
   { names: ['fieldGoalPct'],                                          label: 'FG%'       },
-  { names: ['threePointFieldGoalsMade-threePointFieldGoalsAttempted'], label: '3PT'       },
+  { names: ['threePointFieldGoalsMade-threePointFieldGoalsAttempted'], label: '3PT', barNames: ['threePointFieldGoalPct'] },
   { names: ['threePointFieldGoalPct'],                                label: '3PT%'      },
-  { names: ['freeThrowsMade-freeThrowsAttempted'],                    label: 'FT'        },
+  { names: ['freeThrowsMade-freeThrowsAttempted'],                    label: 'FT',   barNames: ['freeThrowPct'] },
   { names: ['freeThrowPct'],                                          label: 'FT%'       },
   { names: ['totalRebounds', 'reboundsTotal'],                        label: 'REB'       },
   { names: ['assists'],                                               label: 'AST'       },
@@ -86,43 +88,22 @@ function TeamStats({ teams }) {
   const home = teams.find(t => t.homeAway === 'home');
   if (!away || !home) return null;
 
-  const statVal = (team, ...names) => {
-    for (const name of names) {
-      const s = team.statistics?.find(s => s.name === name);
-      if (s?.displayValue !== undefined) return s.displayValue;
-    }
-    return null;
-  };
-
   const rows = TEAM_STAT_KEYS
-    .map(({ names, label }) => ({
-      label,
-      a: statVal(away, ...names),
-      h: statVal(home, ...names),
-    }))
-    .filter(r => r.a !== null || r.h !== null);
+    .map(({ names, barNames, label }) => {
+      const a = findStat(away, ...names);
+      const h = findStat(home, ...names);
+      if (a === null && h === null) return null;
+      return buildStatRow(
+        label, a, h,
+        barNames ? findStat(away, ...barNames) : a,
+        barNames ? findStat(home, ...barNames) : h,
+      );
+    })
+    .filter(Boolean);
 
   if (!rows.length) return null;
 
-  return (
-    <>
-      <div className="detail-section-title">Team Stats</div>
-      <div className="team-stats">
-        <div className="stat-row">
-          <span className="stat-row-away">{away.team?.abbreviation}</span>
-          <span className="stat-row-label"></span>
-          <span className="stat-row-home">{home.team?.abbreviation}</span>
-        </div>
-        {rows.map(r => (
-          <div key={r.label} className="stat-row">
-            <span className="stat-row-away">{r.a ?? '—'}</span>
-            <span className="stat-row-label">{r.label}</span>
-            <span className="stat-row-home">{r.h ?? '—'}</span>
-          </div>
-        ))}
-      </div>
-    </>
-  );
+  return <TeamStatBars away={away} home={home} rows={rows} />;
 }
 
 // ── Player box score ──────────────────────────────────────────────────────────
@@ -279,10 +260,10 @@ const BasketballDetailContent = ({ data, game }) => {
         <button className={`hockey-tab${activeTab === 'plays'     ? ' active' : ''}`} onClick={() => handleTab('plays')}>Play by Play</button>
         <button className={`hockey-tab${activeTab === 'scoring'   ? ' active' : ''}`} onClick={() => handleTab('scoring')}>Scoring</button>
         <button className={`hockey-tab${activeTab === 'box-away'  ? ' active' : ''}`} onClick={() => handleTab('box-away')}>
-          Box Score {game?.awayTeam?.abbreviation ?? 'Away'}
+          {game?.awayTeam?.abbreviation ?? 'Away'}
         </button>
         <button className={`hockey-tab${activeTab === 'box-home'  ? ' active' : ''}`} onClick={() => handleTab('box-home')}>
-          Box Score {game?.homeTeam?.abbreviation ?? 'Home'}
+          {game?.homeTeam?.abbreviation ?? 'Home'}
         </button>
         <button className={`hockey-tab${activeTab === 'teamstats' ? ' active' : ''}`} onClick={() => handleTab('teamstats')}>Team Stats</button>
       </div>

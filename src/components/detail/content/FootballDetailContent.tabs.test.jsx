@@ -32,7 +32,7 @@ describe('football detail tabs', () => {
     const { container } = render(<FootballDetailContent game={game} data={fullData} />);
     expect(container.querySelectorAll('.detail-tabs')).toHaveLength(1);
     expect(container.querySelector('.stats-tab-toggle')).toBeNull();
-    expect(tabNames(container)).toEqual(['Scoring', 'Drives', 'Team Stats', 'AWY', 'HOM']);
+    expect(tabNames(container)).toEqual(['Scoring', 'Drives', 'AWY', 'HOM', 'Team Stats']);
   });
 
   it('shows one panel at a time and marks the selected tab', () => {
@@ -77,15 +77,15 @@ describe('football detail tabs', () => {
       { homeAway: 'home', team: { id: 'h', abbreviation: 'TLSA' } },
       { homeAway: 'away', team: { id: 'a', abbreviation: 'KENN' } },
     ] } }} />);
-    expect(tabNames(fromBoxscore.container).slice(3)).toEqual(['KENN', 'TLSA']);
+    expect(tabNames(fromBoxscore.container).slice(2, 4)).toEqual(['KENN', 'TLSA']);
     fromBoxscore.unmount();
 
     const fromGame = render(<FootballDetailContent game={game} data={{}} />);
-    expect(tabNames(fromGame.container).slice(3)).toEqual(['AWY', 'HOM']);
+    expect(tabNames(fromGame.container).slice(2, 4)).toEqual(['AWY', 'HOM']);
     fromGame.unmount();
 
     const bare = render(<FootballDetailContent game={{ league: 'FBS' }} data={null} />);
-    expect(tabNames(bare.container).slice(3)).toEqual(['Away', 'Home']);
+    expect(tabNames(bare.container).slice(2, 4)).toEqual(['Away', 'Home']);
   });
 
   it('renders a hostile or over-long abbreviation as short plain text', () => {
@@ -94,7 +94,7 @@ describe('football detail tabs', () => {
       { homeAway: 'away', team: { id: 'a', abbreviation: hostile } },
       { homeAway: 'home', team: { id: 'h', abbreviation: 42 } },
     ] } }} />);
-    const [awayLabel, homeLabel] = tabNames(container).slice(3);
+    const [awayLabel, homeLabel] = tabNames(container).slice(2, 4);
     expect(awayLabel.length).toBeLessThanOrEqual(8);
     expect(homeLabel).toBe('HOM'); // a non-string abbreviation is ignored in favour of the game's
     expect(container.querySelector('img[src="x"]')).toBeNull();

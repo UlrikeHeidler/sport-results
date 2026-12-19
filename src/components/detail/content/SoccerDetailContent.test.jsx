@@ -77,7 +77,7 @@ describe('SoccerDetailContent lineups', () => {
     expect(screen.getByText('Opening goal')).toBeInTheDocument();
     expect(document.querySelector('.key-events-cols ~ .detail-tabs')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Match Stats' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Team Stats' }));
     expect(screen.getByText('Shots')).toBeInTheDocument();
     expect(document.querySelector('.live-ticker')).toBeNull();
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { isGameOngoing, isGameFinal, STATUS_TYPES } from '../../../config/constants';
 import { HockeyRink, PlayList, classifyPlay, MARKER_CFG, PERIOD_LABEL, getPlayTeamLogo, TeamLogo } from './HockeyRink';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
+import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
 import './DetailContent.css';
 import './HockeyTabs.css';
 
@@ -85,26 +86,42 @@ function GoalsList({ plays, game }) {
   );
 }
 
-function Shots({ teams }) {
-  const away = teams?.find(t => t.homeAway === 'away');
-  const home = teams?.find(t => t.homeAway === 'home');
-  const aSh = away?.statistics?.find(s => s.name === 'saves')?.displayValue
-    ?? away?.statistics?.find(s => s.name === 'shots')?.displayValue;
-  const hSh = home?.statistics?.find(s => s.name === 'saves')?.displayValue
-    ?? home?.statistics?.find(s => s.name === 'shots')?.displayValue;
-  if (!aSh && !hSh) return null;
-  return (
-    <>
-      <div className="detail-section-title">Shots on Goal</div>
-      <div className="team-stats">
-        <div className="stat-row">
-          <span className="stat-row-away">{aSh ?? '—'}</span>
-          <span className="stat-row-label">SOG</span>
-          <span className="stat-row-home">{hSh ?? '—'}</span>
-        </div>
-      </div>
-    </>
-  );
+const HOCKEY_TEAM_STATS = [
+  { names: ['saves', 'shotsTotal', 'shots'], label: 'Shots on Goal' },
+  { names: ['hits'],                         label: 'Hits' },
+  { names: ['blockedShots'],                 label: 'Blocked Shots' },
+  { names: ['faceoffPercent'],               label: 'Faceoff %' },
+  { names: ['giveaways'],                    label: 'Giveaways' },
+  { names: ['takeaways'],                    label: 'Takeaways' },
+  { names: ['penaltyMinutes'],               label: 'Penalty Min' },
+];
+
+function powerPlayText(team) {
+  const goals = findStat(team, 'powerPlayGoals');
+  const chances = findStat(team, 'powerPlayOpportunities');
+  return goals !== null && chances !== null ? `${goals}/${chances}` : null;
+}
+
+function TeamStats({ teams }) {
+  const away = Array.isArray(teams) ? teams.find(t => t?.homeAway === 'away') : null;
+  const home = Array.isArray(teams) ? teams.find(t => t?.homeAway === 'home') : null;
+  if (!away || !home) return <div className="detail-empty">No team stats available</div>;
+
+  const rows = HOCKEY_TEAM_STATS.map(({ names, label }) => {
+    const a = findStat(away, ...names);
+    const h = findStat(home, ...names);
+    return a === null && h === null ? null : buildStatRow(label, a, h);
+  });
+  // "1/3" is drawn from the power play percentage.
+  const ppA = powerPlayText(away);
+  const ppH = powerPlayText(home);
+  if (ppA !== null || ppH !== null) {
+    rows.splice(3, 0, buildStatRow('Power Play', ppA, ppH, findStat(away, 'powerPlayPct'), findStat(home, 'powerPlayPct')));
+  }
+  const present = rows.filter(Boolean);
+  if (!present.length) return <div className="detail-empty">No team stats available</div>;
+
+  return <TeamStatBars away={away} home={home} rows={present} />;
 }
 
 const SKATER_STAT_COLUMNS = [
@@ -267,7 +284,6 @@ const HockeyDetailContent = ({ data, game }) => {
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
       <HockeyRink plays={plays} isLive={isLive} game={game} />
       <LineScore scoring={data?.scoringPlays} teams={data?.boxscore?.teams} />
-      <Shots teams={data?.boxscore?.teams} />
 
       {/* Tabs */}
       <div className="hockey-tabs">
@@ -293,6 +309,12 @@ const HockeyDetailContent = ({ data, game }) => {
             {tab.label}
           </button>
         ))}
+        <button
+          className={`hockey-tab${activeTab === 'teamstats' ? ' active' : ''}`}
+          onClick={() => handleTabChange('teamstats')}
+        >
+          Team Stats
+        </button>
       </div>
 
       <div className="hockey-tab-content">
@@ -300,7 +322,9 @@ const HockeyDetailContent = ({ data, game }) => {
           ? <PlayList plays={plays} game={game} />
           : activeTab === 'goals'
             ? <GoalsList plays={plays.length ? plays : data?.scoringPlays} game={game} />
-            : <PlayerStats statistics={playerTabs.find(tab => tab.key === activeTab)?.playerGroup?.statistics} />
+            : activeTab === 'teamstats'
+              ? <TeamStats teams={data?.boxscore?.teams} />
+              : <PlayerStats statistics={playerTabs.find(tab => tab.key === activeTab)?.playerGroup?.statistics} />
         }
       </div>
     </>

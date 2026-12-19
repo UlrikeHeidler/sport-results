@@ -1,5 +1,6 @@
 import React from 'react';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
+import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
 import { SoccerTimeline } from '../../shared/SoccerTimeline';
 import { CardIcon } from '../../shared/CardIcon';
 import { getCardKind } from '../../../utils/soccerCards';
@@ -120,43 +121,15 @@ function MatchStats({ teams }) {
     { name: 'offsides',       label: 'Offsides' },
   ];
 
-  const statVal = (team, name) =>
-    team.statistics?.find(s => s.name === name)?.displayValue ?? null;
-
   const rows = statKeys.map(({ name, label }) => {
-    const a = statVal(away, name);
-    const h = statVal(home, name);
-    if (a === null && h === null) return null;
-    const an = parseFloat(a) || 0;
-    const hn = parseFloat(h) || 0;
-    const total = an + hn || 1;
-    return { label, a: a ?? '—', h: h ?? '—', aPct: (an / total) * 100, hPct: (hn / total) * 100 };
+    const a = findStat(away, name);
+    const h = findStat(home, name);
+    return a === null && h === null ? null : buildStatRow(label, a, h);
   }).filter(Boolean);
 
   if (!rows.length) return <div className="detail-empty">Match stats unavailable</div>;
 
-  return (
-    <div className="team-stats">
-      <div className="stat-row">
-        <span className="stat-row-away">{away.team?.abbreviation}</span>
-        <span className="stat-row-label"></span>
-        <span className="stat-row-home">{home.team?.abbreviation}</span>
-      </div>
-      {rows.map(r => (
-        <React.Fragment key={r.label}>
-          <div className="stat-row">
-            <span className="stat-row-away">{r.a}</span>
-            <span className="stat-row-label">{r.label}</span>
-            <span className="stat-row-home">{r.h}</span>
-          </div>
-          <div className="stat-bar-wrap">
-            <div className="stat-bar-away" style={{ width: `${r.aPct}%` }} />
-            <div className="stat-bar-home" style={{ width: `${r.hPct}%` }} />
-          </div>
-        </React.Fragment>
-      ))}
-    </div>
-  );
+  return <TeamStatBars away={away} home={home} rows={rows} />;
 }
 
 const TIMELINE_EVENT_TYPES = new Set(['goal', 'yellow card', 'red card', 'substitution']);
@@ -350,12 +323,13 @@ const SoccerDetailContent = ({ data, game }) => {
   const rosters = data?.rosters ?? [];
   const tabs = [
     { key: 'commentary', label: 'Commentary' },
-    { key: 'stats', label: 'Match Stats' },
     ...rosters.map((roster, index) => ({
       key: `team-${roster.team?.id ?? index}`,
       label: roster.team?.abbreviation ?? roster.team?.shortDisplayName ?? roster.team?.displayName ?? `Team ${index + 1}`,
       roster,
     })),
+    // Same order in every sport: away team, home team, then Team Stats.
+    { key: 'stats', label: 'Team Stats' },
   ];
   const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : 'commentary';
 

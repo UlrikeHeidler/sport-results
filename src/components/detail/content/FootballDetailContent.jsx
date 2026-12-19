@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { getDownSuffix } from '../../../utils/gameHelpers';
 import { getFootballFieldPosition } from '../../../utils/footballFieldPosition';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
+import TeamStatBars, { buildStatRow } from './TeamStatBars';
 import './DetailContent.css';
 
 /* Helpers */
@@ -479,38 +480,11 @@ function TeamStats({ teams }) {
   ];
 
   const rows = statKeys.map(({ name, label }) => {
-    const a = parseFloat(statVal(away.statistics, name)) || 0;
-    const h = parseFloat(statVal(home.statistics, name)) || 0;
     const labelText = statLabel(away.statistics, name) || statLabel(home.statistics, name) || label;
-    const total = a + h || 1;
-    return { label: labelText, a, h, aPct: (a / total) * 100, hPct: (h / total) * 100,
-             aStr: statVal(away.statistics, name), hStr: statVal(home.statistics, name) };
+    return buildStatRow(labelText, statVal(away.statistics, name), statVal(home.statistics, name));
   });
 
-  return (
-    <>
-      <div className="team-stats">
-        <div className="stat-row">
-          <span className="stat-row-away">{away.team?.abbreviation}</span>
-          <span className="stat-row-label"></span>
-          <span className="stat-row-home">{home.team?.abbreviation}</span>
-        </div>
-        {rows.map(r => (
-          <React.Fragment key={r.label}>
-            <div className="stat-row">
-              <span className="stat-row-away">{r.aStr}</span>
-              <span className="stat-row-label">{r.label}</span>
-              <span className="stat-row-home">{r.hStr}</span>
-            </div>
-            <div className="stat-bar-wrap">
-              <div className="stat-bar-away" style={{ width: `${r.aPct}%` }} />
-              <div className="stat-bar-home" style={{ width: `${r.hPct}%` }} />
-            </div>
-          </React.Fragment>
-        ))}
-      </div>
-    </>
-  );
+  return <TeamStatBars away={away} home={home} rows={rows} />;
 }
 
 // Groups to show and the stat label whitelist (ESPN labels, order-sensitive)
@@ -623,14 +597,15 @@ export function getFootballLastPlay(data) {
 const FOOTBALL_TABS = [
   { key: 'scoring', label: 'Scoring' },
   { key: 'drives',  label: 'Drives' },
-  { key: 'team',    label: 'Team Stats' },
 ];
+// Same order in every sport: away team, home team (box scores), then Team Stats.
+const FOOTBALL_TEAM_STATS_TAB = { key: 'team', label: 'Team Stats' };
 
 const FootballDetailContent = ({ data, game }) => {
   const teams = data?.boxscore?.teams;
   const [activeTab, setActiveTab] = useState('scoring');
   const playerTabs = useMemo(() => getPlayerTabs(teams, game), [teams, game]);
-  const tabs = [...FOOTBALL_TABS, ...playerTabs];
+  const tabs = [...FOOTBALL_TABS, ...playerTabs, FOOTBALL_TEAM_STATS_TAB];
 
   const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
   const isLive = detailState ? detailState === 'in' : (game?.status?.state === 'in');
