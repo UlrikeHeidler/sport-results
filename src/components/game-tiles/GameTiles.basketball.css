@@ -21,6 +21,10 @@
 
 /* Win-probability differential graph */
 .win-prob-svg {
+  /* Block + border-box: no baseline gap under the SVG, and the height includes the border, so the
+     labels positioned from the bottom of the graph sit inside the drawn box. */
+  display: block;
+  box-sizing: border-box;
   background: #f8f9fa;
   border-radius: 6px;
   border: 1px solid #eee;
@@ -29,7 +33,18 @@
 .win-prob-area-away { fill: #ffd6d6; }
 .win-prob-line { stroke: #333; }
 .win-prob-axis { stroke: #bbb; }
-.win-prob-tick { fill: #888; }
+.win-prob-tick {
+  position: absolute;
+  bottom: 5px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  line-height: 1;
+  color: #888;
+  pointer-events: none;
+}
+/* The first and last label stay inside the graph instead of being cut off at its edges. */
+.win-prob-tick.first { transform: translateX(-25%); }
+.win-prob-tick.last { transform: translateX(-85%); }
 
 [data-theme="dark"] .win-prob-svg {
   background: var(--tile-bg-secondary, #1f2937);
@@ -39,4 +54,4 @@
 [data-theme="dark"] .win-prob-area-away { fill: #c0392b; }
 [data-theme="dark"] .win-prob-line { stroke: #e5e7eb; }
 [data-theme="dark"] .win-prob-axis { stroke: #6b7280; }
-[data-theme="dark"] .win-prob-tick { fill: #9ca3af; }
+[data-theme="dark"] .win-prob-tick { color: #9ca3af; }

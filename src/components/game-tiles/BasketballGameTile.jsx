@@ -85,8 +85,12 @@ const BasketballGameTile = (props) => {
     if (!winProbHistory.length) return null;
     // Responsive width: fill parent
     const width = 420; // fallback, will use 100% style
-    const height = 56;
+    const height = 56; // total graph height, labels included
     const pad = 6;
+    const padTop = 4;
+    // Room under the plot for the time labels, so they do not sit on the tick marks or the border.
+    const labelRow = 13;
+    const plotHeight = height - padTop - labelRow;
     // Use the already-available time in seconds for x-axis scaling
   const timesSec = winProbHistory.map((d, i) => typeof d.time === 'number' ? d.time : i * 24);
   const minTime = 0; // Always start at 0 (game start)
@@ -96,13 +100,13 @@ const BasketballGameTile = (props) => {
       if (maxTime === minTime) return pad;
       return pad + ((sec - minTime) * (width - 2 * pad)) / (maxTime - minTime);
     };
-    const centerY = pad + (height - 2 * pad) / 2;
+    const centerY = padTop + plotHeight / 2;
     // Points for the differential line
     const points = winProbHistory.map((d, i) => {
       const sec = timesSec[i];
       const x = xForTime(sec);
       const diff = ((d.home ?? 50) / 100) - 0.5;
-      const y = centerY - diff * (height - 2 * pad);
+      const y = centerY - diff * plotHeight;
       return `${x},${y}`;
     }).join(' ');
     // Area for home favored (above center)
@@ -110,7 +114,7 @@ const BasketballGameTile = (props) => {
       const sec = timesSec[i];
       const x = xForTime(sec);
       const diff = ((d.home ?? 50) / 100) - 0.5;
-      const y = centerY - Math.max(0, diff) * (height - 2 * pad);
+      const y = centerY - Math.max(0, diff) * plotHeight;
       return `${x},${y}`;
     }).join(' ');
     // Area for away favored (below center)
@@ -118,7 +122,7 @@ const BasketballGameTile = (props) => {
       const sec = timesSec[i];
       const x = xForTime(sec);
       const diff = ((d.home ?? 50) / 100) - 0.5;
-      const y = centerY - Math.min(0, diff) * (height - 2 * pad);
+      const y = centerY - Math.min(0, diff) * plotHeight;
       return `${x},${y}`;
     }).join(' ');
     // X-axis ticks: show first, middle, last, format seconds as MM'
@@ -140,15 +144,17 @@ const BasketballGameTile = (props) => {
         label: formatSeconds(t)
       });
     }
-    // Always show last tick at end if not already present
-    if (tickLabels.length === 0 || tickLabels[tickLabels.length-1].label !== formatSeconds(end)) {
+    // Always show a last tick at the current time, unless it is within two minutes of the previous one
+    // (their labels would overlap, e.g. "24'" and "25'").
+    const lastTickTime = tickLabels.length ? (tickLabels.length - 1) * tickInterval : -Infinity;
+    if (tickLabels.length === 0 || (end - lastTickTime >= 120 && tickLabels[tickLabels.length-1].label !== formatSeconds(end))) {
       tickLabels.push({
         x: xForTime(end),
         label: formatSeconds(end)
       });
     }
     return (
-      <div className="win-prob-graph" style={{ margin: '0', width: '100%' }}>
+      <div className="win-prob-graph" style={{ margin: '0', width: '100%', position: 'relative' }}>
         {/* <div style={{ fontSize: '0.8rem', marginBottom: 2 }} title="The x-axis shows game time (clock at each play/event)">Win Probability Differential <span style={{fontSize:'0.7em',color:'#888'}}>(x-axis: game time at each play)</span></div> */}
         <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} className="win-prob-svg" style={{ width: '100%' }} preserveAspectRatio="none">
           {/* Fill area above center for home favored */}
@@ -161,14 +167,19 @@ const BasketballGameTile = (props) => {
           <polyline points={points} fill="none" className="win-prob-line" strokeWidth="2" />
           {/* Center axis (50/50) */}
           <line x1={pad} y1={centerY} x2={width-pad} y2={centerY} className="win-prob-axis" strokeWidth="1" strokeDasharray="2,2" />
-          {/* X-axis ticks/labels */}
-          {tickLabels.map((tick, i) => (
-            <g key={i}>
-              <line x1={tick.x} y1={height-pad} x2={tick.x} y2={height-pad+4} className="win-prob-axis" strokeWidth="1" />
-              <text x={tick.x} y={height} fontSize="9" textAnchor="middle" className="win-prob-tick">{tick.label}</text>
-            </g>
-          ))}
+          {/* The time labels below are enough; no tick marks. */}
         </svg>
+        {/* Labels are HTML, not SVG <text>: the SVG is stretched to the tile width (preserveAspectRatio="none"),
+            which would stretch the glyphs too. */}
+        {tickLabels.map((tick, i) => (
+          <span
+            key={i}
+            className={`win-prob-tick${i === 0 ? ' first' : i === tickLabels.length - 1 ? ' last' : ''}`}
+            style={{ left: `${(tick.x / width) * 100}%` }}
+          >
+            {tick.label}
+          </span>
+        ))}
         {/* <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', marginTop: 2 }}>
           <span style={{ color: '#667eea' }}>Home Favored</span>
           <span style={{ color: '#d32f2f' }}>Away Favored</span>
