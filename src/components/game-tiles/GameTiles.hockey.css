@@ -49,12 +49,15 @@
   line-height: 1;
 }
 
+/* The stack is exactly as tall as the logo. The marker hangs below it without taking part in the layout,
+   so a power play does not make the team row taller and push .game-time and the info box down. There is
+   room for it: the row is taller than the logo, and the empty left/right corners of the .game-time line
+   (its text is centred) are free. */
 .team-logo-pp-stack {
+  position: relative;
   display: flex;
   flex: 0 0 36px;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  justify-content: center;
 }
 
 .team-logo-pp-stack .team-logo {
@@ -62,8 +65,23 @@
 }
 
 .team-logo-pp-stack .power-play-marker {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  z-index: 1;
   width: 22px;
-  flex: 0 0 18px;
+  transform: translateX(-50%);
+}
+
+/* Compact phone tile (see GameTiles.css): no game time or info box under the teams, a 24px logo and
+   little padding. A slimmer marker fits in the free space under the logo, still without moving anything. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .team-logo-pp-stack .power-play-marker {
+    top: calc(100% + 1px);
+    width: 20px;
+    height: 11px;
+    font-size: 0.5rem;
+  }
 }
 
 .shots-on-goal {
