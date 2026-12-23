@@ -85,6 +85,46 @@ describe('Basketball team stats tab', () => {
     expect(widths(container).slice(-2)).toEqual(['75%', '25%']);
   });
 
+  it.each(['NBA', 'NCAAM', 'NCAAW'])('shows jersey numbers without repeating team names in %s boxscore tabs', league => {
+    const { container } = render(
+      <BasketballDetailContent
+        game={{ league, status: { type: 'STATUS_FINAL', state: 'post' }, awayTeam, homeTeam }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'post' } } }] },
+          plays: [],
+          boxscore: {
+            teams: [
+              { homeAway: 'away', team: awayTeam },
+              { homeAway: 'home', team: homeTeam },
+            ],
+            players: [
+              { team: awayTeam, statistics: [{ keys: ['points'], athletes: [
+                { starter: true, jersey: '12', stats: ['18'], athlete: { shortName: 'Away Player' } },
+                { starter: false, jersey: 7, stats: ['5'], athlete: { shortName: 'Away Bench' } },
+                { didNotPlay: true, reason: 'Injury', jersey: '3', athlete: { shortName: 'Away DNP' } },
+              ] }] },
+              { team: homeTeam, statistics: [{ keys: ['points'], athletes: [
+                { starter: true, jersey: '24', stats: ['22'], athlete: { shortName: 'Home Player' } },
+              ] }] },
+            ],
+          },
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'AWY' }));
+    expect(container.querySelector('.bball-boxscore-teamname')).toBeNull();
+    expect([...container.querySelectorAll('.bball-boxscore-table thead th')].map(node => node.textContent))
+      .toEqual(['#', 'Player', 'PTS']);
+    expect([...container.querySelectorAll('.bball-boxscore-table td.jersey-col')].map(node => node.textContent))
+      .toEqual(['12', '7', '3']);
+    expect(container.querySelector('.bball-bench-divider td').getAttribute('colspan')).toBe('3');
+
+    fireEvent.click(screen.getByRole('button', { name: 'HOM' }));
+    expect(container.querySelector('.bball-boxscore-teamname')).toBeNull();
+    expect(container.querySelector('.bball-boxscore-table tbody tr .jersey-col').textContent).toBe('24');
+  });
+
   it.each([[[]], [null], [[{ homeAway: 'away', team: awayTeam }]], [teamsOf(null, 'junk')]])(
     'does not throw on malformed team data %j', (teams) => {
       expect(() => {

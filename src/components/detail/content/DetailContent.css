@@ -72,6 +72,10 @@
   font-weight: 500;
 }
 
+.boxscore-table tbody tr:nth-child(even):not(.current-player):not(.totals-row) {
+  background: var(--tile-bg-secondary);
+}
+
 .boxscore-table tr:last-child td {
   border-bottom: none;
 }

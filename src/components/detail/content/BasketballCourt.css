@@ -258,24 +258,6 @@
   overflow-x: auto;
 }
 
-.bball-boxscore-teamname {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary, #6b7280);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
-  padding: 0 0.2rem;
-}
-
-.bball-ha-tag {
-  font-size: 0.6rem;
-  font-weight: 500;
-  text-transform: lowercase;
-  color: var(--text-secondary, #9ca3af);
-  margin-left: 0.25rem;
-}
-
 .bball-boxscore-table {
   width: 100%;
   border-collapse: collapse;
@@ -294,6 +276,13 @@
 
 .bball-boxscore-table th.player-col {
   text-align: left;
+}
+
+.bball-boxscore-table th.jersey-col,
+.bball-boxscore-table td.jersey-col {
+  width: 2rem;
+  text-align: center;
+  color: var(--text-secondary, #6b7280);
 }
 
 .bball-boxscore-table td {
@@ -328,6 +317,10 @@
   text-align: left;
 }
 
+.bball-boxscore-table tbody tr:nth-child(even):not(.bball-bench-divider) {
+  background: var(--tile-bg-secondary);
+}
+
 .bball-bench-divider td {
   border-top: 1px dashed var(--tile-border-strong);
   padding-top: 0.3rem;
@@ -354,4 +347,3 @@
 [data-theme="dark"] .bball-play.is-score {
   background: rgba(246, 173, 85, 0.1);
 }
-

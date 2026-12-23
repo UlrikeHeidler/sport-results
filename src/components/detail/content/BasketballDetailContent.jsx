@@ -121,7 +121,17 @@ const PLAYER_COLS = [
   { key: 'turnovers',                                              label: 'TO'  },
 ];
 
-function TeamTable({ group, teams, gi }) {
+function formatBasketballJerseyNumber(athlete) {
+  const jersey = athlete?.jersey ?? athlete?.athlete?.jersey;
+  const text = typeof jersey === 'number'
+    ? String(jersey)
+    : typeof jersey === 'string'
+      ? jersey.trim()
+      : '';
+  return /^\d{1,3}$/.test(text) ? text : '—';
+}
+
+function TeamTable({ group }) {
   const stats = group.statistics?.[0];
   if (!stats) return null;
 
@@ -132,21 +142,16 @@ function TeamTable({ group, teams, gi }) {
 
   if (!cols.length || !athletes.length) return null;
 
-  const teamId  = String(group.team?.id ?? '');
-  const teamObj = teams?.find(t => String(t.team?.id) === teamId);
-  const abbr    = group.team?.abbreviation ?? teamObj?.team?.abbreviation ?? `Team ${gi + 1}`;
-  const homeAway = teamObj?.homeAway ?? (gi === 0 ? 'home' : 'away');
-
   const starters = athletes.filter(a => a.starter  && !a.didNotPlay);
   const bench    = athletes.filter(a => !a.starter && !a.didNotPlay);
   const dnp      = athletes.filter(a => a.didNotPlay);
 
   return (
     <div className="bball-boxscore-team">
-      <div className="bball-boxscore-teamname">{abbr} <span className="bball-ha-tag">{homeAway}</span></div>
       <table className="bball-boxscore-table">
         <thead>
           <tr>
+            <th className="jersey-col">#</th>
             <th className="player-col">Player</th>
             {cols.map(c => <th key={c.key}>{c.label}</th>)}
           </tr>
@@ -154,6 +159,7 @@ function TeamTable({ group, teams, gi }) {
         <tbody>
           {starters.map((a, i) => (
             <tr key={a.athlete?.id ?? i}>
+              <td className="jersey-col">{formatBasketballJerseyNumber(a)}</td>
               <td className="player-col starter">
                 {a.athlete?.shortName ?? a.athlete?.displayName ?? '—'}
               </td>
@@ -162,11 +168,12 @@ function TeamTable({ group, teams, gi }) {
           ))}
           {bench.length > 0 && (
             <tr className="bball-bench-divider">
-              <td colSpan={cols.length + 1}>Bench</td>
+              <td colSpan={cols.length + 2}>Bench</td>
             </tr>
           )}
           {bench.map((a, i) => (
             <tr key={a.athlete?.id ?? `b${i}`}>
+              <td className="jersey-col">{formatBasketballJerseyNumber(a)}</td>
               <td className="player-col">
                 {a.athlete?.shortName ?? a.athlete?.displayName ?? '—'}
               </td>
@@ -175,6 +182,7 @@ function TeamTable({ group, teams, gi }) {
           ))}
           {dnp.map((a, i) => (
             <tr key={a.athlete?.id ?? `d${i}`}>
+              <td className="jersey-col">{formatBasketballJerseyNumber(a)}</td>
               <td className="player-col dnp">
                 {a.athlete?.shortName ?? a.athlete?.displayName ?? '—'}
               </td>
@@ -199,7 +207,7 @@ function PlayerBoxScore({ playerGroups, teams, side }) {
   if (!group) return null;
   return (
     <div className="bball-boxscore">
-      <TeamTable group={group} teams={teams} gi={side === 'away' ? 0 : 1} />
+      <TeamTable group={group} />
     </div>
   );
 }

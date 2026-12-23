@@ -119,6 +119,10 @@
   width: 3.25rem;
 }
 
+.hockey-player-table tbody tr:nth-child(even) {
+  background: var(--tile-bg-secondary);
+}
+
 .hockey-player-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -137,4 +141,3 @@
 [data-theme="dark"] .hockey-tab.active {
   color: var(--text-strong);
 }
-
