@@ -150,6 +150,9 @@ export const normalizeScoreboard = (data, league) => {
         })(),
         date: new Date(event.date),
         venue: competition?.venue?.fullName || 'TBD',
+        ...(typeof competition?.venue?.indoor === 'boolean'
+          ? { indoor: competition.venue.indoor }
+          : {}),
         finishedAt: competition?.status?.type?.completed ? new Date() : null,
         series
       };

@@ -14,6 +14,7 @@ import BasketballDetailContent from './content/BasketballDetailContent';
 import SoccerDetailContent from './content/SoccerDetailContent';
 import { getFootballTimeoutsRemaining } from '../../utils/footballTimeouts';
 import { getBasketballTimeoutCounts } from '../../utils/basketballTimeouts';
+import { getGameHeaderConditions } from '../../utils/gameConditions';
 import './DetailPane.css';
 
 const FOOTBALL_LEAGUES  = new Set(['nfl', 'fbs', 'fcs']);
@@ -75,6 +76,7 @@ const DetailPane = ({
   const synchronizedGame = displayGame ?? game;
   const leagueLabel = (game.league || '').toUpperCase();
   const leagueColors = getLeagueColors(synchronizedGame.league || game.league);
+  const headerConditions = getGameHeaderConditions(synchronizedGame, data?.gameInfo);
 
   const competitors = data?.header?.competitions?.[0]?.competitors ?? [];
   const homeRecord = competitors.length ? getOverallRecord(competitors, 'home') : null;
@@ -151,6 +153,45 @@ const DetailPane = ({
           </span>
           Detail View
         </span>
+        <div className="detail-pane-meta">
+          {[
+            synchronizedGame.broadcast && (
+              <span className="detail-pane-broadcast" title={`Broadcast: ${synchronizedGame.broadcast}`} key="broadcast">
+                {synchronizedGame.broadcast}
+              </span>
+            ),
+            headerConditions?.location && (
+              <span
+                className="detail-pane-location"
+                title={headerConditions.venueName || headerConditions.location}
+                key="location"
+              >
+                {headerConditions.location}
+              </span>
+            ),
+            headerConditions && (headerConditions.icon || headerConditions.weatherText) && (
+              <span className="detail-pane-weather" key="weather">
+                {headerConditions.icon && (
+                  <span
+                    className="detail-pane-weather-icon"
+                    role="img"
+                    aria-label={`Outdoor weather: ${headerConditions.weatherText || 'conditions unavailable'}`}
+                  >
+                    {headerConditions.icon}
+                  </span>
+                )}
+                {headerConditions.weatherText && (
+                  <span className="detail-pane-weather-text">{headerConditions.weatherText}</span>
+                )}
+              </span>
+            ),
+          ].filter(Boolean).map((item, index, items) => (
+            <React.Fragment key={item.key}>
+              {index > 0 && <span className="detail-pane-meta-separator" aria-hidden="true">•</span>}
+              {item}
+            </React.Fragment>
+          ))}
+        </div>
         <button
           className="detail-pane-close"
           onClick={onClose}

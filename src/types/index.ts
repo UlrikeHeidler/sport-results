@@ -59,6 +59,7 @@ export interface GameData {
   homeTeam: TeamData;
   awayTeam: TeamData;
   venue?: string;
+  indoor?: boolean;
   broadcast?: string;
   situation?: GameSituation;
   refreshInterval?: number;

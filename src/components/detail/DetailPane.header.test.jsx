@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DetailPane from './DetailPane';
 import { LEAGUE_COLORS } from '../../config/constants';
+import { useGameDetail } from '../../hooks/useGameDetail';
 
 vi.mock('../game-tiles/GameTileFactory', () => ({ default: () => null }));
 vi.mock('./content/FootballDetailContent', () => ({ default: () => null }));
@@ -23,7 +24,15 @@ const hex = (color) => {
   return `rgb(${r}, ${g}, ${b})`;
 };
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(useGameDetail).mockImplementation(game => ({
+    data: null,
+    displayGame: game,
+    loading: false,
+    error: null,
+  }));
+});
 
 describe('detail pane header pills', () => {
   it.each(['nhl', 'nfl', 'ncaam', 'mls', 'bundesliga1'])('colours the %s pill with its league colour', (league) => {
@@ -80,5 +89,102 @@ describe('detail pane header pills', () => {
       expect(container.querySelectorAll('.season-phase-badge')).toHaveLength(0);
       unmount();
     }
+  });
+
+  it('shows broadcaster, location and an icon for outdoor weather', () => {
+    vi.mocked(useGameDetail).mockReturnValue({
+      data: {
+        gameInfo: {
+          venue: {
+            fullName: 'Amon G. Carter Stadium',
+            address: { city: 'Fort Worth', state: 'TX' },
+          },
+          weather: { temperature: 82, conditionId: 'Thunderstorms', gust: 18 },
+        },
+      },
+      displayGame: { league: 'fbs', indoor: false, broadcast: 'ESPN+' },
+      loading: false,
+      error: null,
+    });
+
+    const { container } = renderPane({ league: 'fbs', indoor: false, broadcast: 'ESPN+' });
+
+    expect(container.querySelector('.detail-pane-broadcast').textContent).toBe('ESPN+');
+    expect(container.querySelector('.detail-pane-location').textContent).toBe('Fort Worth, TX');
+    expect(container.querySelector('.detail-pane-weather-icon').textContent).toBe('⛈️');
+    expect(container.querySelector('.detail-pane-weather-text').textContent).toBe('Thunderstorms, 82°F');
+  });
+
+  it('does not show weather icons or weather text for indoor games', () => {
+    vi.mocked(useGameDetail).mockReturnValue({
+      data: {
+        gameInfo: {
+          venue: { fullName: 'Caesars Superdome', address: { city: 'New Orleans', state: 'LA' } },
+          weather: { temperature: 67, conditionId: 'Cloudy' },
+        },
+      },
+      displayGame: { league: 'nfl', indoor: true },
+      loading: false,
+      error: null,
+    });
+
+    const { container } = renderPane({ league: 'nfl', indoor: true });
+
+    expect(container.querySelector('.detail-pane-location').textContent)
+      .toBe('Caesars Superdome, New Orleans, LA');
+    expect(container.querySelector('.detail-pane-weather-icon')).toBeNull();
+    expect(container.querySelector('.detail-pane-weather-text')).toBeNull();
+    expect(container.querySelectorAll('.detail-pane-meta-separator')).toHaveLength(0);
+  });
+
+  it('only renders separators between available broadcaster, location, and weather entries', () => {
+    vi.mocked(useGameDetail).mockReturnValue({
+      data: {
+        gameInfo: {
+          venue: { address: { city: 'Seattle', state: 'WA' } },
+          weather: { temperature: 45, conditionId: 'Rain' },
+        },
+      },
+      displayGame: { league: 'mls', indoor: false, broadcast: 'ESPN+' },
+      loading: false,
+      error: null,
+    });
+
+    const allItems = renderPane({ league: 'mls', indoor: false, broadcast: 'ESPN+' });
+    expect(allItems.container.querySelectorAll('.detail-pane-meta-separator')).toHaveLength(2);
+    allItems.unmount();
+
+    vi.mocked(useGameDetail).mockReturnValue({
+      data: { gameInfo: { venue: { address: { city: 'Seattle', state: 'WA' } } } },
+      displayGame: { league: 'mls' },
+      loading: false,
+      error: null,
+    });
+    const locationOnly = renderPane({ league: 'mls' });
+    expect(locationOnly.container.querySelectorAll('.detail-pane-meta-separator')).toHaveLength(0);
+    locationOnly.unmount();
+
+    vi.mocked(useGameDetail).mockReturnValue({
+      data: { gameInfo: { weather: { temperature: 45, conditionId: 'Rain' } } },
+      displayGame: { league: 'mls', indoor: false },
+      loading: false,
+      error: null,
+    });
+    const weatherOnly = renderPane({ league: 'mls', indoor: false });
+    expect(weatherOnly.container.querySelectorAll('.detail-pane-meta-separator')).toHaveLength(0);
+  });
+
+  it('does not infer outdoor weather when the venue type is unknown', () => {
+    vi.mocked(useGameDetail).mockReturnValue({
+      data: { gameInfo: { weather: { temperature: 40, conditionId: 'Clear' } } },
+      displayGame: { league: 'mls' },
+      loading: false,
+      error: null,
+    });
+
+    const { container } = renderPane({ league: 'mls' });
+
+    expect(container.querySelector('.detail-pane-weather-icon')).toBeNull();
+    expect(container.querySelector('.detail-pane-weather-text')).toBeNull();
   });
 });

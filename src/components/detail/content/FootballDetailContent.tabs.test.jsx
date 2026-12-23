@@ -6,7 +6,7 @@ const away = { id: 'away-id', abbreviation: 'AWY' };
 const home = { id: 'home-id', abbreviation: 'HOM' };
 const game = { league: 'FBS', status: { type: 'STATUS_FINAL', state: 'post' }, homeTeam: home, awayTeam: away };
 
-const stat = (name, displayValue) => ({ name, displayValue, label: name });
+const stat = (name, displayValue, label = name) => ({ name, displayValue, label });
 
 const fullData = {
   scoringPlays: [{ text: 'Rushing TD', period: { number: 1 }, awayScore: 7, homeScore: 0 }],
@@ -59,6 +59,94 @@ describe('football detail tabs', () => {
     expect(container.querySelector('.team-stats')).toBeNull();
   });
 
+  it('shows team stats grouped with all available football boxscore stats', () => {
+    const data = {
+      ...fullData,
+      boxscore: {
+        ...fullData.boxscore,
+        teams: [
+          {
+            homeAway: 'away',
+            team: away,
+            statistics: [
+              stat('firstDowns', '8', '1st Downs'),
+              stat('thirdDownEff', '4-6', '3rd down efficiency'),
+              stat('fourthDownEff', '0-0', '4th down efficiency'),
+              stat('totalYards', '141', 'Total Yards'),
+              stat('netPassingYards', '59', 'Passing'),
+              stat('completionAttempts', '5/6', 'Comp/Att'),
+              stat('yardsPerPass', '9.8', 'Yards per pass'),
+              stat('rushingYards', '82', 'Rushing'),
+              stat('rushingAttempts', '19', 'Rushing Attempts'),
+              stat('yardsPerRushAttempt', '4.3', 'Yards per rush'),
+              stat('totalPenaltiesYards', '2-15', 'Penalties'),
+              stat('turnovers', '1'),
+              stat('fumblesLost', '0'),
+              stat('interceptions', '1'),
+              stat('possessionTime', '13:35', 'Possession'),
+            ],
+          },
+          {
+            homeAway: 'home',
+            team: home,
+            statistics: [
+              stat('firstDowns', '6', '1st Downs'),
+              stat('thirdDownEff', '1-5', '3rd down efficiency'),
+              stat('fourthDownEff', '0-0', '4th down efficiency'),
+              stat('totalYards', '139', 'Total Yards'),
+              stat('netPassingYards', '109', 'Passing'),
+              stat('completionAttempts', '10/15', 'Comp/Att'),
+              stat('yardsPerPass', '7.3', 'Yards per pass'),
+              stat('rushingYards', '30', 'Rushing'),
+              stat('rushingAttempts', '9', 'Rushing Attempts'),
+              stat('yardsPerRushAttempt', '3.3', 'Yards per rush'),
+              stat('totalPenaltiesYards', '3-27', 'Penalties'),
+              stat('turnovers', '0'),
+              stat('fumblesLost', '0'),
+              stat('interceptions', '0'),
+              stat('possessionTime', '11:55', 'Possession'),
+            ],
+          },
+        ],
+      },
+    };
+    const { container } = render(<FootballDetailContent game={game} data={data} />);
+    clickTab(container, 'Team Stats');
+
+    expect([...container.querySelectorAll('.team-stats-group-title')].map(node => node.textContent))
+      .toEqual([
+        'Scoring & yardage',
+        'Passing',
+        'Rushing',
+        'Downs & conversions',
+        'Ball control & discipline',
+      ]);
+    expect([...container.querySelectorAll('.stat-row-label')].map(node => node.textContent).filter(Boolean))
+      .toEqual([
+        'Total Yards',
+        '1st Downs',
+        'Passing',
+        'Comp/Att',
+        'Yards per pass',
+        'Rushing',
+        'Rushing Attempts',
+        'Yards per rush',
+        '3rd down efficiency',
+        '4th down efficiency',
+        'Possession',
+        'turnovers',
+        'fumblesLost',
+        'interceptions',
+        'Penalties',
+      ]);
+    expect(container.querySelectorAll('.stat-bar-wrap')).toHaveLength(15);
+
+    const bars = [...container.querySelectorAll('.stat-bar-wrap')];
+    expect(Number.parseFloat(bars[3].querySelector('.stat-bar-away').style.width)).toBeCloseTo(55.56, 1);
+    expect(Number.parseFloat(bars[8].querySelector('.stat-bar-away').style.width)).toBeCloseTo(76.92, 1);
+    expect(Number.parseFloat(bars[10].querySelector('.stat-bar-away').style.width)).toBeCloseTo(53.26, 1);
+  });
+
   it('shows only the selected team players on each team tab, as one full-width table per stat group', () => {
     const data = structuredClone(fullData);
     data.boxscore.players[1].statistics = [{ name: 'rushing', labels: ['CAR', 'YDS'], athletes: [{ athlete: { shortName: 'H. Runner' }, stats: ['5', '40'] }] }];
@@ -104,6 +192,60 @@ describe('football detail tabs', () => {
     const { container } = render(<FootballDetailContent game={game} data={fullData} />);
     clickTab(container, 'Team Stats');
     expect(container.querySelector('.detail-section-title')).toBeNull();
+  });
+
+  it('shows location and weather above the team stats for outdoor games', () => {
+    const { container } = render(<FootballDetailContent
+      game={{ ...game, indoor: false }}
+      data={{
+        ...fullData,
+        gameInfo: {
+          venue: {
+            fullName: 'Amon G. Carter Stadium',
+            address: { city: 'Fort Worth', state: 'TX' },
+          },
+          weather: { temperature: 82, conditionId: 'Clear', gust: 12, precipitation: 0 },
+        },
+      }}
+    />);
+    clickTab(container, 'Team Stats');
+
+    expect(container.querySelector('.football-game-conditions').textContent).toBe(
+      'Location: Amon G. Carter Stadium, Fort Worth, TX. Weather: 82°F, Clear, gusts 12 mph, precipitation 0%.',
+    );
+    expect(container.querySelector('.football-game-conditions').compareDocumentPosition(
+      container.querySelector('.team-stats'),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows the location but hides weather for indoor games', () => {
+    const { container } = render(<FootballDetailContent
+      game={{ ...game, indoor: true }}
+      data={{
+        ...fullData,
+        gameInfo: {
+          venue: { fullName: 'Caesars Superdome', address: { city: 'New Orleans', state: 'LA' } },
+          weather: { temperature: 67, conditionId: 'Cloudy' },
+        },
+      }}
+    />);
+    clickTab(container, 'Team Stats');
+
+    expect(container.querySelector('.football-game-conditions').textContent)
+      .toBe('Location: Caesars Superdome, New Orleans, LA.');
+  });
+
+  it('shows available weather only when the venue is explicitly marked outdoor', () => {
+    const data = { ...fullData, gameInfo: { weather: { temperature: 67, conditionId: 'Cloudy' } } };
+    const indoorUnknown = render(<FootballDetailContent game={game} data={data} />);
+    clickTab(indoorUnknown.container, 'Team Stats');
+    expect(indoorUnknown.container.querySelector('.football-game-conditions')).toBeNull();
+    indoorUnknown.unmount();
+
+    const outdoorWithoutLocation = render(<FootballDetailContent game={{ ...game, indoor: false }} data={data} />);
+    clickTab(outdoorWithoutLocation.container, 'Team Stats');
+    expect(outdoorWithoutLocation.container.querySelector('.football-game-conditions').textContent)
+      .toBe('Weather: 67°F, Cloudy.');
   });
 
   it.each([

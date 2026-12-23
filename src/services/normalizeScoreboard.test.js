@@ -2,6 +2,47 @@ import { describe, expect, it } from 'vitest';
 import { normalizeScoreboard } from './normalizeScoreboard';
 
 describe('normalizeScoreboard rankings', () => {
+  it('preserves the venue indoor flag when ESPN provides it', () => {
+    const data = {
+      events: [{
+        id: 'indoor-game',
+        date: '2026-11-29T18:00:00Z',
+        competitions: [{
+          status: { type: { name: 'STATUS_SCHEDULED', completed: false } },
+          venue: { fullName: 'Caesars Superdome', indoor: true },
+          competitors: [
+            { id: 'away', homeAway: 'away', team: { id: 'away', name: 'Away' } },
+            { id: 'home', homeAway: 'home', team: { id: 'home', name: 'Home' } },
+          ],
+        }],
+      }],
+    };
+
+    expect(normalizeScoreboard(data, 'fbs')[0]).toMatchObject({
+      venue: 'Caesars Superdome',
+      indoor: true,
+    });
+  });
+
+  it('leaves the venue indoor flag unset if ESPN does not provide a boolean', () => {
+    const data = {
+      events: [{
+        id: 'unknown-venue-game',
+        date: '2026-11-29T18:00:00Z',
+        competitions: [{
+          status: { type: { name: 'STATUS_SCHEDULED', completed: false } },
+          venue: { fullName: 'Unknown Venue', indoor: 'false' },
+          competitors: [
+            { id: 'away', homeAway: 'away', team: { id: 'away', name: 'Away' } },
+            { id: 'home', homeAway: 'home', team: { id: 'home', name: 'Home' } },
+          ],
+        }],
+      }],
+    };
+
+    expect(normalizeScoreboard(data, 'nfl')[0]).not.toHaveProperty('indoor');
+  });
+
   it('keeps each ranking attached to its home or away team regardless of competitor order', () => {
     const data = {
       events: [{

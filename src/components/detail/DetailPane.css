@@ -24,12 +24,53 @@
 .detail-pane-label {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 0.4rem;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
+}
+
+.detail-pane-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 1rem 0 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.detail-pane-broadcast,
+.detail-pane-location,
+.detail-pane-weather {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-pane-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.detail-pane-meta-separator {
+  color: var(--border-color);
+  flex: 0 0 auto;
+}
+
+.detail-pane-weather-icon {
+  font-size: 0.9rem;
+  line-height: 1;
 }
 
 /* Same metrics as the tile's .league-badge (index.css) so the pill is the same size in both views */
@@ -114,6 +155,19 @@
 }
 
 @media (max-width: 767px) {
+  .detail-pane-header {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .detail-pane-meta {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+    padding: 0;
+  }
+
   .detail-btn {
     display: none;
   }

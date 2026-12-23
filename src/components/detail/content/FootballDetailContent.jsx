@@ -10,7 +10,7 @@ const statVal = (stats, name) =>
   stats?.find(s => s.name === name)?.displayValue ?? '—';
 
 const statLabel = (stats, name) =>
-  stats?.find(s => s.name === name)?.label ?? '—';
+  stats?.find(s => s.name === name)?.label ?? null;
 
 function LineScore({ scoring, teams }) {
   if (!scoring?.length) return null;
@@ -467,24 +467,132 @@ function DrivesList({ drives, teams }) {
   );
 }
 
-function TeamStats({ teams }) {
+function cleanConditionText(value) {
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/\s+/g, ' ').trim();
+  return text ? text.slice(0, 80) : null;
+}
+
+function getGameConditions(game, gameInfo) {
+  const venue = gameInfo?.venue;
+  const venueName = cleanConditionText(venue?.fullName) || cleanConditionText(game?.venue);
+  const address = venue?.address;
+  const city = cleanConditionText(address?.city);
+  const state = cleanConditionText(address?.state);
+  const location = [venueName, city, state].filter(Boolean).join(', ');
+  const weather = game?.indoor === false ? gameInfo?.weather : null;
+  const weatherDetails = [];
+
+  if (typeof weather?.temperature === 'number' && Number.isFinite(weather.temperature)) {
+    weatherDetails.push(`${weather.temperature}°F`);
+  }
+  const condition = cleanConditionText(weather?.conditionId);
+  if (condition) weatherDetails.push(condition);
+  if (typeof weather?.gust === 'number' && Number.isFinite(weather.gust) && weather.gust >= 0) {
+    weatherDetails.push(`gusts ${weather.gust} mph`);
+  }
+  if (typeof weather?.precipitation === 'number' &&
+      Number.isFinite(weather.precipitation) && weather.precipitation >= 0) {
+    weatherDetails.push(`precipitation ${weather.precipitation}%`);
+  }
+
+  if (!location && !weatherDetails.length) return null;
+  return [
+    location ? `Location: ${location}.` : null,
+    weatherDetails.length ? `Weather: ${weatherDetails.join(', ')}.` : null,
+  ].filter(Boolean).join(' ');
+}
+
+function ratioPercent(value) {
+  if (typeof value !== 'string') return 0;
+  const match = /^\s*(\d+)\s*[-/]\s*(\d+)\s*$/.exec(value);
+  if (!match) return 0;
+  const made = Number(match[1]);
+  const attempts = Number(match[2]);
+  return attempts > 0 ? (made / attempts) * 100 : 0;
+}
+
+function possessionSeconds(value) {
+  if (typeof value !== 'string') return 0;
+  const match = /^(\d+):([0-5]\d)$/.exec(value.trim());
+  return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+}
+
+function TeamStats({ teams, game, gameInfo }) {
   const away = Array.isArray(teams) ? teams.find(t => t?.homeAway === 'away') : null;
   const home = Array.isArray(teams) ? teams.find(t => t?.homeAway === 'home') : null;
   if (!away || !home) return <div className="detail-empty">No team stats available</div>;
 
-  const statKeys = [
-    { name: 'totalYards', label: 'Total Yards' },
-    { name: 'netPassingYards', label: 'Pass Yds' },
-    { name: 'rushingYards', label: 'Rush Yds' },
-    { name: 'turnovers', label: 'Turnovers' },
+  const statGroups = [
+    {
+      label: 'Scoring & yardage',
+      stats: [
+        { name: 'totalYards', label: 'Total Yards' },
+        { name: 'firstDowns', label: 'First Downs' },
+      ],
+    },
+    {
+      label: 'Passing',
+      stats: [
+        { name: 'netPassingYards', label: 'Pass Yds' },
+        {
+          name: 'completionAttempts',
+          label: 'Completions / Attempts',
+          barValue: ratioPercent,
+        },
+        { name: 'yardsPerPass', label: 'Yards per Pass' },
+      ],
+    },
+    {
+      label: 'Rushing',
+      stats: [
+        { name: 'rushingYards', label: 'Rush Yds' },
+        { name: 'rushingAttempts', label: 'Rushing Attempts' },
+        { name: 'yardsPerRushAttempt', label: 'Yards per Rush' },
+      ],
+    },
+    {
+      label: 'Downs & conversions',
+      stats: [
+        { name: 'thirdDownEff', label: '3rd Down Efficiency', barValue: ratioPercent },
+        { name: 'fourthDownEff', label: '4th Down Efficiency', barValue: ratioPercent },
+      ],
+    },
+    {
+      label: 'Ball control & discipline',
+      stats: [
+        { name: 'possessionTime', label: 'Time of Possession', barValue: possessionSeconds },
+        { name: 'turnovers', label: 'Turnovers' },
+        { name: 'fumblesLost', label: 'Fumbles Lost' },
+        { name: 'interceptions', label: 'Interceptions Thrown' },
+        { name: 'totalPenaltiesYards', label: 'Penalties (Count-Yards)' },
+      ],
+    },
   ];
 
-  const rows = statKeys.map(({ name, label }) => {
-    const labelText = statLabel(away.statistics, name) || statLabel(home.statistics, name) || label;
-    return buildStatRow(labelText, statVal(away.statistics, name), statVal(home.statistics, name));
-  });
+  const groups = statGroups.map(({ label, stats }) => ({
+    label,
+    rows: stats.map(({ name, label: fallbackLabel, barValue }) => {
+      const labelText = statLabel(away.statistics, name) || statLabel(home.statistics, name) || fallbackLabel;
+      const awayValue = statVal(away.statistics, name);
+      const homeValue = statVal(home.statistics, name);
+      return buildStatRow(
+        labelText,
+        awayValue,
+        homeValue,
+        barValue ? barValue(awayValue) : awayValue,
+        barValue ? barValue(homeValue) : homeValue,
+      );
+    }),
+  }));
+  const conditions = getGameConditions(game, gameInfo);
 
-  return <TeamStatBars away={away} home={home} rows={rows} />;
+  return (
+    <>
+      {conditions && <p className="football-game-conditions">{conditions}</p>}
+      <TeamStatBars away={away} home={home} groups={groups} />
+    </>
+  );
 }
 
 // Groups to show and the stat label whitelist (ESPN labels, order-sensitive)
@@ -636,7 +744,7 @@ const FootballDetailContent = ({ data, game }) => {
       </div>
       {activeTab === 'scoring' && <ScoringPlays plays={data?.scoringPlays} />}
       {activeTab === 'drives'  && <DrivesList drives={data?.drives} teams={teams} />}
-      {activeTab === 'team'    && <TeamStats teams={teams} />}
+      {activeTab === 'team'    && <TeamStats teams={teams} game={game} gameInfo={data?.gameInfo} />}
       {playerTabs.map(({ key, team }) => activeTab === key && (
         <PlayerStats key={key} players={data?.boxscore?.players} team={team} />
       ))}

@@ -39,7 +39,9 @@ export function buildStatRow(label, a, h, aBar = a, hBar = h) {
   };
 }
 
-export default function TeamStatBars({ away, home, rows }) {
+export default function TeamStatBars({ away, home, rows, groups }) {
+  const statGroups = Array.isArray(groups) ? groups : [{ rows }];
+
   return (
     <div className="team-stats">
       <div className="stat-row">
@@ -47,19 +49,26 @@ export default function TeamStatBars({ away, home, rows }) {
         <span className="stat-row-label"></span>
         <span className="stat-row-home">{home?.team?.abbreviation}</span>
       </div>
-      {rows.map(r => (
-        <React.Fragment key={r.label}>
-          <div className="stat-row">
-            <span className="stat-row-away">{r.a}</span>
-            <span className="stat-row-label">{r.label}</span>
-            <span className="stat-row-home">{r.h}</span>
-          </div>
-          <div className="stat-bar-wrap">
-            <div className="stat-bar-away" style={{ width: `${r.aPct}%` }} />
-            <div className="stat-bar-home" style={{ width: `${r.hPct}%` }} />
-          </div>
-        </React.Fragment>
-      ))}
+      {statGroups.flatMap((group, groupIndex) => [
+        group.label && (
+          <h3 className="team-stats-group-title" key={`group-${groupIndex}`}>
+            {group.label}
+          </h3>
+        ),
+        ...(group.rows ?? []).map(r => (
+          <React.Fragment key={`${groupIndex}-${r.label}`}>
+            <div className="stat-row">
+              <span className="stat-row-away">{r.a}</span>
+              <span className="stat-row-label">{r.label}</span>
+              <span className="stat-row-home">{r.h}</span>
+            </div>
+            <div className="stat-bar-wrap">
+              <div className="stat-bar-away" style={{ width: `${r.aPct}%` }} />
+              <div className="stat-bar-home" style={{ width: `${r.hPct}%` }} />
+            </div>
+          </React.Fragment>
+        )),
+      ])}
     </div>
   );
 }
