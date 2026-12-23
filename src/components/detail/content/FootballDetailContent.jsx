@@ -103,6 +103,10 @@ function DriveRow({ drive, teamInfo }) {
   const startText   = drive.start?.text ?? '';
   const yards   = drive.yards ?? drive.yardGained ?? 0;
   const numPlays = drive.offensivePlays ?? plays.length;
+  const elapsed = drive.timeElapsed?.displayValue;
+  const duration = typeof elapsed === 'string' && /^\d+:[0-5]\d$/.test(elapsed.trim())
+    ? elapsed.trim()
+    : null;
   const result  = drive.shortDisplayResult ?? drive.result ?? drive.displayResult ?? '';
   const { cls: resCls, label: resLabel } = driveResultMeta(result);
   const isScoring = resCls === 'drive-result--td' || resCls === 'drive-result--fg' || resCls === 'drive-result--safety';
@@ -123,7 +127,9 @@ function DriveRow({ drive, teamInfo }) {
         <span className="drive-period">{periodLabel}</span>
         <span className="drive-start">{startText}</span>
         <span className="drive-stats">
-          <span className="drive-stat-num">{numPlays} pl · {yards} yds</span>
+          <span className="drive-stat-num">
+            {numPlays} pl · {yards} yds{duration ? ` · ${duration}` : ''}
+          </span>
           <span className={`drive-result ${resCls}`}>{resLabel}</span>
         </span>
         <span className="drive-chevron" aria-hidden="true">{open ? '▲' : '▼'}</span>

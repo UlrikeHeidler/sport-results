@@ -28,6 +28,49 @@ const playTexts = (container) =>
   [...container.querySelectorAll('.drive-play-text')].map(node => node.textContent);
 
 describe('plays inside an expanded drive', () => {
+  it('shows a valid ESPN drive duration next to plays and yards', () => {
+    const { container } = render(
+      <FootballDetailContent
+        game={game}
+        data={{ drives: { previous: [{
+          id: 'drive-with-duration',
+          team: { id: 'away-id', abbreviation: 'AWY' },
+          start: { text: 'AWY 25', period: { number: 1 } },
+          offensivePlays: 5,
+          yards: 42,
+          timeElapsed: { displayValue: '2:11' },
+          plays: [],
+        }], current: null } }}
+      />
+    );
+    fireEvent.click(container.querySelectorAll('.detail-tab')[1]);
+
+    expect(container.querySelector('.drive-stat-num').textContent.trim()).toBe('5 pl · 42 yds · 2:11');
+  });
+
+  it.each([undefined, null, { displayValue: 'invalid' }, { displayValue: '2:99' }, { displayValue: 125 }])(
+    'omits a missing or malformed drive duration: %j',
+    timeElapsed => {
+      const { container } = render(
+        <FootballDetailContent
+          game={game}
+          data={{ drives: { previous: [{
+            id: 'drive-without-valid-duration',
+            team: { id: 'away-id', abbreviation: 'AWY' },
+            start: { text: 'AWY 25', period: { number: 1 } },
+            offensivePlays: 5,
+            yards: 42,
+            timeElapsed,
+            plays: [],
+          }], current: null } }}
+        />
+      );
+      fireEvent.click(container.querySelectorAll('.detail-tab')[1]);
+
+      expect(container.querySelector('.drive-stat-num').textContent.trim()).toBe('5 pl · 42 yds');
+    }
+  );
+
   it('lists the newest play first, like the drive list', () => {
     const { container } = renderDrives([
       { id: 'a', text: 'Kickoff return' },
