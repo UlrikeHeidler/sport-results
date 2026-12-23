@@ -13,6 +13,11 @@
   object-fit: contain;
 }
 
+[data-theme="dark"] .team-logo--dark-backing {
+  background-color: #e5e7eb;
+  padding: 2px;
+}
+
 .team-logo-timeout-stack {
   display: flex;
   flex: 0 0 36px;

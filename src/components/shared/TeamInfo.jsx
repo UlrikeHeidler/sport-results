@@ -3,27 +3,62 @@
  * Consolidates team display logic previously duplicated across game tiles
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { isPlayoffSeasonType } from '../../utils/gameHelpers';
+import { isPredominantlyDarkImageData } from '../../utils/imageContrast';
 import './TeamInfo.css';
 
 /**
  * TeamLogo component for consistent logo rendering
  */
 export const TeamLogo = ({ team, size = 36 }) => {
+  const [needsDarkModeBacking, setNeedsDarkModeBacking] = useState(false);
+  const [corsEnabled, setCorsEnabled] = useState(true);
   if (!team?.logo) return null;
+
+  const analyzeLogo = event => {
+    const image = event.currentTarget;
+    if (!image.naturalWidth || !image.naturalHeight) return;
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return;
+
+    const sampleSize = 40;
+    const scale = Math.min(sampleSize / image.naturalWidth, sampleSize / image.naturalHeight);
+    const width = Math.round(image.naturalWidth * scale);
+    const height = Math.round(image.naturalHeight * scale);
+    canvas.width = sampleSize;
+    canvas.height = sampleSize;
+
+    try {
+      context.drawImage(image, (sampleSize - width) / 2, (sampleSize - height) / 2, width, height);
+      const { data } = context.getImageData(0, 0, sampleSize, sampleSize);
+      setNeedsDarkModeBacking(isPredominantlyDarkImageData(data));
+    } catch {
+      // Cross-origin logos without pixel access remain visible without the optional backing.
+      setNeedsDarkModeBacking(false);
+    }
+  };
 
   return (
     <img 
+      key={corsEnabled ? 'cors' : 'fallback'}
       src={team.logo}
+      crossOrigin={corsEnabled ? 'anonymous' : undefined}
       alt={`${team.name} logo`}
       title={team.name}
-      className="team-logo"
+      className={`team-logo${needsDarkModeBacking ? ' team-logo--dark-backing' : ''}`}
       loading="lazy"
       decoding="async"
       width={size}
       height={size}
+      onLoad={analyzeLogo}
       onError={(e) => {
+        if (corsEnabled) {
+          setCorsEnabled(false);
+          return;
+        }
         e.target.style.display = 'none';
       }}
     />

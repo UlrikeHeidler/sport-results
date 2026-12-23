@@ -57,12 +57,12 @@ const BaseGameTile = ({
   const renderTeamLogo = (team) => {
     const showTimeouts = isInDetailMode && (isFootball || isBasketball) && team?.logo &&
       Number.isInteger(team.timeoutsRemaining);
-    if (!showTimeouts) return <TeamLogo team={team} />;
+    if (!showTimeouts) return <TeamLogo team={team} league={game.league} />;
 
     const timeoutTotal = isFootball ? 3 : team.timeoutTotal;
     return (
       <div className="team-logo-timeout-stack">
-        <TeamLogo team={team} />
+        <TeamLogo team={team} league={game.league} />
         <div
           className={`team-timeouts${isBasketball ? ' basketball-timeouts' : ''}`}
           role="img"

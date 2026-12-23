@@ -14,3 +14,13 @@ describe('timeout dots in dark mode', () => {
     expect(css).toMatch(new RegExp(String.raw`\[data-theme="dark"\]\s+${escaped}\s*\{[^}]*#e5e7eb`));
   });
 });
+
+describe('dark logo contrast', () => {
+  it('uses a light backing only on images detected as predominantly dark', () => {
+    expect(css).toMatch(
+      /\[data-theme="dark"\]\s+\.team-logo--dark-backing\s*\{[^}]*background-color:\s*#e5e7eb;/
+    );
+    expect(css).toMatch(/\.team-logo\s*\{/);
+    expect(css).not.toMatch(/\.team-logo\s*\{[^}]*background-color:/);
+  });
+});

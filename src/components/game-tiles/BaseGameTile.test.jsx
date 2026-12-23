@@ -5,6 +5,76 @@ import BaseGameTile from './BaseGameTile';
 vi.mock('../../services/espnStandings', () => ({ fetchEspnStandings: vi.fn().mockResolvedValue([]) }));
 
 describe('BaseGameTile power-play marker', () => {
+  it('adds a dark-mode backing when the loaded logo pixels are predominantly dark', () => {
+    const team = { id: 'logo-team', name: 'Dark Logo Team', abbreviation: 'DRK', logo: '/dark.png' };
+    const imageData = new Uint8ClampedArray(40 * 40 * 4);
+    for (let index = 0; index < imageData.length; index += 4) {
+      imageData[index + 3] = 255;
+    }
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => ({ data: imageData })),
+    });
+
+    render(
+      <BaseGameTile
+        game={{
+          id: 'dark-logo',
+          league: 'NHL',
+          date: '2026-10-10T20:00:00Z',
+          status: { type: 'STATUS_SCHEDULED', state: 'pre', completed: false },
+          awayTeam: team,
+          homeTeam: { id: 'other', name: 'Other Team', abbreviation: 'OTH', score: 0 },
+        }}
+        colorCoding={false}
+      />
+    );
+
+    const logo = screen.getByRole('img', { name: `${team.name} logo` });
+    expect(logo).not.toHaveClass('team-logo--dark-backing');
+    Object.defineProperty(logo, 'naturalWidth', { configurable: true, value: 40 });
+    Object.defineProperty(logo, 'naturalHeight', { configurable: true, value: 40 });
+    fireEvent.load(logo);
+    expect(logo).toHaveClass('team-logo--dark-backing');
+    getContext.mockRestore();
+  });
+
+  it('does not add a backing when the loaded logo pixels are light', () => {
+    const team = { id: 'logo-team', name: 'Light Logo Team', abbreviation: 'LGT', logo: '/light.png' };
+    const imageData = new Uint8ClampedArray(40 * 40 * 4);
+    for (let index = 0; index < imageData.length; index += 4) {
+      imageData[index] = 255;
+      imageData[index + 1] = 255;
+      imageData[index + 2] = 255;
+      imageData[index + 3] = 255;
+    }
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => ({ data: imageData })),
+    });
+
+    render(
+      <BaseGameTile
+        game={{
+          id: 'light-logo',
+          league: 'NHL',
+          date: '2026-10-10T20:00:00Z',
+          status: { type: 'STATUS_SCHEDULED', state: 'pre', completed: false },
+          awayTeam: team,
+          homeTeam: { id: 'other', name: 'Other Team', abbreviation: 'OTH', score: 0 },
+        }}
+        colorCoding={false}
+      />
+    );
+
+    const logo = screen.getByRole('img', { name: `${team.name} logo` });
+    Object.defineProperty(logo, 'naturalWidth', { configurable: true, value: 40 });
+    Object.defineProperty(logo, 'naturalHeight', { configurable: true, value: 40 });
+    fireEvent.load(logo);
+    expect(logo).not.toHaveClass('team-logo--dark-backing');
+    getContext.mockRestore();
+  });
+
   it.each(['away', 'home'])('places the %s PP badge directly below its logo', side => {
     const awayTeam = { id: 'away-id', name: 'Away Team', abbreviation: 'AWY', score: 1, logo: '/away.png' };
     const homeTeam = { id: 'home-id', name: 'Home Team', abbreviation: 'HOM', score: 2, logo: '/home.png' };
