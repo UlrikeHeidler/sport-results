@@ -26,16 +26,41 @@ const parseRules = (css) => {
 const football = parseRules(footballCss);
 const hockey = parseRules(hockeyCss);
 const footballRules = [...football.keys()].filter(selector => selector.includes('football-player'));
+const footballLayoutRules = new Set([
+  '.football-player-table-wrap',
+  '.football-player-table',
+  '.football-player-number-column',
+  '.football-player-name-column',
+  '.football-player-table th:first-child, .football-player-table td:first-child',
+  '.football-player-table th:nth-child(2), .football-player-table td:nth-child(2)',
+  '.football-player-table tbody tr:nth-child(even)',
+]);
+const sharedFootballRules = footballRules.filter(selector => !footballLayoutRules.has(selector));
 
 describe('football player stats look like the hockey player stats', () => {
   it('has styles for the football table', () => {
     expect(footballRules.length).toBeGreaterThanOrEqual(9);
   });
 
-  it.each(footballRules)('rule "%s" matches its hockey counterpart', (selector) => {
+  it.each(sharedFootballRules)('rule "%s" matches its hockey counterpart', (selector) => {
     const counterpart = selector.replaceAll('football-player', 'hockey-player');
     expect(hockey.has(counterpart), `no hockey rule "${counterpart}"`).toBe(true);
     expect(football.get(selector)).toEqual(hockey.get(counterpart));
+  });
+
+  it('allows wider boxscore tables to scroll horizontally', () => {
+    expect(football.get('.football-player-table-wrap')).toMatchObject({
+      width: '100%',
+      'overflow-x': 'auto',
+    });
+    expect(football.get('.football-player-table')).toMatchObject({ width: '100%', 'table-layout': 'fixed' });
+    expect(football.get('.football-player-table th:nth-child(2), .football-player-table td:nth-child(2)'))
+      .toMatchObject({ overflow: 'hidden', 'text-overflow': 'ellipsis' });
+  });
+
+  it('uses a theme-aware alternate background for player rows', () => {
+    expect(football.get('.football-player-table tbody tr:nth-child(even)'))
+      .toEqual({ background: 'var(--tile-bg-secondary)' });
   });
 
   it('overrides the header and title colour in dark mode like hockey does', () => {

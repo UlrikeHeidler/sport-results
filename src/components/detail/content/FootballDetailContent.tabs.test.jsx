@@ -160,6 +160,79 @@ describe('football detail tabs', () => {
     expect([...container.querySelectorAll('tbody .football-player-name')].map(node => node.textContent)).toEqual(['H. Runner']);
   });
 
+  it('shows the expanded player stats and special-teams groups when available', () => {
+    const labelsAndValues = {
+      passing: [['C/ATT', '10/20'], ['YDS', '180'], ['AVG', '9.0'], ['TD', '2'], ['INT', '1'], ['SACKS', '2-12'], ['QBR', '64.2'], ['RTG', '98.5']],
+      rushing: [['CAR', '8'], ['YDS', '44'], ['AVG', '5.5'], ['TD', '1'], ['LONG', '19']],
+      receiving: [['REC', '5'], ['TGTS', '7'], ['YDS', '61'], ['AVG', '12.2'], ['TD', '1'], ['LONG', '24']],
+      defensive: [['TOT', '8'], ['SOLO', '6'], ['SACKS', '1'], ['TFL', '2'], ['PD', '1'], ['QB HUR', '3'], ['TD', '0']],
+      fumbles: [['FUM', '1'], ['LOST', '0'], ['REC', '1']],
+      interceptions: [['INT', '1'], ['YDS', '12'], ['TD', '0']],
+      kickReturns: [['NO', '2'], ['YDS', '45'], ['AVG', '22.5'], ['LONG', '29'], ['TD', '0']],
+      puntReturns: [['NO', '1'], ['YDS', '8'], ['AVG', '8.0'], ['LONG', '8'], ['TD', '0']],
+      kicking: [['FG', '2/2'], ['PCT', '100.0'], ['LONG', '42'], ['XP', '3/3'], ['PTS', '9']],
+      punting: [['NO', '3'], ['YDS', '130'], ['AVG', '43.3'], ['TB', '0'], ['In 20', '2'], ['LONG', '51']],
+    };
+    const statistics = Object.entries(labelsAndValues).map(([name, entries]) => ({
+      name,
+      labels: entries.map(([label]) => label),
+      athletes: [{
+        athlete: { id: `${name}-player`, shortName: `${name} player`, jersey: '12' },
+        stats: entries.map(([, value]) => value),
+      }],
+    }));
+    const data = {
+      ...fullData,
+      boxscore: {
+        ...fullData.boxscore,
+        players: [
+          { team: away, statistics },
+          { team: home, statistics: [{ name: 'fumbles', labels: ['FUM', 'LOST', 'REC'], athletes: [] }] },
+        ],
+      },
+    };
+    const { container } = render(<FootballDetailContent game={game} data={data} />);
+
+    clickTab(container, 'AWY');
+    expect([...container.querySelectorAll('.football-player-stat-title')].map(title => title.textContent))
+      .toEqual([
+        'Passing',
+        'Rushing',
+        'Receiving',
+        'Defense',
+        'Fumbles',
+        'Interceptions',
+        'Kick Returns',
+        'Punt Returns',
+        'Kicking',
+        'Punting',
+      ]);
+    expect([...container.querySelectorAll('.football-player-stat-group')].map(section => (
+      [...section.querySelectorAll('thead th')].map(header => header.textContent)
+    ))).toEqual([
+      ['#', 'Player', 'C/ATT', 'YDS', 'AVG', 'TD', 'INT', 'SACKS', 'QBR', 'RTG'],
+      ['#', 'Player', 'CAR', 'YDS', 'AVG', 'TD', 'LONG'],
+      ['#', 'Player', 'REC', 'TGTS', 'YDS', 'AVG', 'TD', 'LONG'],
+      ['#', 'Player', 'TOT', 'SOLO', 'SACKS', 'TFL', 'PD', 'QB HUR', 'TD'],
+      ['#', 'Player', 'FUM', 'LOST', 'REC'],
+      ['#', 'Player', 'INT', 'YDS', 'TD'],
+      ['#', 'Player', 'NO', 'YDS', 'AVG', 'LONG', 'TD'],
+      ['#', 'Player', 'NO', 'YDS', 'AVG', 'LONG', 'TD'],
+      ['#', 'Player', 'FG', 'PCT', 'LONG', 'XP', 'PTS'],
+      ['#', 'Player', 'NO', 'YDS', 'AVG', 'TB', 'In 20', 'LONG'],
+    ]);
+    const passingTable = container.querySelector('.football-player-table');
+    expect(passingTable.style.minWidth).toBe('calc(42rem)');
+    expect(passingTable.querySelector('.football-player-number-column')).not.toBeNull();
+    expect(passingTable.querySelector('.football-player-name-column')).not.toBeNull();
+    expect(passingTable.querySelectorAll('col')).toHaveLength(10);
+
+    clickTab(container, 'HOM');
+    expect([...container.querySelectorAll('.football-player-stat-title')].map(title => title.textContent))
+      .toEqual([]);
+    expect(container.querySelector('.detail-empty').textContent).toBe('No player stats available');
+  });
+
   it('labels the team tabs from the boxscore, falling back to the game, then to Away and Home', () => {
     const fromBoxscore = render(<FootballDetailContent game={game} data={{ boxscore: { teams: [
       { homeAway: 'home', team: { id: 'h', abbreviation: 'TLSA' } },

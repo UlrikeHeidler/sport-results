@@ -597,10 +597,16 @@ function TeamStats({ teams, game, gameInfo }) {
 
 // Groups to show and the stat label whitelist (ESPN labels, order-sensitive)
 const PS_GROUPS = [
-  { key: 'passing',   label: 'Passing',   keep: ['C/ATT','YDS','TD','INT','RTG'] },
+  { key: 'passing',   label: 'Passing',   keep: ['C/ATT','YDS','AVG','TD','INT','SACKS','QBR','RTG'] },
   { key: 'rushing',   label: 'Rushing',   keep: ['CAR','YDS','AVG','TD','LONG'] },
-  { key: 'receiving', label: 'Receiving', keep: ['REC','YDS','AVG','TD','LONG'] },
-  { key: 'defensive', label: 'Defense',   keep: ['TOT','SACKS','TFL','PD','INT'] },
+  { key: 'receiving', label: 'Receiving', keep: ['REC','TGTS','YDS','AVG','TD','LONG'] },
+  { key: 'defensive', label: 'Defense',   keep: ['TOT','SOLO','SACKS','TFL','PD','QB HUR','QB HTS','TD'] },
+  { key: 'fumbles', label: 'Fumbles', keep: ['FUM','LOST','REC'] },
+  { key: 'interceptions', label: 'Interceptions', keep: ['INT','YDS','TD'] },
+  { key: 'kickReturns', label: 'Kick Returns', keep: ['NO','YDS','AVG','LONG','TD'] },
+  { key: 'puntReturns', label: 'Punt Returns', keep: ['NO','YDS','AVG','LONG','TD'] },
+  { key: 'kicking', label: 'Kicking', keep: ['FG','PCT','LONG','XP','PTS'] },
+  { key: 'punting', label: 'Punting', keep: ['NO','YDS','AVG','TB','In 20','LONG'] },
 ];
 
 // Jersey numbers come straight from the API: only a plain 1-3 digit number is shown.
@@ -621,7 +627,15 @@ function PlayerStatTable({ group }) {
 
   return (
     <div className="football-player-table-wrap">
-      <table className="football-player-table">
+      <table
+        className="football-player-table"
+        style={{ minWidth: `calc(10rem + ${colIdx.length * 4}rem)` }}
+      >
+        <colgroup>
+          <col className="football-player-number-column" />
+          <col className="football-player-name-column" />
+          {colIdx.map((_, index) => <col key={index} />)}
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">#</th>

@@ -773,7 +773,7 @@
 
 .football-player-table-wrap {
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .football-player-table {
@@ -782,6 +782,14 @@
   border-collapse: collapse;
   color: var(--text-strong);
   font-size: 0.64rem;
+}
+
+.football-player-number-column {
+  width: 2rem;
+}
+
+.football-player-name-column {
+  width: 8rem;
 }
 
 .football-player-table th,
@@ -801,17 +809,18 @@
 
 .football-player-table th:first-child,
 .football-player-table td:first-child {
-  width: 2rem;
   text-align: center;
 }
 
 .football-player-table th:nth-child(2),
 .football-player-table td:nth-child(2) {
-  width: 24%;
-  max-width: 24%;
   overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
+}
+
+.football-player-table tbody tr:nth-child(even) {
+  background: var(--tile-bg-secondary);
 }
 
 .football-player-table tbody tr:last-child td {
