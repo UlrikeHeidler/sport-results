@@ -3,15 +3,9 @@
 
 import { fetchGames, getDateFilter, getDateString, getPreviousDateFilter } from './sportsApi';
 import { isGameOngoing, isGameFinal } from './gameUtils';
-import { debug } from '../utils/logger';
 import { ApiError, isAbortError } from '../utils/errors';
 
-// Enhanced debug logger for incremental updates
-const debugIncremental = (...args) => {
-  if (typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('debugIncremental') === '1') {
-    debug('[IncrementalUpdates]', ...args);
-  }
-};
+const DEBUG_LOG_LIMIT = 100;
 
 /**
  * Incremental Updates Manager
@@ -35,6 +29,9 @@ class IncrementalUpdatesManager {
     this.cache = new Map(); // Game data cache
     this.lastFetch = new Map(); // Last fetch timestamps per league
     this.changeListeners = new Set(); // Change event listeners
+    this.debugListeners = new Set();
+    this.debugLogs = [];
+    this.debugCaptureEnabled = false;
     this.updateQueue = new Map(); // Queued updates
     this.inFlightRequests = new Map();
     this.failedLeagues = [];
@@ -134,7 +131,6 @@ class IncrementalUpdatesManager {
    * Initialize the incremental updates system
    */
   initialize(userRefreshInterval = 30) {
-    debugIncremental('Initializing IncrementalUpdatesManager with refreshInterval:', userRefreshInterval);
     this.userRefreshInterval = userRefreshInterval || 30;
     this.isEnabled = true;
     this.loadCacheFromStorage();
@@ -151,6 +147,57 @@ class IncrementalUpdatesManager {
   addChangeListener(callback) {
     this.changeListeners.add(callback);
     return () => this.changeListeners.delete(callback);
+  }
+
+  addDebugListener(callback) {
+    this.debugListeners.add(callback);
+    return () => this.debugListeners.delete(callback);
+  }
+
+  getDebugState() {
+    return {
+      enabled: this.debugCaptureEnabled,
+      logs: this.debugLogs.map(log => ({ ...log })),
+    };
+  }
+
+  setDebugCaptureEnabled(enabled) {
+    const nextEnabled = Boolean(enabled);
+    if (nextEnabled === this.debugCaptureEnabled) return;
+
+    if (nextEnabled) {
+      this.debugCaptureEnabled = true;
+      this.addDebugLog('Debug capture enabled');
+    } else {
+      this.addDebugLog('Debug capture disabled');
+      this.debugCaptureEnabled = false;
+      this.notifyDebugListeners();
+    }
+  }
+
+  clearDebugLogs() {
+    this.debugLogs = [];
+    this.notifyDebugListeners();
+  }
+
+  addDebugLog(message, data = null) {
+    if (!this.debugCaptureEnabled) return;
+    this.debugLogs.unshift({ timestamp: Date.now(), message, data });
+    if (this.debugLogs.length > DEBUG_LOG_LIMIT) {
+      this.debugLogs.length = DEBUG_LOG_LIMIT;
+    }
+    this.notifyDebugListeners();
+  }
+
+  notifyDebugListeners() {
+    const state = this.getDebugState();
+    this.debugListeners.forEach(callback => {
+      try {
+        callback(state);
+      } catch (error) {
+        console.error('Error in incremental debug listener:', error);
+      }
+    });
   }
 
   /**
@@ -171,6 +218,11 @@ class IncrementalUpdatesManager {
     const enabledLeagues = Array.isArray(leagues)
       ? [...new Set(leagues.filter(l => typeof l === 'string' && l.trim()))]
       : [];
+    this.addDebugLog('Refresh started', {
+      leagues: enabledLeagues,
+      forceRefresh: Boolean(forceRefresh),
+      date: selectedDateFilter,
+    });
     const results = {};
     const updatePromises = [];
 
@@ -218,12 +270,21 @@ class IncrementalUpdatesManager {
         return;
       }
       // The caller moved on (date or leagues changed): the whole result is obsolete.
-      if (isAbortError(outcome.reason)) throw outcome.reason;
+      if (isAbortError(outcome.reason)) {
+        this.addDebugLog('Refresh cancelled', { league });
+        throw outcome.reason;
+      }
       failures.push({ league, error: outcome.reason });
       results[league] = (this.cache.get(`games_${league}`) || []).map(g => this.cloneGame(g));
     });
 
     this.failedLeagues = failures.map(({ league }) => league);
+    this.addDebugLog('Refresh completed', {
+      requestedLeagues: enabledLeagues.length,
+      refreshedLeagues: updatePromises.length,
+      cachedLeagues: enabledLeagues.length - updatePromises.length,
+      failedLeagues: failures.length,
+    });
     if (failures.length > 0 && failures.length === enabledLeagues.length) {
       throw this.createLoadError(failures);
     }
@@ -296,6 +357,7 @@ class IncrementalUpdatesManager {
   async fetchAndUpdateLeagueRequest(league, signal, selectedDate = this.selectedDate ?? getDateString(new Date())) {
     const startedAt = Date.now();
     const startedAtPerformance = performance.now();
+    this.addDebugLog('League refresh started', { league });
 
     try {
       const todayStr = getDateString(new Date());
@@ -361,6 +423,16 @@ class IncrementalUpdatesManager {
         status: 'success',
         gameCount: newGames.length,
       });
+      const changesByType = changes.reduce((counts, change) => {
+        counts[change.type] = (counts[change.type] || 0) + 1;
+        return counts;
+      }, {});
+      this.addDebugLog('League refresh completed', {
+        league,
+        games: newGames.length,
+        changes: changes.length,
+        changesByType,
+      });
       return { league, games: newGames, changes };
     } catch (error) {
       this.recordRequestSample({
@@ -371,9 +443,16 @@ class IncrementalUpdatesManager {
         gameCount: null,
         ...(isAbortError(error) ? {} : { failure: describeFailure(error) }),
       });
-      if (!isAbortError(error)) {
-        debugIncremental(`Failed to update ${league}:`, error);
-      }
+      this.addDebugLog(
+        isAbortError(error) ? 'League refresh cancelled' : 'League refresh failed',
+        {
+          league,
+          ...(isAbortError(error) ? {} : {
+            errorType: typeof error?.name === 'string' ? error.name.slice(0, 40) : 'Error',
+            ...(Number.isFinite(error?.status) ? { status: error.status } : {}),
+          }),
+        }
+      );
       throw error;
     }
   }
@@ -575,7 +654,6 @@ class IncrementalUpdatesManager {
     if (this.updateInterval) {
       clearInterval(this.updateInterval);
     }
-    debugIncremental('Starting periodic updates with interval:', (this.userRefreshInterval || 30) * 1000, 'ms');
     this.updateInterval = setInterval(() => {
       if (!document.hidden && !this.isUpdating) {
         this.performScheduledUpdates();
@@ -590,6 +668,7 @@ class IncrementalUpdatesManager {
     if (!this.isEnabled || this.isUpdating) return;
     
     this.isUpdating = true;
+    this.addDebugLog('Scheduled refresh started');
     
     try {
       const leagues = Array.from(this.lastFetch.keys());
@@ -604,7 +683,11 @@ class IncrementalUpdatesManager {
       }).filter(Boolean);
 
       await Promise.allSettled(updatePromises);
+      this.addDebugLog('Scheduled refresh completed', { leagues: updatePromises.length });
     } catch (error) {
+      this.addDebugLog('Scheduled refresh failed', {
+        errorType: typeof error?.name === 'string' ? error.name.slice(0, 40) : 'Error',
+      });
       console.error('Error in scheduled updates:', error);
     } finally {
       this.isUpdating = false;
@@ -615,11 +698,13 @@ class IncrementalUpdatesManager {
    * Pause updates (when tab is hidden)
    */
   pauseUpdates() {
+    const wasActive = Boolean(this.updateInterval || this.inFlightRequests.size);
     if (this.updateInterval) {
       clearInterval(this.updateInterval);
       this.updateInterval = null;
     }
     this.inFlightRequests.forEach(({ controller }) => controller.abort());
+    if (wasActive) this.addDebugLog('Updates paused');
   }
 
   /**
@@ -627,6 +712,7 @@ class IncrementalUpdatesManager {
    */
   resumeUpdates() {
     if (!this.isEnabled || (typeof document !== 'undefined' && document.hidden)) return;
+    this.addDebugLog('Updates resumed');
     this.startPeriodicUpdates();
     // Trigger immediate update when resuming
     setTimeout(() => {
@@ -690,6 +776,7 @@ class IncrementalUpdatesManager {
     this.cache.clear();
     this.lastFetch.clear();
     this.requestHistory = [];
+    this.debugListeners.clear();
   }
 }
 
@@ -717,6 +804,20 @@ export const setTrackedLeagues = (leagues) => {
 
 export const addChangeListener = (callback) => {
   return incrementalUpdatesManager.addChangeListener(callback);
+};
+
+export const addIncrementalDebugListener = (callback) => {
+  return incrementalUpdatesManager.addDebugListener(callback);
+};
+
+export const getIncrementalDebugState = () => incrementalUpdatesManager.getDebugState();
+
+export const setIncrementalDebugCapture = (enabled) => {
+  incrementalUpdatesManager.setDebugCaptureEnabled(enabled);
+};
+
+export const clearIncrementalDebugLogs = () => {
+  incrementalUpdatesManager.clearDebugLogs();
 };
 
 export const clearIncrementalCache = () => {

@@ -11,7 +11,11 @@ import {
   getIncrementalCacheStats,
   getIncrementalRequestHistory,
   getFailedLeagues,
-  setTrackedLeagues
+  setTrackedLeagues,
+  addIncrementalDebugListener,
+  getIncrementalDebugState,
+  setIncrementalDebugCapture,
+  clearIncrementalDebugLogs,
 } from '../services/incrementalUpdates';
 import { isGameOngoing } from '../services/gameUtils';
 import { isAbortError } from '../utils/errors';
@@ -314,36 +318,30 @@ export const useIncrementalUpdatesMonitor = () => {
  * Hook for debugging incremental updates
  */
 export const useIncrementalUpdatesDebug = () => {
-  const [debugInfo, setDebugInfo] = useState({
-    enabled: false,
-    logs: [],
-    performance: {}
-  });
+  const [debugInfo, setDebugInfo] = useState(getIncrementalDebugState);
 
   const enableDebug = useCallback(() => {
-    setDebugInfo(prev => ({ ...prev, enabled: true }));
+    setIncrementalDebugCapture(true);
   }, []);
 
   const disableDebug = useCallback(() => {
-    setDebugInfo(prev => ({ ...prev, enabled: false }));
+    setIncrementalDebugCapture(false);
   }, []);
 
-  const addDebugLog = useCallback((message, data = null) => {
-    if (!debugInfo.enabled) return;
-    
-    setDebugInfo(prev => ({
-      ...prev,
-      logs: [
-        { timestamp: Date.now(), message, data },
-        ...prev.logs.slice(0, 99) // Keep last 100 logs
-      ]
-    }));
-  }, [debugInfo.enabled]);
+  const clearDebugLogs = useCallback(() => {
+    clearIncrementalDebugLogs();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = addIncrementalDebugListener(setDebugInfo);
+    setDebugInfo(getIncrementalDebugState());
+    return unsubscribe;
+  }, []);
 
   return {
     debugInfo,
     enableDebug,
     disableDebug,
-    addDebugLog
+    clearDebugLogs,
   };
 };

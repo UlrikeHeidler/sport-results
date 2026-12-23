@@ -1914,8 +1914,29 @@ html {
 }
 
 .debug-controls {
-  margin-bottom: 2rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.clear-debug-btn {
+  background: #607d8b;
+}
+
+.clear-debug-btn:hover:not(:disabled) {
+  background: #455a64;
+}
+
+.debug-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.debug-hint {
+  margin: 0 0 1.5rem;
   text-align: center;
+  color: #666;
 }
 
 .debug-btn {
@@ -2015,6 +2036,138 @@ html {
 .system-info div {
   margin-bottom: 0.5rem;
   color: #333;
+}
+
+[data-theme="dark"] .incremental-monitor {
+  background: var(--card-bg);
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .incremental-monitor .monitor-header,
+[data-theme="dark"] .incremental-monitor .monitor-tabs {
+  background: #181818;
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .incremental-monitor .monitor-header h3,
+[data-theme="dark"] .incremental-monitor .changes-header h4,
+[data-theme="dark"] .incremental-monitor .debug-logs h4,
+[data-theme="dark"] .incremental-monitor .performance-stats h4,
+[data-theme="dark"] .incremental-monitor .cache-info h4 {
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .incremental-monitor .monitor-tabs .tab {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .incremental-monitor .monitor-tabs .tab:hover,
+[data-theme="dark"] .incremental-monitor .monitor-tabs .tab.active {
+  background: var(--card-bg);
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .incremental-monitor .monitor-tabs .tab.active {
+  border-bottom-color: #818cf8;
+}
+
+[data-theme="dark"] .incremental-monitor .stat-card,
+[data-theme="dark"] .incremental-monitor .cache-info,
+[data-theme="dark"] .incremental-monitor .performance-stats,
+[data-theme="dark"] .incremental-monitor .debug-logs,
+[data-theme="dark"] .incremental-monitor .changes-list,
+[data-theme="dark"] .incremental-monitor .request-duration-chart {
+  background: #1f2937;
+  border-color: #374151;
+  color: var(--text-color);
+}
+
+[data-theme="dark"] .incremental-monitor .stat-label,
+[data-theme="dark"] .incremental-monitor .filter-label,
+[data-theme="dark"] .incremental-monitor .change-time,
+[data-theme="dark"] .incremental-monitor .debug-hint,
+[data-theme="dark"] .incremental-monitor .no-changes,
+[data-theme="dark"] .incremental-monitor .no-logs,
+[data-theme="dark"] .incremental-monitor .request-duration-header p,
+[data-theme="dark"] .incremental-monitor .request-chart-footnote,
+[data-theme="dark"] .incremental-monitor .request-chart-empty {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .incremental-monitor .stat-value,
+[data-theme="dark"] .incremental-monitor .cache-stat,
+[data-theme="dark"] .incremental-monitor .change-type,
+[data-theme="dark"] .incremental-monitor .change-values,
+[data-theme="dark"] .incremental-monitor .debug-log,
+[data-theme="dark"] .incremental-monitor .log-message {
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .incremental-monitor .cache-stat,
+[data-theme="dark"] .incremental-monitor .change-item,
+[data-theme="dark"] .incremental-monitor .debug-log {
+  border-color: #374151;
+}
+
+[data-theme="dark"] .incremental-monitor .change-details,
+[data-theme="dark"] .incremental-monitor .perf-stat,
+[data-theme="dark"] .incremental-monitor .logs-container {
+  background: #111827;
+  border-color: #374151;
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .incremental-monitor .log-time {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .incremental-monitor .log-data {
+  background: #111827;
+  color: #d1d5db;
+}
+
+[data-theme="dark"] .incremental-monitor .debug-info {
+  background: #33230f;
+  border-color: #805b1b;
+}
+
+[data-theme="dark"] .incremental-monitor .debug-info h4 {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .incremental-monitor .system-info div {
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .incremental-monitor .performance-tips {
+  background: #172554;
+  border-color: #1e3a8a;
+}
+
+[data-theme="dark"] .incremental-monitor .performance-tips h4 {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .incremental-monitor .performance-tips li {
+  color: #d1d5db;
+}
+
+[data-theme="dark"] .incremental-monitor .request-duration-chart {
+  --chart-text: #d1d5db;
+}
+
+[data-theme="dark"] .incremental-monitor .request-duration-chart select {
+  background: #111827;
+  border-color: #4b5563;
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .incremental-monitor .request-chart-legend {
+  color: #d1d5db;
+}
+
+[data-theme="dark"] .incremental-monitor .request-chart-axis {
+  fill: #9ca3af;
 }
 
 button:focus-visible,

@@ -22,7 +22,7 @@ const IncrementalUpdatesMonitor = ({
     startMonitoring,
     stopMonitoring,
   } = useIncrementalUpdatesMonitor();
-  const { debugInfo, enableDebug, disableDebug } = useIncrementalUpdatesDebug();
+  const { debugInfo, enableDebug, disableDebug, clearDebugLogs } = useIncrementalUpdatesDebug();
   const [activeTab, setActiveTab] = useState('overview');
 
   if (!isVisible) return null;
@@ -240,28 +240,38 @@ const IncrementalUpdatesMonitor = ({
                 >
                   {debugInfo.enabled ? '🔍 Disable Debug' : '🔍 Enable Debug'}
                 </button>
+                <button
+                  className="debug-btn clear-debug-btn"
+                  onClick={clearDebugLogs}
+                  disabled={debugInfo.logs.length === 0}
+                >
+                  Clear logs
+                </button>
               </div>
+              <p className="debug-hint">
+                {debugInfo.enabled
+                  ? 'Capturing future update activity. This does not start or force a refresh.'
+                  : 'Enable capture to record future update activity. This does not start or force a refresh.'}
+              </p>
 
-              {debugInfo.enabled && (
-                <div className="debug-logs">
-                  <h4>Debug Logs ({debugInfo.logs.length})</h4>
-                  <div className="logs-container">
-                    {debugInfo.logs.length === 0 ? (
-                      <div className="no-logs">No debug logs yet</div>
-                    ) : (
-                      debugInfo.logs.map((log, index) => (
-                        <div key={index} className="debug-log">
-                          <span className="log-time">{formatTimestamp(log.timestamp)}</span>
-                          <span className="log-message">{log.message}</span>
-                          {log.data && (
-                            <pre className="log-data">{JSON.stringify(log.data, null, 2)}</pre>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
+              <div className="debug-logs">
+                <h4>Debug Logs ({debugInfo.logs.length})</h4>
+                <div className="logs-container">
+                  {debugInfo.logs.length === 0 ? (
+                    <div className="no-logs">No debug logs yet</div>
+                  ) : (
+                    debugInfo.logs.map((log, index) => (
+                      <div key={`${log.timestamp}-${index}`} className="debug-log">
+                        <span className="log-time">{formatTimestamp(log.timestamp)}</span>
+                        <span className="log-message">{log.message}</span>
+                        {log.data && (
+                          <pre className="log-data">{JSON.stringify(log.data, null, 2)}</pre>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
-              )}
+              </div>
 
               <div className="debug-info">
                 <h4>System Information</h4>

@@ -27,6 +27,9 @@ describe('IncrementalUpdatesManager', () => {
     incrementalUpdatesManager.lastFetch = new Map();
     incrementalUpdatesManager.selectedDate = null;
     incrementalUpdatesManager.requestHistory = [];
+    incrementalUpdatesManager.setDebugCaptureEnabled(false);
+    incrementalUpdatesManager.clearDebugLogs();
+    incrementalUpdatesManager.debugListeners.clear();
   });
 
   afterEach(() => {
@@ -117,6 +120,52 @@ describe('IncrementalUpdatesManager', () => {
     await expect(abortedRequest).rejects.toMatchObject({ name: 'AbortError' });
     await expect(retriedRequest).resolves.toMatchObject({ league: 'mlb', games: [] });
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('captures concise refresh lifecycle events only when debug capture is enabled', async () => {
+    const fetchMock = vi.spyOn(api, 'fetchGames').mockResolvedValue([]);
+    const notifications = [];
+    const unsubscribe = incrementalUpdatesManager.addDebugListener(state => notifications.push(state));
+
+    await incrementalUpdatesManager.getGamesIncremental(['mlb'], true);
+    expect(incrementalUpdatesManager.getDebugState().logs).toEqual([]);
+
+    incrementalUpdatesManager.setDebugCaptureEnabled(true);
+    await incrementalUpdatesManager.getGamesIncremental(['mlb'], true);
+
+    const { logs } = incrementalUpdatesManager.getDebugState();
+    expect(logs.map(log => log.message)).toEqual(expect.arrayContaining([
+      'Debug capture enabled',
+      'Refresh started',
+      'League refresh started',
+      'League refresh completed',
+      'Refresh completed',
+    ]));
+    expect(logs.find(log => log.message === 'League refresh completed').data).toEqual(
+      expect.objectContaining({ league: 'mlb', games: 0, changes: 0 })
+    );
+    expect(fetchMock).toHaveBeenCalled();
+    expect(notifications.length).toBeGreaterThan(0);
+
+    unsubscribe();
+  });
+
+  it('does not store raw error messages and keeps debug history bounded', async () => {
+    incrementalUpdatesManager.setDebugCaptureEnabled(true);
+    vi.spyOn(api, 'fetchGames').mockRejectedValue(new Error('raw provider response contents'));
+
+    await expect(incrementalUpdatesManager.getGamesIncremental(['mlb'], true)).rejects.toThrow();
+    const failure = incrementalUpdatesManager.getDebugState().logs.find(
+      log => log.message === 'League refresh failed'
+    );
+    expect(failure).toBeDefined();
+    expect(JSON.stringify(failure)).not.toContain('raw provider response contents');
+
+    for (let index = 0; index < 105; index += 1) {
+      incrementalUpdatesManager.addDebugLog(`event ${index}`);
+    }
+    expect(incrementalUpdatesManager.getDebugState().logs).toHaveLength(100);
+    expect(incrementalUpdatesManager.getDebugState().logs[0].message).toBe('event 104');
   });
 
   it('fetches the selected date without adding previous-date games outside Today', async () => {
