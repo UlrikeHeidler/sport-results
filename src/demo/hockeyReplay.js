@@ -11,6 +11,7 @@ import {
   stripFinalOnlyFields, stripRecap, trimLabel,
 } from './replayCommon';
 import { getPeriodLabel } from '../services/periodLabels';
+import { getDemoIntermissionSecondsRemaining } from '../services/hockeyIntermission';
 
 export const HOCKEY_PREGAME_MS = 2 * 60 * 1000;
 // Regular periods run 20 minutes; the overtime shown here is 5.
@@ -92,7 +93,7 @@ const situationAt = (timeline, index) => {
   };
 };
 
-export const buildHockeyScoreboard = (fixture, timeline, ms, { kickoffDate }) => {
+export const buildHockeyScoreboard = (fixture, timeline, ms, { kickoffDate, speed }) => {
   const board = clone(fixture.scoreboard);
   const event = board.events[0];
   const competition = event.competitions[0];
@@ -101,6 +102,10 @@ export const buildHockeyScoreboard = (fixture, timeline, ms, { kickoffDate }) =>
     ? { type: event.season.type, slug: event.season.slug }
     : null;
   const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, seasonType);
+  const intermissionSecondsRemaining = getDemoIntermissionSecondsRemaining(timeline, index, ms, speed);
+  if (intermissionSecondsRemaining != null) {
+    status.intermissionSecondsRemaining = intermissionSecondsRemaining;
+  }
   const isFinal = status.type.state === 'post';
 
   event.date = kickoffDate;

@@ -19,6 +19,7 @@ const BaseGameTile = ({
   draggableId,
   renderAdditionalInfo: customRenderAdditionalInfo,
   renderScore: customRenderScore,
+  gameTimeEstimate = null,
   isDragging = false,
   isPinned = false,
   onTogglePin,
@@ -319,7 +320,7 @@ const BaseGameTile = ({
 
       {(!isGameFinal(game.status) || game.status?.resultsPending) && (
         <div className="game-time">
-          {timeDisplay}
+          {gameTimeEstimate || timeDisplay}
         </div>
       )}
 

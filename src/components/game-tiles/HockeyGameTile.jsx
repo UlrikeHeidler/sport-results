@@ -8,6 +8,10 @@ import { isGameOngoing } from '../../config/constants';
 import { isShootoutInProgress, ShootoutTracker } from '../shared/ShootoutTracker';
 import { AppError, ErrorSeverity, errorHandler } from '../../utils/errors';
 import { getHockeyManpower } from '../../services/hockeyManpower';
+import {
+  formatIntermissionEstimate,
+  getNhlIntermissionSecondsRemaining,
+} from '../../services/hockeyIntermission';
 
 const HockeyGameTile = (props) => {
   const { game, refreshInterval = 30 } = props;
@@ -88,9 +92,22 @@ const HockeyGameTile = (props) => {
   const [summary, setSummary] = useState(null);
   const [shootoutData, setShootoutData] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
+  const [now, setNow] = useState(Date.now);
   const summaryRequest = useRef(null);
   const shootoutInProgress = isShootoutInProgress(game, shootoutData?.header);
   const manpower = getHockeyManpower(shootoutData?.plays, game);
+  const gameTimeEstimate = formatIntermissionEstimate(
+    game.status?.intermissionSecondsRemaining
+      ?? getNhlIntermissionSecondsRemaining(game, shootoutData?.plays, now),
+    game.status,
+    game.seasonType,
+  );
+
+  useEffect(() => {
+    if (game.status?.type !== 'STATUS_END_PERIOD') return undefined;
+    const interval = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(interval);
+  }, [game.status?.type]);
 
   const fetchSummary = useCallback(async (force = false) => {
     if ((!force && summary) || loadingSummary || summaryRequest.current) return;
@@ -247,6 +264,7 @@ const HockeyGameTile = (props) => {
     <div ref={containerRef}>
       <BaseGameTile
         {...props}
+        gameTimeEstimate={gameTimeEstimate}
         powerPlayTeamId={manpower?.powerPlay ? manpower.powerPlayTeamId : null}
         renderAdditionalInfo={renderAdditionalInfo}
         renderScore={renderScore}

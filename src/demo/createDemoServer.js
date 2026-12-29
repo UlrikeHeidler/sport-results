@@ -100,12 +100,13 @@ export const createDemoServer = ({
     const route = routes.get(url.pathname);
     if (!route) throw notRecorded(url.pathname, 'endpoint is not recorded');
     const { adapters: routeAdapters, kind } = route;
-    const context = { kickoffDate };
-
     if (kind === 'scoreboard') {
       const dates = url.searchParams.get('dates');
       const boards = routeAdapters.map(adapter =>
-        adapter.buildScoreboard(clocks.get(adapter.id).getTime(), context));
+        adapter.buildScoreboard(clocks.get(adapter.id).getTime(), {
+          kickoffDate,
+          speed: clocks.get(adapter.id).getSpeed(),
+        }));
       const board = boards[0];
       board.events = boards.flatMap(item => item.events ?? []);
       // Each game belongs to today only; every other day's scoreboard is empty.
@@ -115,7 +116,7 @@ export const createDemoServer = ({
     const eventId = url.searchParams.get('event');
     const adapter = routeAdapters.find(item => item.eventId === eventId);
     if (!adapter) throw notRecorded(url.pathname, 'unknown event');
-    return adapter.buildSummary(clocks.get(adapter.id).getTime(), context);
+    return adapter.buildSummary(clocks.get(adapter.id).getTime(), { kickoffDate });
   };
 
   return {

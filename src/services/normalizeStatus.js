@@ -74,6 +74,9 @@ export function normalizeStatus(status) {
     completed: status.type.completed || status.state === 'post' || false,
     shortDetail: status.type.shortDetail || status.type.description || '',
     // "OT", "SO", "2OT" etc. — the cleanest signal for extra-time finishes
-    altDetail: status.type.altDetail || ''
+    altDetail: status.type.altDetail || '',
+    ...(Number.isFinite(status.intermissionSecondsRemaining)
+      ? { intermissionSecondsRemaining: status.intermissionSecondsRemaining }
+      : {})
   };
 }

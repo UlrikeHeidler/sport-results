@@ -205,6 +205,26 @@ describe('BaseGameTile power-play marker', () => {
     rerender(<BaseGameTile {...props} game={{ ...game, league: 'NFL' }} isInDetailMode />);
     expect(container.querySelector('.additional-info-wrapper')).toBeInTheDocument();
   });
+
+  it('renders an optional estimate in the shared game-time field', () => {
+    const { container } = render(
+      <BaseGameTile
+        game={{
+          id: 'hockey-intermission',
+          league: 'NHL',
+          date: '2026-12-29T01:00:00Z',
+          seasonType: { type: 2, slug: 'regular-season' },
+          status: { type: 'STATUS_END_PERIOD', period: 2, completed: false },
+          awayTeam: { id: 'away-id', name: 'Away Team', abbreviation: 'AWY', score: 1 },
+          homeTeam: { id: 'home-id', name: 'Home Team', abbreviation: 'HOM', score: 2 },
+        }}
+        gameTimeEstimate="3rd Period starting in ~12 min"
+        colorCoding={false}
+      />
+    );
+
+    expect(container.querySelector('.game-time')).toHaveTextContent('3rd Period starting in ~12 min');
+  });
 });
 
 describe('OpenLigaDB team names', () => {

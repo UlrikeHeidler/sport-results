@@ -95,10 +95,14 @@ describe('hockey replay: game states', () => {
 
   it('shows an intermission between periods, with the game clock at zero', () => {
     const end = timeline.steps.find(step => step.play.type?.text === 'Period End' && step.t < timeline.endMs);
-    const event = scoreboardAt(end.t).events[0];
+    const board = buildHockeyScoreboard(fixture, timeline, end.t, { ...options, speed: 10 });
+    const event = board.events[0];
     expect(event.status.type.name).toBe('STATUS_END_PERIOD');
     expect(event.status.type.state).toBe('in');
     expect(event.status.displayClock).toBe('0:00');
+    expect(event.status.intermissionSecondsRemaining).toBeGreaterThan(0);
+    expect(normalizeScoreboard(board, 'nhl')[0].status.intermissionSecondsRemaining)
+      .toBe(event.status.intermissionSecondsRemaining);
   });
 
   it('counts the game clock DOWN, although ESPN stamps plays with the time elapsed', () => {

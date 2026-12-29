@@ -6,7 +6,12 @@ import { normalizeGameSummary } from '../../services/normalizeGameSummary';
 import { isShootoutInProgress } from '../shared/ShootoutTracker';
 
 vi.mock('./BaseGameTile', () => ({
-  default: ({ renderAdditionalInfo }) => renderAdditionalInfo(),
+  default: ({ renderAdditionalInfo, gameTimeEstimate }) => (
+    <>
+      <div className="game-time">{gameTimeEstimate}</div>
+      {renderAdditionalInfo()}
+    </>
+  ),
 }));
 
 vi.mock('../../services/sportsApi', () => ({
@@ -78,6 +83,27 @@ describe('HockeyGameTile last-play marker', () => {
     const block = text.closest('.hockey-last-play-text');
     expect(block.children[0]).toHaveTextContent('CAR PP · ~1:00 · 5-on-4');
     expect(block.children[1]).toHaveTextContent('Carolina shot on goal');
+  });
+
+  it('shows the estimated next-period time in the shared game-time field', () => {
+    const { container } = render(
+      <HockeyGameTile game={{
+        id: 'nhl-game',
+        league: 'NHL',
+        seasonType: { type: 2, slug: 'regular-season' },
+        status: {
+          type: 'STATUS_END_PERIOD',
+          period: 2,
+          intermissionSecondsRemaining: 12 * 60,
+        },
+        situation: { lastPlay: 'A previous play' },
+      }} />
+    );
+
+    expect(container.querySelector('.game-time'))
+      .toHaveTextContent('3rd Period starting in ~12 min');
+    expect(container.querySelector('.hockey-last-play-description'))
+      .toHaveTextContent('A previous play');
   });
 
   it.each([

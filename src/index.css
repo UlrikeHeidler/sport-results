@@ -739,6 +739,11 @@ html {
   margin-top: 0.5rem;
 }
 
+.game-time-estimate {
+  display: block;
+  font-size: 0.9em;
+}
+
 .loading {
   text-align: center;
   padding: 2rem;
