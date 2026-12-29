@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../fixtures/basketball.json';
+import ncaamFixture from '../fixtures/ncaam.json';
 import {
   BASKETBALL_PREGAME_MS, basketballMarkers, basketballPlayedIndexAt, buildBasketballScoreboard,
   buildBasketballSummary, buildBasketballTimeline,
@@ -101,23 +102,44 @@ describe('basketball replay: game states', () => {
     expect(statusAt(byPeriod[3]).type.name).toBe('STATUS_END_PERIOD');
   });
 
-  it('keeps NCAAW periods as quarters and starts overtime after the fourth quarter', () => {
+  it('shows halftime after the NCAAW second quarter and starts overtime after the fourth quarter', () => {
     const ncaawFixture = { ...structuredClone(fixture), league: 'ncaaw' };
     const ncaawTimeline = buildBasketballTimeline(ncaawFixture);
     const secondQuarterEnd = ncaawTimeline.steps.find(step =>
       step.play.period?.number === 2 && step.play.type?.text === 'End Period');
     const thirdQuarter = ncaawTimeline.steps.find(step =>
       step.play.period?.number === 3 && step.play.type?.text !== 'End Period');
-    const breakStatus = buildBasketballScoreboard(ncaawFixture, ncaawTimeline, secondQuarterEnd.t, options)
+    const breakStatus = buildBasketballScoreboard(
+      ncaawFixture,
+      ncaawTimeline,
+      secondQuarterEnd.t,
+      { ...options, speed: 10 },
+    )
       .events[0].status;
     const status = buildBasketballScoreboard(ncaawFixture, ncaawTimeline, thirdQuarter.t, options)
       .events[0].status;
 
-    expect(breakStatus.type.name).toBe('STATUS_END_PERIOD');
+    expect(breakStatus.type.name).toBe('STATUS_HALFTIME');
+    expect(breakStatus.halftimeSecondsRemaining).toBeGreaterThan(0);
     expect(status.type.detail).toContain('3rd Quarter');
     expect(status.type.shortDetail).toContain('Q3');
     expect(basketballMarkers(ncaawTimeline, 'ncaaw').periods.map(item => item.label))
       .toContain('Q4 start');
+  });
+
+  it('shows NCAAM halftime after the first half', () => {
+    const ncaamTimeline = buildBasketballTimeline(ncaamFixture);
+    const firstHalfEnd = ncaamTimeline.steps.find(step =>
+      step.play.period?.number === 1 && step.play.type?.text === 'End Period');
+    const status = buildBasketballScoreboard(
+      ncaamFixture,
+      ncaamTimeline,
+      firstHalfEnd.t,
+      { ...options, speed: 10 },
+    ).events[0].status;
+
+    expect(status.type.name).toBe('STATUS_HALFTIME');
+    expect(status.halftimeSecondsRemaining).toBeGreaterThan(0);
   });
 
   it('counts the clock down as a number the app can read, including under a minute', () => {

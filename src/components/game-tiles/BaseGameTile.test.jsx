@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import BaseGameTile from './BaseGameTile';
+import { fetchGameSummary } from '../../services/sportsApi';
 
 vi.mock('../../services/espnStandings', () => ({ fetchEspnStandings: vi.fn().mockResolvedValue([]) }));
+vi.mock('../../services/sportsApi', () => ({ fetchGameSummary: vi.fn() }));
 
 describe('BaseGameTile power-play marker', () => {
   it('adds a dark-mode backing when the loaded logo pixels are predominantly dark', () => {
@@ -224,6 +226,30 @@ describe('BaseGameTile power-play marker', () => {
     );
 
     expect(container.querySelector('.game-time')).toHaveTextContent('3rd Period starting in ~12 min');
+  });
+
+  it('estimates a live basketball halftime from the period-end play', async () => {
+    vi.mocked(fetchGameSummary).mockResolvedValueOnce({
+      plays: [{
+        period: { number: 2 },
+        type: { text: 'End Period' },
+        wallclock: new Date().toISOString(),
+      }],
+    });
+    const game = {
+      id: 'nba-halftime',
+      league: 'NBA',
+      date: '2026-10-10T20:00:00Z',
+      seasonType: { type: 2, slug: 'regular-season' },
+      status: { type: 'STATUS_HALFTIME', period: 2, completed: false },
+      awayTeam: { id: 'away-id', name: 'Away Team', abbreviation: 'AWY', score: 1 },
+      homeTeam: { id: 'home-id', name: 'Home Team', abbreviation: 'HOM', score: 2 },
+    };
+
+    render(<BaseGameTile game={game} colorCoding={false} />);
+
+    expect(await screen.findByText('3rd Quarter starting in ~15 min')).toBeInTheDocument();
+    expect(fetchGameSummary).toHaveBeenCalledWith('nba', 'nba-halftime', expect.any(Object));
   });
 });
 

@@ -75,8 +75,15 @@ export function normalizeStatus(status) {
     shortDetail: status.type.shortDetail || status.type.description || '',
     // "OT", "SO", "2OT" etc. — the cleanest signal for extra-time finishes
     altDetail: status.type.altDetail || '',
-    ...(Number.isFinite(status.intermissionSecondsRemaining)
+    ...(Number.isInteger(status.intermissionSecondsRemaining) &&
+    status.intermissionSecondsRemaining >= 0 &&
+    status.intermissionSecondsRemaining <= 60 * 60
       ? { intermissionSecondsRemaining: status.intermissionSecondsRemaining }
+      : {}),
+    ...(Number.isInteger(status.halftimeSecondsRemaining) &&
+    status.halftimeSecondsRemaining >= 0 &&
+    status.halftimeSecondsRemaining <= 30 * 60
+      ? { halftimeSecondsRemaining: status.halftimeSecondsRemaining }
       : {})
   };
 }

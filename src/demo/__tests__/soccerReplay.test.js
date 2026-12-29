@@ -118,7 +118,14 @@ describe('soccer replay: match states', () => {
 
   it('keeps halftime at the break and the second half at 45 minutes or later', () => {
     const halftime = timeline.keySteps.find(step => step.event.type.text === 'Halftime');
-    expect(statusAt(halftime.t).type.name).toBe('STATUS_HALFTIME');
+    const halftimeStatus = buildSoccerScoreboard(
+      fixture,
+      timeline,
+      halftime.t,
+      { ...options, speed: 10 },
+    ).events[0].status;
+    expect(halftimeStatus.type.name).toBe('STATUS_HALFTIME');
+    expect(halftimeStatus.halftimeSecondsRemaining).toBeGreaterThan(0);
     const second = timeline.keySteps.find(step => step.event.type.text.startsWith('Start 2nd Half'));
     expect(statusAt(second.t).clock).toBeGreaterThanOrEqual(2700);
   });

@@ -112,7 +112,9 @@ describe('football replay: game states', () => {
   it('shows halftime between the second and third quarter', () => {
     const halfIndex = timeline.steps.findIndex(step => step.play.type?.text === 'End of Half');
     const ms = timeline.steps[halfIndex].t;
-    expect(buildScoreboard(fixture, timeline, ms, options).events[0].status.type.name).toBe('STATUS_HALFTIME');
+    const status = buildScoreboard(fixture, timeline, ms, { ...options, speed: 10 }).events[0].status;
+    expect(status.type.name).toBe('STATUS_HALFTIME');
+    expect(status.halftimeSecondsRemaining).toBeGreaterThan(0);
   });
 
   it('ends exactly like the recorded final, and only then names a winner', () => {

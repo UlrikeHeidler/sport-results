@@ -9,6 +9,7 @@
 import {
   applyHeaderStatus, clone, lastIndexAtOrBefore, scheduledStatus, stripFinalOnlyFields, stripRecap, trimLabel,
 } from './replayCommon';
+import { getDemoHalftimeSecondsRemaining } from '../services/halftimeEstimate';
 
 export const SOCCER_PREGAME_MS = 2 * 60 * 1000;
 
@@ -133,11 +134,24 @@ const detailsAt = (details, timeline, ms, status) => {
   return details.filter(detail => eventClockValue(detail) <= reached);
 };
 
-export const buildSoccerScoreboard = (fixture, timeline, ms, { kickoffDate }) => {
+export const buildSoccerScoreboard = (fixture, timeline, ms, { kickoffDate, speed }) => {
   const board = clone(fixture.scoreboard);
   const event = board.events[0];
   const competition = event.competitions[0];
   const status = statusAt(timeline, ms, fixture.scoreboard.events[0].status);
+  const halftimeIndex = lastIndexAtOrBefore(timeline.keySteps, ms);
+  const halftimeSecondsRemaining = getDemoHalftimeSecondsRemaining(
+    timeline.keySteps,
+    halftimeIndex,
+    ms,
+    speed,
+    {
+      league: fixture.league,
+      seasonType: event.season,
+      status,
+    },
+  );
+  if (halftimeSecondsRemaining != null) status.halftimeSecondsRemaining = halftimeSecondsRemaining;
   const isFinal = status.type.state === 'post';
 
   event.date = kickoffDate;

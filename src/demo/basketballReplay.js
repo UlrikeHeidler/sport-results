@@ -12,6 +12,7 @@ import {
   stripFinalOnlyFields, stripRecap, trimLabel,
 } from './replayCommon';
 import { getPeriodLabel } from '../services/periodLabels';
+import { getDemoHalftimeSecondsRemaining } from '../services/halftimeEstimate';
 
 export const BASKETBALL_PREGAME_MS = 2 * 60 * 1000;
 
@@ -34,7 +35,9 @@ const statusAt = (timeline, index, fixtureStatus, league = 'nba') => {
   const period = Number(play.period?.number) || 1;
 
   if (play.type?.text === 'End Period') {
-    const halftime = period === 2 && league !== 'ncaaw';
+    const halftime = league === 'ncaam'
+      ? period === 1
+      : (league === 'nba' || league === 'ncaaw') && period === 2;
     const detail = halftime ? 'Halftime' : `End of ${periodName(league, period)}`;
     return {
       clock: 0, displayClock: '0.0', period,
@@ -83,12 +86,20 @@ const situationAt = (timeline, index, probabilityByPlay) => {
 const probabilityMap = fixture => new Map((fixture.summary.winprobability ?? [])
   .filter(item => item?.playId != null).map(item => [String(item.playId), item]));
 
-export const buildBasketballScoreboard = (fixture, timeline, ms, { kickoffDate }) => {
+export const buildBasketballScoreboard = (fixture, timeline, ms, { kickoffDate, speed }) => {
   const board = clone(fixture.scoreboard);
   const event = board.events[0];
   const competition = event.competitions[0];
   const index = basketballPlayedIndexAt(timeline, ms);
   const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, fixture.league);
+  const halftimeSecondsRemaining = getDemoHalftimeSecondsRemaining(
+    timeline.steps,
+    index,
+    ms,
+    speed,
+    { league: fixture.league, seasonType: event.season, status },
+  );
+  if (halftimeSecondsRemaining != null) status.halftimeSecondsRemaining = halftimeSecondsRemaining;
   const isFinal = status.type.state === 'post';
 
   event.date = kickoffDate;

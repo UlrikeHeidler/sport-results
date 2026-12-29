@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { formatGameTime, getStatusClass } from '../../services/gamePresentation';
 import { getLeagueColors, isGameOngoing, isGameFinal } from '../../services/gameUtils';
+import { fetchGameSummary } from '../../services/sportsApi';
+import {
+  formatHalftimeEstimate,
+  isHalftimeEstimateApplicable,
+  getHalftimeSecondsRemaining,
+} from '../../services/halftimeEstimate';
+import { AppError, ErrorSeverity, errorHandler } from '../../utils/errors';
 import { TeamLogo, TeamName, TeamRanking } from '../shared/TeamInfo';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
 import SeasonPhaseBadges from '../shared/SeasonPhaseBadges';
@@ -30,8 +37,58 @@ const BaseGameTile = ({
   onTeamClick
 }) => {
   const [showStandings, setShowStandings] = useState(false);
+  const [halftimeSummary, setHalftimeSummary] = useState(null);
+  const [halftimeNow, setHalftimeNow] = useState(Date.now);
+  const shouldEstimateHalftime = game?.status?.halftimeSecondsRemaining == null &&
+    isHalftimeEstimateApplicable(game);
+  const halftimeLeague = String(game?.league ?? '').toLowerCase();
+
+  useEffect(() => {
+    if (!shouldEstimateHalftime || !game?.id) return undefined;
+    let active = true;
+    let fetching = false;
+    let controller = null;
+    setHalftimeSummary(null);
+
+    const refreshHalftimeSummary = async () => {
+      if (fetching) return;
+      fetching = true;
+      controller = new AbortController();
+      try {
+        const summary = await fetchGameSummary(halftimeLeague, game.id, { signal: controller.signal });
+        if (active) setHalftimeSummary(summary);
+      } catch (error) {
+        if (active && !controller.signal.aborted && !(error instanceof AppError)) {
+          errorHandler.handleError(
+            error instanceof Error ? error : new Error(String(error)),
+            ErrorSeverity.LOW,
+            { context: 'BaseGameTile halftime estimate', gameId: game.id }
+          );
+        }
+      } finally {
+        fetching = false;
+      }
+    };
+
+    refreshHalftimeSummary();
+    const interval = setInterval(() => {
+      setHalftimeNow(Date.now());
+      refreshHalftimeSummary();
+    }, 30_000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      controller?.abort();
+    };
+  }, [game?.id, halftimeLeague, shouldEstimateHalftime]);
+
   const statusClass = getStatusClass(game.status || {});
   const timeDisplay = formatGameTime(game.date || new Date(), game.status || {}, game.league, game.seasonType);
+  const halftimeEstimate = gameTimeEstimate || formatHalftimeEstimate(
+    game.status?.halftimeSecondsRemaining
+      ?? getHalftimeSecondsRemaining(game, halftimeSummary, halftimeNow),
+    game
+  );
   const leagueColors = getLeagueColors(game.league || 'nfl');
   const isUnneeded = isUnneededSeriesGame(game);
   const isMovedToBottom = isGameFinal(game.status || {}) || isUnneeded;
@@ -320,7 +377,7 @@ const BaseGameTile = ({
 
       {(!isGameFinal(game.status) || game.status?.resultsPending) && (
         <div className="game-time">
-          {gameTimeEstimate || timeDisplay}
+          {halftimeEstimate || timeDisplay}
         </div>
       )}
 
