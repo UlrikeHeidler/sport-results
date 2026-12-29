@@ -1,6 +1,7 @@
 // Per-sport situation normalization helper
 import { detectPossession } from './detectPossession';
 import { getBasketballElapsedSeconds } from '../utils/basketballClock';
+import { getLeagueSport } from '../config/constants';
 
 /**
  * Normalize situation object for a given league
@@ -15,9 +16,10 @@ export function normalizeSituation(league, situation, competition, homeTeam, awa
   if (!situation || Object.keys(situation).length === 0) return null;
   //console.log(`#####Normalizing situation for league: ${league}`, situation);
   const ln = String(league).toLowerCase();
+  const sport = getLeagueSport(ln);
 
   // Football (college / nfl family)
-  if (ln.includes('football') || ln === 'fbs' || ln === 'fcs' || ln === 'nfl') {
+  if (sport === 'Football' || ln.includes('football')) {
     const homeTeamInfo = {
       id: homeTeam.team?.id ?? homeTeam.id,
       competitorId: homeTeam.id,
@@ -47,7 +49,7 @@ export function normalizeSituation(league, situation, competition, homeTeam, awa
   }
 
   // Baseball (MLB)
-  if (ln === 'mlb' || ln.includes('baseball')) {
+  if (sport === 'Baseball' || ln.includes('baseball')) {
     const detail = (competition.status?.type?.detail ?? '').toLowerCase();
     const halfInning = detail.includes('top') ? 'top'
                      : detail.includes('mid') ? 'middle'
@@ -73,7 +75,7 @@ export function normalizeSituation(league, situation, competition, homeTeam, awa
   }
 
   // Basketball
-  if (ln === 'nba' || ln === 'ncaaw' || ln === 'ncaam' || ln.includes('basketball')) {
+  if (sport === 'Basketball' || ln.includes('basketball')) {
     return {
       lastPlay: situation.lastPlay || null,
       time: getBasketballElapsedSeconds(ln, competition.status?.period, competition.status?.clock)
@@ -81,7 +83,7 @@ export function normalizeSituation(league, situation, competition, homeTeam, awa
   }
 
   // Hockey
-  if (ln === 'nhl' || ln.includes('hockey')) {
+  if (sport === 'Hockey' || ln.includes('hockey')) {
     // Build a timeline of main events (goals, penalties) from lastPlay and, if available, a play history
     const timeline = [];
     // If the API ever provides a play history, use it; otherwise, just use lastPlay
@@ -110,7 +112,7 @@ export function normalizeSituation(league, situation, competition, homeTeam, awa
   }
 
   // Soccer
-  if (ln === 'mls' || ln.includes('soccer')) {
+  if (sport === 'Soccer' || ln.includes('soccer')) {
     return {
       lastPlay: situation.lastPlay || null,
       period: situation.period || competition.status?.period || null,

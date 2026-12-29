@@ -1,3 +1,5 @@
+import { LEAGUE_PERIOD_FORMATS, LEAGUES_BY_SPORT } from '../config/constants';
+
 const ordinal = value => {
   const remainder100 = value % 100;
   if (remainder100 >= 11 && remainder100 <= 13) return `${value}th`;
@@ -29,39 +31,36 @@ export function getPeriodLabel(league, period, { short = false, halfInning, stat
   const statusDescription = statusText(status);
   const isShootout = /shootout|penalt|(?:^|[^a-z])so(?:$|[^a-z])|final[_/]so|final[_/]pen/.test(statusDescription);
   const inningOrdinal = ordinal(number);
+  const format = LEAGUE_PERIOD_FORMATS[sport];
 
-  if (['nfl', 'fbs', 'fcs'].includes(sport)) {
-    if (number <= 4) return short ? `Q${number}` : `${ordinal(number)} Quarter`;
-    const overtime = ordinal(number - 4);
-    return short ? (number === 5 ? 'OT' : `${number - 4}OT`) : `${overtime} Overtime`;
-  }
-
-  if (['nba', 'ncaam', 'ncaaw'].includes(sport)) {
-    const regulationPeriods = sport === 'ncaam' ? 2 : 4;
-    if (number <= regulationPeriods) {
-      if (sport === 'ncaam') return short ? `${number}H` : `${ordinal(number)} Half`;
+  if (
+    format?.unit === 'quarter' ||
+    (format?.unit === 'half' && LEAGUES_BY_SPORT.Basketball.includes(sport))
+  ) {
+    if (number <= format.regulationPeriods) {
+      if (format.unit === 'half') return short ? `${number}H` : `${ordinal(number)} Half`;
       return short ? `Q${number}` : `${ordinal(number)} Quarter`;
     }
-    const overtimeNumber = number - regulationPeriods;
+    const overtimeNumber = number - format.regulationPeriods;
     const overtime = ordinal(overtimeNumber);
     return short ? (overtimeNumber === 1 ? 'OT' : `${overtimeNumber}OT`) : `${overtime} Overtime`;
   }
 
-  if (['nhl', 'del', 'del2'].includes(sport)) {
-    if (number <= 3) return short ? `P${number}` : `${ordinal(number)} Period`;
+  if (format?.unit === 'period') {
+    if (number <= format.regulationPeriods) return short ? `P${number}` : `${ordinal(number)} Period`;
     if (number >= 5 && isShootout) return short ? 'SO' : 'Shootout';
     const seasonSlug = String(seasonType?.slug ?? '').toLowerCase();
     const isPostseason = seasonType?.type === 3 || /playoff|post-season/.test(seasonSlug);
-    if (!isPostseason && number === 4) return short ? 'OT' : 'Overtime';
-    if (!isPostseason && number === 5) return short ? 'SO' : 'Shootout';
-    const overtimeNumber = number - 3;
+    if (!isPostseason && number === format.regulationPeriods + 1) return short ? 'OT' : 'Overtime';
+    if (!isPostseason && number === format.regulationPeriods + 2) return short ? 'SO' : 'Shootout';
+    const overtimeNumber = number - format.regulationPeriods;
     const overtime = ordinal(overtimeNumber);
     return short
       ? (overtimeNumber === 1 ? 'OT' : `${overtimeNumber}OT`)
       : `${overtime} Overtime`;
   }
 
-  if (['mlb', 'wbc', 'llws'].includes(sport)) {
+  if (format?.unit === 'inning') {
     const inning = `${inningOrdinal}${short ? '' : ' Inning'}`;
     if (halfInning === 'top' || halfInning === 'bottom') {
       const half = halfInning === 'top' ? 'Top' : 'Bottom';
@@ -70,10 +69,7 @@ export function getPeriodLabel(league, period, { short = false, halfInning, stat
     return inning;
   }
 
-  if ([
-    'mls', 'bundesliga1', 'bundesliga2', 'bl3', 'dfb_pokal', 'ucl',
-    'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro',
-  ].includes(sport)) {
+  if (LEAGUES_BY_SPORT.Soccer.includes(sport)) {
     if (number >= 5) return short ? 'PK' : 'Penalty Shootout';
     if (number <= 2) return short ? `${number}H` : `${ordinal(number)} Half`;
     if (number === 3) return short ? 'ET1' : '1st Extra Time';

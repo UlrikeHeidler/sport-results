@@ -13,6 +13,7 @@ import {
 } from './replayCommon';
 import { getPeriodLabel } from '../services/periodLabels';
 import { getDemoHalftimeSecondsRemaining } from '../services/halftimeEstimate';
+import { HALFTIME_RULES } from '../config/constants';
 
 export const BASKETBALL_PREGAME_MS = 2 * 60 * 1000;
 
@@ -35,9 +36,8 @@ const statusAt = (timeline, index, fixtureStatus, league = 'nba') => {
   const period = Number(play.period?.number) || 1;
 
   if (play.type?.text === 'End Period') {
-    const halftime = league === 'ncaam'
-      ? period === 1
-      : (league === 'nba' || league === 'ncaaw') && period === 2;
+    const halftime = Object.hasOwn(HALFTIME_RULES, league) &&
+      HALFTIME_RULES[league].period === period;
     const detail = halftime ? 'Halftime' : `End of ${periodName(league, period)}`;
     return {
       clock: 0, displayClock: '0.0', period,

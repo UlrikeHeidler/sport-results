@@ -1,3 +1,5 @@
+import { SHARED_TEAM_ID_FAMILIES } from '../config/constants';
+
 /**
  * Team keys: how a team is identified for the favorite / hidden team settings.
  *
@@ -16,10 +18,9 @@
  * Keys used to be `${league}${teamId}` (for example `ucl132`). Those are still understood: see
  * normalizeTeamKey.
  */
-export const TEAM_SCOPES = {
-  soccer: ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls'],
-  cfb: ['fbs', 'fcs'],
-};
+export const TEAM_SCOPES = Object.fromEntries(
+  SHARED_TEAM_ID_FAMILIES.map(({ scope, leagues }) => [scope, leagues])
+);
 
 // league -> shared scope. Object.create(null) so API-supplied league names like "__proto__" or
 // "constructor" can never resolve to something inherited.

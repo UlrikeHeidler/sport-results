@@ -1,7 +1,11 @@
 import React, { useMemo, useEffect, useRef, useState } from 'react';
 import GameTile from '../game-tiles/GameTileFactory';
 import { useGameDetail } from '../../hooks/useGameDetail';
-import { isGameOngoing, ESPN_STANDINGS_LEAGUES } from '../../config/constants';
+import {
+  isGameOngoing,
+  ESPN_STANDINGS_LEAGUES,
+  DETAIL_CONTENT_LEAGUES,
+} from '../../config/constants';
 import EspnStandingsPopup from '../shared/EspnStandingsPopup';
 import TeamSchedulePopup from '../shared/TeamSchedulePopup';
 import { getScheduleLeagues } from '../../services/teamSchedule';
@@ -17,13 +21,7 @@ import { getBasketballTimeoutCounts } from '../../utils/basketballTimeouts';
 import { getGameHeaderConditions } from '../../utils/gameConditions';
 import './DetailPane.css';
 
-const FOOTBALL_LEAGUES  = new Set(['nfl', 'fbs', 'fcs']);
-const BASEBALL_LEAGUES  = new Set(['mlb', 'wbc', 'llws']);
-const HOCKEY_LEAGUES    = new Set(['nhl']);
-const BASKETBALL_LEAGUES = new Set(['nba', 'ncaam', 'ncaaw']);
-const SOCCER_LEAGUES    = new Set([
-  'mls', 'bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world', 'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro',
-]);
+const hasDetailContent = (sport, league) => DETAIL_CONTENT_LEAGUES[sport].includes(league);
 
 function DetailContent({ game, data, loading, error }) {
   if (loading && !data) {
@@ -38,11 +36,11 @@ function DetailContent({ game, data, loading, error }) {
 
   //console.log('DetailContent', { league, data });
 
-  if (FOOTBALL_LEAGUES.has(league))   return <FootballDetailContent data={data} game={game} />;
-  if (BASEBALL_LEAGUES.has(league))   return <BaseballDetailContent data={data} game={game} />;
-  if (HOCKEY_LEAGUES.has(league))     return <HockeyDetailContent data={data} game={game} />;
-  if (BASKETBALL_LEAGUES.has(league)) return <BasketballDetailContent data={data} game={game} />;
-  if (SOCCER_LEAGUES.has(league))     return <SoccerDetailContent data={data} game={game} />;
+  if (hasDetailContent('Football', league)) return <FootballDetailContent data={data} game={game} />;
+  if (hasDetailContent('Baseball', league)) return <BaseballDetailContent data={data} game={game} />;
+  if (hasDetailContent('Hockey', league)) return <HockeyDetailContent data={data} game={game} />;
+  if (hasDetailContent('Basketball', league)) return <BasketballDetailContent data={data} game={game} />;
+  if (hasDetailContent('Soccer', league)) return <SoccerDetailContent data={data} game={game} />;
 
   return <div className="detail-error">No detail view available for {league.toUpperCase()}</div>;
 }
@@ -84,19 +82,19 @@ const DetailPane = ({
   const league = (synchronizedGame.league || '').toLowerCase();
   const standingsEnabled = Object.hasOwn(ESPN_STANDINGS_LEAGUES, league);
   const scheduleSupported = getScheduleLeagues(league).length > 0;
-  const footballTimeouts = FOOTBALL_LEAGUES.has(league)
+  const footballTimeouts = hasDetailContent('Football', league)
     ? getFootballTimeoutsRemaining(data, synchronizedGame)
     : null;
   const footballTimeoutTotal = getFootballTimeoutTotal(
     league,
     data?.header?.competitions?.[0]?.status?.period ?? synchronizedGame.status?.period ?? 0,
   );
-  const timeoutCounts = FOOTBALL_LEAGUES.has(league)
+  const timeoutCounts = hasDetailContent('Football', league)
     ? footballTimeouts && {
         home: { remaining: footballTimeouts.home, total: footballTimeoutTotal },
         away: { remaining: footballTimeouts.away, total: footballTimeoutTotal },
       }
-    : BASKETBALL_LEAGUES.has(league)
+    : hasDetailContent('Basketball', league)
       ? getBasketballTimeoutCounts(data, synchronizedGame)
       : null;
   const gameWithRecords = {

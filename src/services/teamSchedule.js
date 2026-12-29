@@ -13,18 +13,12 @@
  * Everything from ESPN is validated and bounded; nothing is rendered as markup.
  */
 
-import { API_ENDPOINTS } from '../config/constants';
+import { API_ENDPOINTS, SHARED_TEAM_ID_FAMILIES } from '../config/constants';
 import { requestCachedJson } from './cachedJson';
 import { ApiError, isAbortError } from '../utils/errors';
 import { safeImageUrl } from '../utils/safeUrl';
 
 export const SCHEDULE_COUNT = 5;
-
-/** Competitions whose team ids are shared, so a team's games in all of them belong together. */
-const SHARED_ID_FAMILIES = [
-  // The women's World Cup (fifa_wwc) is not here: women's national teams have their own ids.
-  ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'mls', 'fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro'],
-];
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,24}$/;
 const MAX_EVENTS_PER_RESPONSE = 500;
@@ -43,13 +37,18 @@ const getBaseUrl = league => {
 export const getScheduleLeagues = (league) => {
   const key = String(league ?? '').toLowerCase();
   if (!getBaseUrl(key)) return [];
-  return SHARED_ID_FAMILIES.find(family => family.includes(key)) ?? [key];
+  const sharedFamily = SHARED_TEAM_ID_FAMILIES.find(family =>
+    family.scheduleSport && family.leagues.includes(key)
+  );
+  return sharedFamily?.leagues ?? [key];
 };
 
 export const canShowTeamSchedule = (league, teamId) =>
   getScheduleLeagues(league).length > 0 && SAFE_ID.test(String(teamId ?? ''));
 
-const isSoccerFamily = league => SHARED_ID_FAMILIES.some(family => family.includes(league));
+const isSoccerFamily = league => SHARED_TEAM_ID_FAMILIES.some(family =>
+  family.scheduleSport === 'Soccer' && family.leagues.includes(league)
+);
 
 const buildUrls = (league, teamId) => {
   const base = `${getBaseUrl(league)}/teams/${encodeURIComponent(teamId)}/schedule?lang=en`;

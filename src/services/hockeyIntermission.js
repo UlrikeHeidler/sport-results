@@ -1,6 +1,7 @@
 import { getPeriodLabel } from './periodLabels';
+import { LEAGUE_PERIOD_FORMATS } from '../config/constants';
 
-const ESTIMATED_INTERMISSION_MS = 17 * 60 * 1000;
+const ESTIMATED_INTERMISSION_MS = LEAGUE_PERIOD_FORMATS.nhl.intermissionSeconds * 1000;
 const MAX_REASONABLE_PERIOD_END_AGE_MS = 2 * 60 * 60 * 1000;
 
 const isNhl = league => String(league ?? '').toLowerCase() === 'nhl';

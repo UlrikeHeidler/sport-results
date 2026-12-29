@@ -333,6 +333,98 @@ export const LEAGUE_INFO = {
   }
 };
 
+const groupLeaguesBySport = leagues => Object.entries(leagues).reduce((groups, [league, info]) => {
+  (groups[info.sport] ??= []).push(league);
+  return groups;
+}, {});
+
+/** Canonical league membership derived from LEAGUE_INFO, for shared sport-level behavior. */
+export const LEAGUES_BY_SPORT = groupLeaguesBySport(LEAGUE_INFO);
+
+const periodFormatsFor = (leagues, format) => Object.fromEntries(
+  leagues.map(league => [league, { ...format }])
+);
+
+/** Regulation period layouts and standard intermission lengths, keyed by supported league. */
+export const LEAGUE_PERIOD_FORMATS = {
+  ...periodFormatsFor(LEAGUES_BY_SPORT.Football, {
+    unit: 'quarter',
+    regulationPeriods: 4,
+    periodSeconds: 15 * 60,
+  }),
+  ...periodFormatsFor(LEAGUES_BY_SPORT.Hockey, {
+    unit: 'period',
+    regulationPeriods: 3,
+    periodSeconds: 20 * 60,
+    intermissionSeconds: 17 * 60,
+  }),
+  ...periodFormatsFor(LEAGUES_BY_SPORT.Baseball, {
+    unit: 'inning',
+    regulationPeriods: 9,
+  }),
+  ...periodFormatsFor(LEAGUES_BY_SPORT.Soccer, {
+    unit: 'half',
+    regulationPeriods: 2,
+    periodSeconds: 45 * 60,
+  }),
+  nba: { unit: 'quarter', regulationPeriods: 4, periodSeconds: 12 * 60, overtimeSeconds: 5 * 60 },
+  ncaaw: { unit: 'quarter', regulationPeriods: 4, periodSeconds: 10 * 60, overtimeSeconds: 5 * 60 },
+  ncaam: { unit: 'half', regulationPeriods: 2, periodSeconds: 20 * 60, overtimeSeconds: 5 * 60 },
+};
+
+/** Explicitly leagues with a reliable halftime marker and a configured typical duration. */
+export const HALFTIME_RULES = {
+  ...Object.fromEntries(
+    LEAGUES_BY_SPORT.Soccer
+      .filter(league => league !== 'bl3')
+      .map(league => [league, {
+        period: 1,
+        durationSeconds: 15 * 60,
+        endPlayType: 'Halftime',
+      }])
+  ),
+  nfl: {
+    period: 2,
+    durationSeconds: 13 * 60,
+    superBowlDurationSeconds: 30 * 60,
+    endPlayType: 'End of Half',
+  },
+  fbs: { period: 2, durationSeconds: 20 * 60, endPlayType: 'End of Half' },
+  fcs: { period: 2, durationSeconds: 20 * 60, endPlayType: 'End of Half' },
+  nba: { period: 2, durationSeconds: 15 * 60, endPlayType: 'End Period' },
+  ncaaw: { period: 2, durationSeconds: 15 * 60, endPlayType: 'End Period' },
+  ncaam: { period: 1, durationSeconds: 15 * 60, endPlayType: 'End Period' },
+};
+
+export const DETAIL_CONTENT_LEAGUES = {
+  Football: LEAGUES_BY_SPORT.Football,
+  Baseball: LEAGUES_BY_SPORT.Baseball,
+  Hockey: ['nhl'],
+  Basketball: LEAGUES_BY_SPORT.Basketball,
+  Soccer: LEAGUES_BY_SPORT.Soccer.filter(league => league !== 'bl3'),
+};
+
+export const MAX_HALFTIME_DURATION_SECONDS = Math.max(
+  ...Object.values(HALFTIME_RULES).flatMap(rule => [
+    rule.durationSeconds,
+    rule.superBowlDurationSeconds ?? 0,
+  ])
+);
+
+/**
+ * Team ID namespaces shared across leagues. `scheduleSport` is set only when team schedules can
+ * also be combined across the family; college football shares team keys but schedule requests stay
+ * league-specific.
+ */
+export const SHARED_TEAM_ID_FAMILIES = [
+  {
+    scope: 'soccer',
+    scheduleSport: 'Soccer',
+    leagues: ['bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'mls', 'fifa_world', 'uefa_nations', 'wcq_uefa', 'uefa_euro'],
+  },
+  { scope: 'cfb', leagues: ['fbs', 'fcs'] },
+];
+
 // One colour palette per sport, shared by all of its leagues so they cannot drift apart. The league
 // pill, tile border and badges are drawn in `primary`. Each palette is the one of the sport's main
 // league, and every league gets its own copy (`{ ...THEME }`), so changing one can never change another.
@@ -520,6 +612,12 @@ export const getLeagueColors = (league) => {
 export const getLeagueInfo = (league) => {
   const key = typeof league === 'string' ? league.toLowerCase() : '';
   return Object.hasOwn(LEAGUE_INFO, key) ? LEAGUE_INFO[key] : LEAGUE_INFO.nfl;
+};
+
+/** The sport of a known league, or null when the key is not in the application config. */
+export const getLeagueSport = league => {
+  const key = typeof league === 'string' ? league.toLowerCase() : '';
+  return Object.hasOwn(LEAGUE_INFO, key) ? LEAGUE_INFO[key].sport : null;
 };
 
 // The info of a known league, or null. Unlike getLeagueInfo there is no fallback to another league,

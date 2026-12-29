@@ -1,4 +1,5 @@
 import { getPeriodLabel } from './periodLabels';
+import { MAX_HALFTIME_DURATION_SECONDS } from '../config/constants';
 
 /**
  * Map ESPN live state/status code to a human-readable label
@@ -82,7 +83,7 @@ export function normalizeStatus(status) {
       : {}),
     ...(Number.isInteger(status.halftimeSecondsRemaining) &&
     status.halftimeSecondsRemaining >= 0 &&
-    status.halftimeSecondsRemaining <= 30 * 60
+    status.halftimeSecondsRemaining <= MAX_HALFTIME_DURATION_SECONDS
       ? { halftimeSecondsRemaining: status.halftimeSecondsRemaining }
       : {})
   };

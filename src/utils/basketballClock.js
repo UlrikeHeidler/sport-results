@@ -1,19 +1,23 @@
 // Basketball game-clock helpers shared by the live situation and the win-probability history,
 // so both put points on the same elapsed-time axis.
+import { LEAGUE_PERIOD_FORMATS } from '../config/constants';
 
-const OVERTIME_SECONDS = 5 * 60;
 const MAX_PERIOD = 20; // guards against absurd values from a malformed payload
 
-// Regulation layout per league: NBA 4x12, NCAA women 4x10, NCAA men 2x20 (halves).
-const LAYOUTS = {
-  nba: { periods: 4, seconds: 12 * 60 },
-  ncaaw: { periods: 4, seconds: 10 * 60 },
-  ncaam: { periods: 2, seconds: 20 * 60 },
-};
-const DEFAULT_LAYOUT = LAYOUTS.nba;
+const getConfiguredLayout = format => ({
+  periods: format.regulationPeriods,
+  seconds: format.periodSeconds,
+});
+const DEFAULT_LAYOUT = getConfiguredLayout(LEAGUE_PERIOD_FORMATS.nba);
 
-export const getBasketballLayout = (league) =>
-  LAYOUTS[String(league ?? '').toLowerCase()] ?? DEFAULT_LAYOUT;
+export const getBasketballLayout = league => {
+  const format = LEAGUE_PERIOD_FORMATS[String(league ?? '').toLowerCase()];
+  return format?.overtimeSeconds ? getConfiguredLayout(format) : DEFAULT_LAYOUT;
+};
+
+const getOvertimeSeconds = league =>
+  LEAGUE_PERIOD_FORMATS[String(league ?? '').toLowerCase()]?.overtimeSeconds ??
+  LEAGUE_PERIOD_FORMATS.nba.overtimeSeconds;
 
 const CLOCK_MINUTES_SECONDS = /^(\d{1,3}):(\d{1,2})(?:\.\d{1,3})?$/;
 const CLOCK_SECONDS_ONLY = /^\d{1,4}(?:\.\d{1,3})?$/;
@@ -42,15 +46,16 @@ export const parseClockSeconds = (value) => {
  */
 export const getBasketballElapsedSeconds = (league, period, secondsLeft) => {
   const { periods, seconds } = getBasketballLayout(league);
+  const overtimeSeconds = getOvertimeSeconds(league);
   const periodNumber = Number.isInteger(Number(period))
     ? Math.min(Math.max(Number(period), 1), MAX_PERIOD)
     : 1;
   const isOvertime = periodNumber > periods;
-  const periodLength = isOvertime ? OVERTIME_SECONDS : seconds;
+  const periodLength = isOvertime ? overtimeSeconds : seconds;
   const left = parseClockSeconds(secondsLeft) ?? periodLength;
   const clamped = Math.min(left, periodLength);
   const before = isOvertime
-    ? periods * seconds + (periodNumber - periods - 1) * OVERTIME_SECONDS
+    ? periods * seconds + (periodNumber - periods - 1) * overtimeSeconds
     : (periodNumber - 1) * seconds;
   return before + (periodLength - clamped);
 };

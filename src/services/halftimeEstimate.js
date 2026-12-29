@@ -1,11 +1,6 @@
 import { getPeriodLabel } from './periodLabels';
+import { HALFTIME_RULES } from '../config/constants';
 
-const SOCCER_LEAGUES = new Set([
-  'bundesliga1', 'bundesliga2', 'dfb_pokal', 'ucl', 'fifa_world',
-  'fifa_wwc', 'uefa_nations', 'wcq_uefa', 'uefa_euro', 'mls',
-]);
-const FOOTBALL_LEAGUES = new Set(['nfl', 'fbs', 'fcs']);
-const BASKETBALL_LEAGUES = new Set(['nba', 'ncaam', 'ncaaw']);
 const MAX_HALFTIME_AGE_MS = 2 * 60 * 60 * 1000;
 
 const leagueOf = game => String(game?.league ?? '').toLowerCase();
@@ -13,32 +8,26 @@ const statusTypeOf = status => status?.type?.name ?? status?.type;
 const playOf = step => step?.play ?? step?.event ?? step?.entry?.play;
 const periodOf = play => Number(play?.period?.number);
 const typeOf = play => String(play?.type?.text ?? '').toLowerCase();
+const getHalftimeRule = league => Object.hasOwn(HALFTIME_RULES, league)
+  ? HALFTIME_RULES[league]
+  : null;
 
 export const getHalftimeDurationSeconds = game => {
   const league = leagueOf(game);
-  if (SOCCER_LEAGUES.has(league)) return 15 * 60;
-  if (FOOTBALL_LEAGUES.has(league)) {
-    return league === 'nfl' && /super bowl/i.test(String(game?.seasonType?.headline ?? ''))
-      ? 30 * 60
-      : league === 'nfl' ? 13 * 60 : 20 * 60;
-  }
-  if (BASKETBALL_LEAGUES.has(league)) return 15 * 60;
-  return null;
-};
-
-const halftimePeriod = league => {
-  if (SOCCER_LEAGUES.has(league)) return 1;
-  if (FOOTBALL_LEAGUES.has(league)) return 2;
-  if (league === 'ncaam') return 1;
-  if (league === 'nba' || league === 'ncaaw') return 2;
-  return null;
+  const rule = getHalftimeRule(league);
+  if (!rule) return null;
+  return rule.superBowlDurationSeconds &&
+    /super bowl/i.test(String(game?.seasonType?.headline ?? ''))
+    ? rule.superBowlDurationSeconds
+    : rule.durationSeconds;
 };
 
 export const isHalftimeEstimateApplicable = game => {
   const league = leagueOf(game);
+  const rule = getHalftimeRule(league);
   return statusTypeOf(game?.status) === 'STATUS_HALFTIME' &&
     !(game.status.completed ?? game.status.type?.completed) &&
-    halftimePeriod(league) === Number(game.status.period);
+    rule?.period === Number(game.status.period);
 };
 
 const summaryPlays = summary => {
@@ -55,14 +44,10 @@ const summaryPlays = summary => {
 };
 
 const isHalftimeEnd = (play, league) => {
-  const type = typeOf(play);
-  const period = periodOf(play);
-  if (SOCCER_LEAGUES.has(league)) return type === 'halftime' && period === 1;
-  if (FOOTBALL_LEAGUES.has(league)) return type === 'end of half' && period === 2;
-  if (BASKETBALL_LEAGUES.has(league)) {
-    return type === 'end period' && period === halftimePeriod(league);
-  }
-  return false;
+  const rule = getHalftimeRule(league);
+  return Boolean(rule) &&
+    typeOf(play) === rule.endPlayType.toLowerCase() &&
+    periodOf(play) === rule.period;
 };
 
 /** Estimate the live halftime remainder from the provider's actual halftime-end play timestamp. */
