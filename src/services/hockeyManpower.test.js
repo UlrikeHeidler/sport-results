@@ -42,6 +42,42 @@ describe('getHockeyManpower', () => {
     expect(result.timeRemaining).toBeNull();
   });
 
+  it('does not reduce manpower for matching major penalties assessed at the same time', () => {
+    expect(getHockeyManpower(
+      [
+        penalty('tb', '10:00', '5', 'Major'),
+        penalty('car', '10:00', '5', 'Major'),
+      ],
+      game({ period: 2, displayClock: '9:30' }),
+    )).toBeNull();
+  });
+
+  it('counts an additional penalty alongside coincidental major penalties', () => {
+    expect(getHockeyManpower(
+      [
+        penalty('tb', '10:00', '5', 'Major'),
+        penalty('car', '10:00', '5', 'Major'),
+        penalty('tb', '10:00'),
+      ],
+      game({ period: 2, displayClock: '9:30' }),
+    )).toMatchObject({
+      powerPlay: true,
+      powerPlayTeamId: 'car',
+      timeRemaining: '1:30',
+      manpower: '5-on-4',
+    });
+  });
+
+  it('does not treat major penalties at different times as coincidental', () => {
+    expect(getHockeyManpower(
+      [
+        penalty('tb', '10:00', '5', 'Major'),
+        penalty('car', '9:59', '5', 'Major'),
+      ],
+      game({ period: 2, displayClock: '9:30' }),
+    )).toMatchObject({ powerPlay: false, manpower: '4-on-4' });
+  });
+
   it('reports a 4-on-3 power play when penalties overlap unevenly', () => {
     expect(getHockeyManpower(
       [

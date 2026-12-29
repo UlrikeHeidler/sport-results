@@ -37,6 +37,8 @@ const isGoal = play =>
 const penaltyCanEndOnGoal = penalty =>
   !/major|match|misconduct/.test(penalty.penaltyType);
 
+const isMajorPenalty = penalty => /major/.test(penalty.penaltyType);
+
 /**
  * Estimates active hockey manpower from ESPN's penalty and goal play-by-play. The estimate uses
  * penalty assessments and game clock, so it is intentionally omitted when the clock is unreadable.
@@ -78,8 +80,9 @@ export const getHockeyManpower = (plays, game) => {
 
     if (isGoal(play)) {
       const scoringTeamId = String(play.team?.id ?? '');
-      const homePenalties = penalties.filter(penalty => penalty.teamId === String(homeId));
-      const awayPenalties = penalties.filter(penalty => penalty.teamId === String(awayId));
+      const activePenalties = penalties.filter(penalty => !penalty.coincidental);
+      const homePenalties = activePenalties.filter(penalty => penalty.teamId === String(homeId));
+      const awayPenalties = activePenalties.filter(penalty => penalty.teamId === String(awayId));
       const serving = scoringTeamId === String(homeId)
         ? homePenalties.length < awayPenalties.length
           ? awayPenalties
@@ -105,14 +108,29 @@ export const getHockeyManpower = (plays, game) => {
       duration != null &&
       [String(homeId), String(awayId)].includes(penalizedTeamId)
     ) {
-      penalties.push({
+      const penalty = {
         teamId: penalizedTeamId,
         duration,
+        startTime: time,
         endTime: time + duration,
         penaltyType: String(play.type?.penaltyType ?? '').toLowerCase(),
         doubleMinor: /double/.test(String(play.type?.penaltyType ?? '').toLowerCase()),
         firstSegmentEnd: time + 2 * 60,
-      });
+        coincidental: false,
+      };
+      // ESPN has no coincidental flag; matching same-clock major penalties are fight-major pairs.
+      const matchingMajor = isMajorPenalty(penalty) && penalties.find(activePenalty =>
+        !activePenalty.coincidental &&
+        activePenalty.teamId !== penalizedTeamId &&
+        activePenalty.startTime === time &&
+        activePenalty.duration === duration &&
+        isMajorPenalty(activePenalty)
+      );
+      if (matchingMajor) {
+        penalty.coincidental = true;
+        matchingMajor.coincidental = true;
+      }
+      penalties.push(penalty);
     }
   }
 
@@ -120,8 +138,9 @@ export const getHockeyManpower = (plays, game) => {
     if (penalties[index].endTime <= now) penalties.splice(index, 1);
   }
 
-  const homePenaltyCount = penalties.filter(penalty => penalty.teamId === String(homeId)).length;
-  const awayPenaltyCount = penalties.filter(penalty => penalty.teamId === String(awayId)).length;
+  const activePenalties = penalties.filter(penalty => !penalty.coincidental);
+  const homePenaltyCount = activePenalties.filter(penalty => penalty.teamId === String(homeId)).length;
+  const awayPenaltyCount = activePenalties.filter(penalty => penalty.teamId === String(awayId)).length;
   const baseSkaters = period > 3 && !isPostseason ? 3 : 5;
   const homeSkaters = Math.max(3, baseSkaters - Math.min(homePenaltyCount, 2));
   const awaySkaters = Math.max(3, baseSkaters - Math.min(awayPenaltyCount, 2));
@@ -142,7 +161,10 @@ export const getHockeyManpower = (plays, game) => {
     : `${homeSkaters}-on-${awaySkaters}`;
   const nextExpiry = powerPlaySide
     ? penalties
-      .filter(penalty => penalty.teamId === (powerPlaySide === 'home' ? String(awayId) : String(homeId)))
+      .filter(penalty =>
+        !penalty.coincidental &&
+        penalty.teamId === (powerPlaySide === 'home' ? String(awayId) : String(homeId))
+      )
       .sort((a, b) => a.endTime - b.endTime)[0]
     : null;
   const secondsRemaining = nextExpiry ? Math.max(0, Math.ceil(nextExpiry.endTime - now)) : null;
