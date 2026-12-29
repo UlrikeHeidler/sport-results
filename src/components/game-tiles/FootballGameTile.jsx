@@ -39,9 +39,25 @@ const FootballGameTile = (props) => {
 
   const renderAdditionalInfo = (game) => {
     const situation = game.situation;
-    if (!situation) {
+    const isHalftime = /halftime/i.test(game.status?.type ?? '');
+    if (!situation && !isHalftime) {
       debug('No situation data for game:', game.id);
       return null;
+    }
+
+    if (isHalftime) {
+      return (
+        <div className="football-info compact">
+          <div className="compact-row">
+            <div className="compact-status" role="status">Halftime</div>
+          </div>
+          <div className="compact-row">
+            <div className="field-display compact-field">
+              <div className="field-line compact-line" />
+            </div>
+          </div>
+        </div>
+      );
     }
 
     const down = situation.down ?? null;

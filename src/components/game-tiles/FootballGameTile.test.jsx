@@ -23,11 +23,19 @@ describe('FootballGameTile', () => {
     expect(container.querySelector('.ball-marker')).not.toBeNull();
   });
 
-  it('shows Halftime and no ball marker at halftime', () => {
+  it('shows only the halftime status at halftime, hiding stale field and possession data', () => {
     const { container } = renderTile(game({ down: 1, possessionWhich: 'home' }, { type: 'STATUS_HALFTIME', state: 'in', completed: false }));
     expect(container.querySelector('.compact-status').textContent).toBe('Halftime');
-    expect(container.querySelector('.ball-marker')).toBeNull();
+    expect(container.querySelector('.down-display')).toBeNull();
     expect(container.querySelector('.field-line')).not.toBeNull();
+    expect(container.querySelector('.ball-marker')).toBeNull();
+  });
+
+  it('shows halftime status even when situation data is missing', () => {
+    const { container } = renderTile(game(null, { type: 'STATUS_HALFTIME', state: 'in', completed: false }));
+    expect(container.querySelector('.compact-status').textContent).toBe('Halftime');
+    expect(container.querySelector('.field-line')).not.toBeNull();
+    expect(container.querySelector('.ball-marker')).toBeNull();
   });
 
   it('keeps the field and replaces invalid down and distance with kickoff context', () => {
