@@ -27,6 +27,14 @@ const setup = (settings = DEFAULT_SETTINGS) => {
 };
 
 describe('Settings favorite teams', () => {
+  it('saves the favorite-team-only display preference', () => {
+    const { onSettingsChange } = setup();
+    fireEvent.click(screen.getByLabelText('Show only games with favorite teams'));
+    fireEvent.click(screen.getByText('Save Settings'));
+
+    expect(onSettingsChange.mock.calls[0][0].showFavoriteTeamsOnly).toBe(true);
+  });
+
   it('saves a selected team as favorite and remembers its name', () => {
     const { onSettingsChange, favorites } = setup();
     fireEvent.click(within(favorites).getByLabelText('Chicago Bulls (NBA)'));

@@ -221,6 +221,14 @@ const Settings = ({
             <label className="display-option">
               <input
                 type="checkbox"
+                checked={localSettings.showFavoriteTeamsOnly === true}
+                onChange={() => toggleSetting('showFavoriteTeamsOnly')}
+              />
+              <span>Show only games with favorite teams</span>
+            </label>
+            <label className="display-option">
+              <input
+                type="checkbox"
                 checked={localSettings.darkMode}
                 onChange={() => toggleSetting('darkMode')}
               />

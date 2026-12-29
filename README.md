@@ -41,6 +41,8 @@ findings and is not used as a blocking CI gate.
 
 Supported leagues: NFL, FBS, FCS (College Football), NHL, DEL, DEL2, MLB, WBC (World Baseball Classic), NBA, NCAAM, NCAAW, MLS, Bundesliga 1 & 2, 3. Liga, DFB-Pokal, UEFA Champions League, and FIFA World Cup. Most leagues use ESPN's public API; 3. Liga, DEL, and DEL2 use [OpenLigaDB](https://www.openligadb.de/) under ODbL 1.0. OpenLigaDB access is disabled by default and must be explicitly enabled in Settings; the opt-in is stored in a cookie. On startup, the app requests data once for each selected OpenLigaDB league; subsequent OpenLigaDB requests are limited to one per minute globally.
 
+Favorite teams can be selected in Settings. Use the favorite-only view option there on smaller screens, or the Favorites switch in the compact header on larger screens, to filter the current games to those teams.
+
 Contributing
 - Pull requests are welcome if you want to help harden pieces of this project.
 - If you submit changes, please note whether they are refactors, bug fixes, or attempts to make the project production-ready.

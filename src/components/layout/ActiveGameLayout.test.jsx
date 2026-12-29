@@ -40,6 +40,8 @@ const makeProps = (overrides = {}) => ({
     selectedLeagues: ['NHL'],
     refreshInterval: 30,
     colorCoding: true,
+    showFavoriteTeamsOnly: false,
+    favoriteTeams: [],
   },
   loading: false,
   error: null,
@@ -79,6 +81,50 @@ describe('ActiveGameLayout', () => {
 
     expect(screen.getByTestId('detail-pane')).toHaveTextContent('one');
     expect(screen.getByTestId('game-tile')).toHaveTextContent('two');
+  });
+
+  it('shows only favorite-team games when favorite view is enabled', () => {
+    const favoriteGame = {
+      ...game('favorite'),
+      homeTeam: { ...game('favorite').homeTeam, id: 'team-one' }
+    };
+    const otherGame = game('other');
+
+    render(<ActiveGameLayout {...makeProps({
+      filteredGames: [otherGame, favoriteGame],
+      settings: {
+        ...makeProps().settings,
+        showFavoriteTeamsOnly: true,
+        favoriteTeams: ['nhlteam-one']
+      }
+    })} />);
+
+    expect(screen.getByTestId('game-tile')).toHaveTextContent('favorite');
+    expect(screen.queryByText('other')).not.toBeInTheDocument();
+  });
+
+  it('shows a distinct empty state when favorite view has no selected teams', () => {
+    render(<ActiveGameLayout {...makeProps({
+      settings: { ...makeProps().settings, showFavoriteTeamsOnly: true }
+    })} />);
+
+    expect(screen.getByText('Choose favorite teams')).toBeInTheDocument();
+    expect(screen.getByText('Add teams in Settings to see their games together here.')).toBeInTheDocument();
+    expect(screen.queryByText('No games scheduled')).not.toBeInTheDocument();
+  });
+
+  it('shows a distinct empty state when selected favorites have no matching games', () => {
+    render(<ActiveGameLayout {...makeProps({
+      filteredGames: [game('other')],
+      settings: {
+        ...makeProps().settings,
+        showFavoriteTeamsOnly: true,
+        favoriteTeams: ['nhlteam-one']
+      }
+    })} />);
+
+    expect(screen.getByText('No favorite-team games')).toBeInTheDocument();
+    expect(screen.queryByTestId('game-tile')).not.toBeInTheDocument();
   });
 
   it.each(['BL3', 'DEL', 'DEL2'])(

@@ -140,6 +140,17 @@ describe('App', () => {
       expect(screen.queryByText('Live Sports Results')).not.toBeInTheDocument();
     });
 
+    it('toggles favorite-team-only mode from the compact header', () => {
+      render(<App />);
+
+      const toggle = screen.getByRole('switch', { name: 'Favorites' });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+      fireEvent.click(toggle);
+
+      expect(screen.getByRole('switch', { name: 'Favorites' })).toHaveAttribute('aria-checked', 'true');
+      expect(captured.layout.settings.showFavoriteTeamsOnly).toBe(true);
+    });
+
     it('expands when the trophy is clicked and closes again with the close button', () => {
       const { container } = render(<App />);
 

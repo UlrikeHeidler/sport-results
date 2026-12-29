@@ -538,6 +538,7 @@ export const DEFAULT_SETTINGS = {
   // remembered for them so the settings list can label a favorite that is not playing today.
   favoriteTeams: [],
   favoriteTeamNames: {},
+  showFavoriteTeamsOnly: false,
   colorCoding: true,
   darkMode: false,
   showYesterdayResults: true,

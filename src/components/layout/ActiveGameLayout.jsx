@@ -110,6 +110,18 @@ const NoGames = ({ selectedLeagues, inSplitPane = false }) => (
   </div>
 );
 
+const NoFavoriteGames = ({ hasFavorites }) => (
+  <div className="no-games">
+    <div className="no-games-icon">⭐</div>
+    <h3>{hasFavorites ? 'No favorite-team games' : 'Choose favorite teams'}</h3>
+    <p>
+      {hasFavorites
+        ? 'No games involving your favorite teams match the selected leagues and date.'
+        : 'Add teams in Settings to see their games together here.'}
+    </p>
+  </div>
+);
+
 const GamesContent = ({
   filteredGames,
   settings,
@@ -263,7 +275,13 @@ const ActiveGameLayout = ({
   isInDetailMode,
   toggleDetailMode,
   onRecordsUpdate
-}) => (
+}) => {
+  const favoriteTeams = Array.isArray(settings.favoriteTeams) ? settings.favoriteTeams : [];
+  const displayGames = settings.showFavoriteTeamsOnly === true
+    ? filteredGames.filter(game => isFavoriteGame(game, favoriteTeams))
+    : filteredGames;
+
+  return (
   <main className="container">
     {loading && (
       <div className="loading">
@@ -283,22 +301,26 @@ const ActiveGameLayout = ({
     )}
 
     {!error && (!loading || (
-      filteredGames.length > 0 &&
+      displayGames.length > 0 &&
       settings.selectedLeagues.some(league =>
         OPENLIGADB_LEAGUES.includes(league.toLowerCase())
       )
     )) && (
-      <GamesContent
-        filteredGames={filteredGames}
-        settings={settings}
-        recordsOverlay={recordsOverlay}
-        pinnedIds={pinnedIds}
-        activeDetailKeys={activeDetailKeys}
-        togglePin={togglePin}
-        isInDetailMode={isInDetailMode}
-        toggleDetailMode={toggleDetailMode}
-        onRecordsUpdate={onRecordsUpdate}
-      />
+      settings.showFavoriteTeamsOnly === true && displayGames.length === 0
+        ? <NoFavoriteGames hasFavorites={favoriteTeams.length > 0} />
+        : (
+          <GamesContent
+            filteredGames={displayGames}
+            settings={settings}
+            recordsOverlay={recordsOverlay}
+            pinnedIds={pinnedIds}
+            activeDetailKeys={activeDetailKeys}
+            togglePin={togglePin}
+            isInDetailMode={isInDetailMode}
+            toggleDetailMode={toggleDetailMode}
+            onRecordsUpdate={onRecordsUpdate}
+          />
+        )
     )}
 
     <div className="app-info">
@@ -310,6 +332,7 @@ const ActiveGameLayout = ({
       </div>
     </div>
   </main>
-);
+  );
+};
 
 export default ActiveGameLayout;

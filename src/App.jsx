@@ -334,6 +334,23 @@ function App() {
                 </span>
                 <span className="yesterday-toggle-label">Yesterday?</span>
               </label>
+              <button
+                type="button"
+                className={`favorite-view-toggle${settings.showFavoriteTeamsOnly ? ' favorite-view-toggle-on' : ''}`}
+                role="switch"
+                aria-checked={settings.showFavoriteTeamsOnly === true}
+                title={settings.showFavoriteTeamsOnly ? 'Show all games' : 'Show favorite-team games'}
+                onClick={event => {
+                  event.stopPropagation();
+                  handleSettingsChange({
+                    ...settings,
+                    showFavoriteTeamsOnly: !settings.showFavoriteTeamsOnly,
+                  });
+                }}
+              >
+                <span className="favorite-view-toggle-track"><span className="favorite-view-toggle-thumb" /></span>
+                <span className="favorite-view-toggle-label">Favorites</span>
+              </button>
               {DemoToggle && <Suspense fallback={null}><DemoToggle /></Suspense>}
               <button className="min-info-btn" onClick={(e) => { e.stopPropagation(); setShowInfo(true); }} title="About & License" aria-label="About & License"><InfoIcon size={16} /></button>
               <div className="zoom-pill zoom-pill-compact">

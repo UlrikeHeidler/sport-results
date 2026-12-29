@@ -74,6 +74,18 @@ describe('settings storage', () => {
     expect(loadSettings()).toEqual({ colorCoding: false });
   });
 
+  it('loads the favorite-team-only preference only when it is a boolean', () => {
+    localStorage.setItem('sportsAppSettings', JSON.stringify({
+      showFavoriteTeamsOnly: true,
+    }));
+    expect(loadSettings()).toEqual({ showFavoriteTeamsOnly: true });
+
+    localStorage.setItem('sportsAppSettings', JSON.stringify({
+      showFavoriteTeamsOnly: 'true',
+    }));
+    expect(loadSettings()).toEqual({});
+  });
+
   it('returns null for corrupt or non-object stored settings', () => {
     localStorage.setItem('sportsAppSettings', '{not json');
     expect(loadSettings()).toBeNull();

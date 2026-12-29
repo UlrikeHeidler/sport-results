@@ -119,6 +119,7 @@ export interface AppSettings {
   refreshInterval: number;
   colorCoding: boolean;
   hiddenTeams: string[];
+  showFavoriteTeamsOnly?: boolean;
   theme?: 'light' | 'dark' | 'auto';
   notifications?: boolean;
 }
