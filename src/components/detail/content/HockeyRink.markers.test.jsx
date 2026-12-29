@@ -72,7 +72,14 @@ describe('getMarkerUnit', () => {
 });
 
 describe('rink marker size matches the legend', () => {
-  const plays = [play('Shot'), play('Hit'), play('Giveaway'), play('Face Off'), play('Stoppage')];
+  const plays = [
+    play('Shot'),
+    play('Hit'),
+    play('Tripping', { type: { text: 'Tripping', penaltyMinutes: '2', penaltyType: 'Minor' } }),
+    play('Giveaway'),
+    play('Face Off'),
+    play('Stoppage'),
+  ];
 
   it.each([200, 270, 480])('draws markers at their legend size on a %ipx wide rink', (width) => {
     withRinkWidth(width);
@@ -80,9 +87,9 @@ describe('rink marker size matches the legend', () => {
     const radiiInPixels = [...container.querySelectorAll('.hockey-rink-overlay circle:not([fill="transparent"])')]
       .map(circle => Number(circle.getAttribute('r')) * (width / RINK_W));
 
-    expect(radiiInPixels).toHaveLength(5);
-    // shot, hit, giveaway: 7px radius (14px dots); face-off, stoppage: 4.5px radius (9px dots)
-    expect(radiiInPixels.map(value => Math.round(value * 100) / 100)).toEqual([7, 7, 7, 4.5, 4.5]);
+    expect(radiiInPixels).toHaveLength(6);
+    // shot, hit, penalty, giveaway: 7px radius (14px dots); face-off, stoppage: 4.5px radius (9px dots)
+    expect(radiiInPixels.map(value => Math.round(value * 100) / 100)).toEqual([7, 7, 7, 7, 4.5, 4.5]);
   });
 
   it('draws every legend dot at exactly its marker diameter', () => {
@@ -91,8 +98,15 @@ describe('rink marker size matches the legend', () => {
     const sizes = dots.map(dot => [dot.style.width, dot.style.height]);
 
     expect(sizes).toContainEqual([`${MARKER_CFG.shot.r * 2}px`, `${MARKER_CFG.shot.r * 2}px`]);
+    expect(sizes).toContainEqual([`${MARKER_CFG.penalty.r * 2}px`, `${MARKER_CFG.penalty.r * 2}px`]);
     expect(sizes).toContainEqual([`${MARKER_CFG.faceoff.r * 2}px`, `${MARKER_CFG.faceoff.r * 2}px`]);
     expect(MARKER_CFG.faceoff.r).toBeLessThan(MARKER_CFG.shot.r);
+  });
+
+  it('distinguishes penalty markers from orange hit markers', () => {
+    expect(MARKER_CFG.penalty.color).toBe('#e53e3e');
+    expect(MARKER_CFG.penalty.color).not.toBe(MARKER_CFG.hit.color);
+    expect(MARKER_CFG.penalty.r).toBe(MARKER_CFG.hit.r);
   });
 
   it('lists face-offs and stoppages in the legend', () => {

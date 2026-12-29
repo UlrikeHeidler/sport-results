@@ -44,8 +44,8 @@ const MARKER_CFG = {
   shot:     { color: '#3182ce', r: 7 },
   missed:   { color: '#3182ce', r: 7 },
   blocked:  { color: '#3182ce', r: 7 },
-  hit:      { color: '#ed8936', r: 7 },
-  penalty:  { color: '#d97706', r: 7 },
+  hit:      { color: '#f59e0b', r: 7 },
+  penalty:  { color: '#e53e3e', r: 7 },
   faceoff:  { color: '#a0aec0', r: 4.5 },
   stoppage: { color: '#a0aec0', r: 4.5 },
   giveaway: { color: '#805ad5', r: 7 },
@@ -76,32 +76,14 @@ function PuckMarker({ sx, sy, unit, alpha, onActivate, onDeactivate }) {
   );
 }
 
-// Referee whistle — oval body + short tube + tiny ball
-function WhistleMarker({ sx, sy, alpha, onActivate, onDeactivate }) {
-  return (
-    <g transform={`translate(${sx},${sy})`} opacity={alpha}
-      style={{ cursor: 'pointer', pointerEvents: 'all' }}
-      onMouseEnter={onActivate} onMouseLeave={onDeactivate}
-      onClick={onActivate}
-    >
-      <ellipse rx="6.4" ry="4.4" fill="#d97706" stroke="rgba(255,255,255,0.5)" strokeWidth="0.5" />
-      <rect x="5.6" y="-1.5" width="5.6" height="3" rx="1.2" fill="#b45309" />
-      <ellipse cx="11.2" ry="1.5" rx="1" fill="#92400e" />
-      <circle cy="0.6" r="1.6" fill="rgba(254,215,0,0.55)" />
-      <ellipse rx="14" ry="10" fill="transparent" />
-    </g>
-  );
-}
-
 function Marker({ play, unit, alpha, onActivate, onDeactivate }) {
   const c = play.coordinate;
   if (c?.x == null || c?.y == null) return null;
 
   const { sx, sy } = toSvg(c.x, c.y);
   const kind = classifyPlay(play);
-
   if (kind === 'goal') return <PuckMarker sx={sx} sy={sy} unit={unit} alpha={alpha} onActivate={onActivate} onDeactivate={onDeactivate} />;
-  if (kind === 'penalty') return <WhistleMarker sx={sx} sy={sy} alpha={alpha} onActivate={onActivate} onDeactivate={onDeactivate} />;
+  if (kind === 'goal') return <PuckMarker sx={sx} sy={sy} unit={unit} alpha={alpha} onActivate={onActivate} onDeactivate={onDeactivate} />;
 
   const { color, r } = MARKER_CFG[kind] ?? MARKER_CFG.other;
   return (
@@ -115,7 +97,7 @@ function Marker({ play, unit, alpha, onActivate, onDeactivate }) {
   );
 }
 
-// Legend uses inline SVG snippets so the puck/whistle look matches the map
+// The goal marker is a puck; all other legend dots use the shared marker size and color.
 function LegendPuck() {
   return (
     <svg width="14" height="10" viewBox="-7 -5 14 10" style={{ display: 'block', flexShrink: 0 }}>
@@ -126,22 +108,11 @@ function LegendPuck() {
   );
 }
 
-function LegendWhistle() {
-  return (
-    <svg width="18" height="10" viewBox="-4 -4 18 8" style={{ display: 'block', flexShrink: 0 }}>
-      <ellipse rx="3.2" ry="2.2" fill="#d97706" />
-      <rect x="2.8" y="-0.75" width="2.8" height="1.5" rx="0.6" fill="#b45309" />
-      <ellipse cx="5.6" ry="0.75" rx="0.5" fill="#92400e" />
-      <circle cy="0.3" r="0.8" fill="rgba(254,215,0,0.55)" />
-    </svg>
-  );
-}
-
 const LEGEND = [
   { kind: 'goal',     label: 'Goal',     custom: <LegendPuck /> },
   { kind: 'shot',     label: 'Shot'    },
   { kind: 'hit',      label: 'Hit'     },
-  { kind: 'penalty',  label: 'Penalty',  custom: <LegendWhistle /> },
+  { kind: 'penalty',  label: 'Penalty' },
   { kind: 'giveaway', label: 'Give/Takeaway' },
   { kind: 'faceoff',  label: 'Face-off/Stoppage' },
 ];
