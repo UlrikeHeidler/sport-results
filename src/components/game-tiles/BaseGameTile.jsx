@@ -27,6 +27,7 @@ const BaseGameTile = ({
   renderAdditionalInfo: customRenderAdditionalInfo,
   renderScore: customRenderScore,
   gameTimeEstimate = null,
+  gameTimeDetail = null,
   isDragging = false,
   isPinned = false,
   onTogglePin,
@@ -378,6 +379,9 @@ const BaseGameTile = ({
       {(!isGameFinal(game.status) || game.status?.resultsPending) && (
         <div className="game-time">
           {halftimeEstimate || timeDisplay}
+          {isInDetailMode && gameTimeDetail && (
+            <span className="game-time-detail"> · {gameTimeDetail}</span>
+          )}
         </div>
       )}
 

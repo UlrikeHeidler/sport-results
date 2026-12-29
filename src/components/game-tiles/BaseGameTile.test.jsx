@@ -228,6 +228,24 @@ describe('BaseGameTile power-play marker', () => {
     expect(container.querySelector('.game-time')).toHaveTextContent('3rd Period starting in ~12 min');
   });
 
+  it('shows game-time detail only in detail mode', () => {
+    const game = {
+      id: 'hockey-game',
+      league: 'NHL',
+      date: '2026-10-10T20:00:00Z',
+      status: { type: 'STATUS_IN_PROGRESS', state: 'in', period: 1, displayClock: '9:28', completed: false },
+      awayTeam: { id: 'away-id', name: 'Away Team', abbreviation: 'AWY', score: 1 },
+      homeTeam: { id: 'home-id', name: 'Home Team', abbreviation: 'HOM', score: 2 },
+    };
+    const props = { game, gameTimeDetail: 'AWY PP · ~1:00 · 5-on-4', colorCoding: false };
+    const { container, rerender } = render(<BaseGameTile {...props} />);
+
+    expect(container.querySelector('.game-time-detail')).toBeNull();
+    rerender(<BaseGameTile {...props} isInDetailMode />);
+    expect(container.querySelector('.game-time')).toHaveTextContent('9:28');
+    expect(container.querySelector('.game-time-detail')).toHaveTextContent('AWY PP · ~1:00 · 5-on-4');
+  });
+
   it('estimates a live basketball halftime from the period-end play', async () => {
     vi.mocked(fetchGameSummary).mockResolvedValueOnce({
       plays: [{

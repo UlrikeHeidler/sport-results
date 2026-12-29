@@ -6,9 +6,14 @@ import { normalizeGameSummary } from '../../services/normalizeGameSummary';
 import { isShootoutInProgress } from '../shared/ShootoutTracker';
 
 vi.mock('./BaseGameTile', () => ({
-  default: ({ renderAdditionalInfo, gameTimeEstimate }) => (
+  default: ({ renderAdditionalInfo, gameTimeEstimate, gameTimeDetail, isInDetailMode }) => (
     <>
-      <div className="game-time">{gameTimeEstimate}</div>
+      <div className="game-time">
+        {gameTimeEstimate}
+        {isInDetailMode && gameTimeDetail && (
+          <span className="game-time-detail"> · {gameTimeDetail}</span>
+        )}
+      </div>
       {renderAdditionalInfo()}
     </>
   ),
@@ -83,6 +88,42 @@ describe('HockeyGameTile last-play marker', () => {
     const block = text.closest('.hockey-last-play-text');
     expect(block.children[0]).toHaveTextContent('CAR PP · ~1:00 · 5-on-4');
     expect(block.children[1]).toHaveTextContent('Carolina shot on goal');
+  });
+
+  it('shows power-play time and manpower next to the game time in detail mode only', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    vi.mocked(fetchGameSummary).mockResolvedValue({
+      header: { competitions: [{ status: { period: 2, type: { state: 'in' } } }] },
+      plays: [{
+        id: 'penalty',
+        period: { number: 2 },
+        clock: { displayValue: '10:30' },
+        type: { text: 'Penalty', penaltyMinutes: '2', penaltyType: 'Minor' },
+        team: { id: 'tb' },
+      }],
+    });
+    vi.mocked(normalizeGameSummary).mockReturnValue({});
+    const game = {
+      id: 'nhl-game',
+      league: 'NHL',
+      status: { type: 'STATUS_IN_PROGRESS', period: 2, displayClock: '8:30' },
+      homeTeam: { id: 'car', abbreviation: 'CAR' },
+      awayTeam: { id: 'tb', abbreviation: 'TB' },
+      situation: { lastPlay: 'Carolina shot on goal' },
+    };
+
+    const regularTile = render(<HockeyGameTile game={game} />);
+    await waitFor(() => expect(fetchGameSummary).toHaveBeenCalled());
+    expect(regularTile.container.querySelector('.game-time-detail')).toBeNull();
+    regularTile.unmount();
+
+    vi.mocked(fetchGameSummary).mockClear();
+    const detailTile = render(<HockeyGameTile game={game} isInDetailMode />);
+    await waitFor(() => {
+      expect(detailTile.container.querySelector('.game-time-detail'))
+        .toHaveTextContent('CAR PP · ~1:00 · 5-on-4');
+    });
+    expect(detailTile.container.querySelector('.game-time')).toHaveTextContent('CAR PP · ~1:00 · 5-on-4');
   });
 
   it('shows the estimated next-period time in the shared game-time field', () => {

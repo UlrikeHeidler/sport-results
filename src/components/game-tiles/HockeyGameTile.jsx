@@ -265,6 +265,9 @@ const HockeyGameTile = (props) => {
       <BaseGameTile
         {...props}
         gameTimeEstimate={gameTimeEstimate}
+        gameTimeDetail={manpower?.powerPlay
+          ? `${manpower.powerPlayTeam} PP · ~${manpower.timeRemaining} · ${manpower.manpower}`
+          : null}
         powerPlayTeamId={manpower?.powerPlay ? manpower.powerPlayTeamId : null}
         renderAdditionalInfo={renderAdditionalInfo}
         renderScore={renderScore}

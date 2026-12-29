@@ -739,6 +739,10 @@ html {
   margin-top: 0.5rem;
 }
 
+.game-time-detail {
+  font-weight: 700;
+}
+
 .game-time-estimate {
   display: block;
   font-size: 0.9em;
