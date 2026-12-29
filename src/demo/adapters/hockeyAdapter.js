@@ -12,7 +12,8 @@ export const createHockeyAdapter = fixture => {
   const event = fixture.scoreboard.events[0];
   const league = String(fixture.league ?? 'nhl').toLowerCase();
   const isShootoutExample = fixture.sport === 'hockey-shootout';
-  const markers = hockeyMarkers(timeline);
+  const seasonType = event.season ?? null;
+  const markers = hockeyMarkers(timeline, seasonType);
 
   return {
     id: isShootoutExample ? 'nhlshootout' : league,
@@ -34,9 +35,9 @@ export const createHockeyAdapter = fixture => {
       const { play } = timeline.steps[index];
       const period = Number(play.period?.number) || 1;
       const periodStatus = { type: play.type?.text ?? play.text };
-      if (play.type?.text === 'Period End') return `End of ${getPeriodLabel(league, period, { status: periodStatus })}`;
-      if (period >= 5) return getPeriodLabel(league, period, { status: periodStatus });
-      return `${getPeriodLabel(league, period, { short: true, status: periodStatus })} ${remainingClock(play)} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
+      if (play.type?.text === 'Period End') return `End of ${getPeriodLabel(league, period, { status: periodStatus, seasonType })}`;
+      if (period >= 5) return getPeriodLabel(league, period, { status: periodStatus, seasonType });
+      return `${getPeriodLabel(league, period, { short: true, status: periodStatus, seasonType })} ${remainingClock(play)} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
     },
     markers: {
       periodLabel: 'Period',

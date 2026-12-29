@@ -5,7 +5,7 @@ import { getPeriodLabel } from './periodLabels';
  * @param {string} state - ESPN status type/state (e.g., 'STATUS_OVERTIME')
  * @returns {string} Human-readable label (e.g., 'Overtime')
  */
-export function getLiveStateLabel(state, league = '') {
+export function getLiveStateLabel(state, league = '', seasonType) {
   if (!state) return '';
   const map = {
     'STATUS_OVERTIME': 'Overtime',
@@ -26,12 +26,12 @@ export function getLiveStateLabel(state, league = '') {
   const key = state.type?.toUpperCase();
   let label = (map[key] || key.replace(/^STATUS_/, '').replace(/_/g, ' ').toLowerCase());
   if (key=== 'STATUS_END_PERIOD' && state.period) {
-    const periodLabel = getPeriodLabel(league, state.period, { status: state });
+    const periodLabel = getPeriodLabel(league, state.period, { status: state, seasonType });
     label = periodLabel.startsWith('Period ')
       ? `End of period (${state.period})`
       : `End of ${periodLabel}`;
   } else if (key === 'STATUS_OVERTIME' || key === 'STATUS_EXTRA_TIME') {
-    const periodLabel = getPeriodLabel(league, state.period, { status: state });
+    const periodLabel = getPeriodLabel(league, state.period, { status: state, seasonType });
     if (periodLabel && !periodLabel.startsWith('Period ')) label = periodLabel;
   }
   return label;

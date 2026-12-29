@@ -37,6 +37,19 @@ describe('HockeyGameTile last-play marker', () => {
     )).toBe(false);
   });
 
+  it('uses the current scoreboard period instead of stale shootout summary status after a backward seek', () => {
+    const staleShootoutHeader = {
+      competitions: [{
+        status: { period: 5, type: { state: 'in', detail: 'In SO' } },
+      }],
+    };
+
+    expect(isShootoutInProgress({
+      seasonType: { type: 2, slug: 'regular-season' },
+      status: { type: 'STATUS_IN_PROGRESS', period: 2 },
+    }, staleShootoutHeader)).toBe(false);
+  });
+
   it.each([
     ['goal', '🥅'],
     ['penalty', '🚫'],
@@ -171,6 +184,40 @@ describe('HockeyGameTile last-play marker', () => {
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(fetchGameSummary).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes replay summaries at the configured demo interval', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('IntersectionObserver', undefined);
+    vi.mocked(fetchGameSummary).mockResolvedValue({
+      header: { competitions: [{ status: { period: 2, type: { state: 'in' } } }] },
+      plays: [],
+    });
+    vi.mocked(normalizeGameSummary).mockReturnValue({});
+    render(
+      <HockeyGameTile
+        refreshInterval={1}
+        game={{
+          id: 'nhl-game',
+          league: 'NHL',
+          status: { type: 'STATUS_IN_PROGRESS', period: 2 },
+          awayTeam: { id: 'away-team' },
+          homeTeam: { id: 'home-team' },
+          situation: { lastPlay: 'Live play' },
+        }}
+      />
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(fetchGameSummary).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
     });
     expect(fetchGameSummary).toHaveBeenCalledTimes(2);
   });

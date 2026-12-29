@@ -120,9 +120,12 @@ const HockeyGameTile = (props) => {
   useEffect(() => {
     if (!isGameOngoing(game?.status) || !shootoutData) return undefined;
 
-    const intervalSeconds = shootoutInProgress
-      ? 5
-      : Math.min(Math.max(5, Number(refreshInterval) || 30), 15);
+    const configuredInterval = Number(refreshInterval) || 30;
+    const intervalSeconds = configuredInterval < 5
+      ? Math.max(1, configuredInterval)
+      : shootoutInProgress
+        ? 5
+        : Math.min(configuredInterval, 15);
     const intervalMs = intervalSeconds * 1000;
     const interval = setInterval(() => fetchSummary(true), intervalMs);
     return () => clearInterval(interval);

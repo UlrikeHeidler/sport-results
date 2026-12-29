@@ -232,6 +232,20 @@ describe('App', () => {
       ]);
     });
 
+    it('refreshes demo scoreboards every second without changing the saved user setting', () => {
+      const originalUrl = window.location.href;
+      window.history.replaceState({}, '', `${window.location.pathname}?demo=true`);
+
+      try {
+        render(<App />);
+        expect(lastIncrementalCall()[1]).toBe(1);
+        expect(captured.layout.settings.refreshInterval).toBe(1);
+        expect(captured.settings.settings.refreshInterval).toBe(DEFAULT_SETTINGS.refreshInterval);
+      } finally {
+        window.history.replaceState({}, '', originalUrl);
+      }
+    });
+
     it('does not fetch directly (all data comes through the incremental hook)', () => {
       render(<App />);
       expect(fetchAllGames).not.toHaveBeenCalled();

@@ -44,6 +44,9 @@ function App() {
     handleLeagueToggle,
     handleClearSettings
   } = useSettings();
+  const isDemoMode = import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get('demo') === 'true';
+  const refreshInterval = isDemoMode ? 1 : settings.refreshInterval;
   const {
     headerExpanded,
     setHeaderExpanded,
@@ -103,7 +106,7 @@ function App() {
     updateFrequency
   } = useIncrementalUpdates(
     settings.selectedLeagues,
-    settings.refreshInterval,
+    refreshInterval,
     true,
     selectedDate,
   );
@@ -414,7 +417,7 @@ function App() {
 
       <ActiveGameLayout
         filteredGames={filteredGames}
-        settings={settings}
+        settings={{ ...settings, refreshInterval }}
         loading={incrementalLoading}
         error={incrementalError}
         updateFrequency={updateFrequency}

@@ -246,7 +246,7 @@ export const useIncrementalUpdates = (
    * Get update frequency based on current game states
    */
   const getUpdateFrequency = useCallback(() => {
-    return `Every ${refreshInterval}s (user setting)`;
+    return `Every ${refreshInterval}s${refreshInterval < 5 ? ' (demo playback)' : ' (user setting)'}`;
   }, [refreshInterval]);
 
   return {

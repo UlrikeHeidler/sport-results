@@ -156,9 +156,26 @@ describe('hockey replay: playback markers', () => {
     const labels = markers.periods.map(item => item.label);
     expect(labels[0]).toBe('Pregame');
     expect(labels.at(-1)).toBe('Final');
-    expect(labels).toEqual(expect.arrayContaining(['1st period start', 'End of 1st', '3rd period start', '1st Overtime period start']));
+    expect(labels).toEqual(expect.arrayContaining(['1st period start', 'End of 1st', '3rd period start', 'Overtime period start']));
     const times = markers.periods.map(item => item.ms);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
+  });
+
+  it('uses season type to distinguish regular-season and playoff overtime', () => {
+    const overtimeStart = timeline.steps.find(step =>
+      step.play.type?.text === 'Period Start' && step.play.period?.number === 4
+    );
+    const regularStatus = scoreboardAt(overtimeStart.t).events[0].status;
+    expect(regularStatus.type.detail).toContain(' - Overtime');
+    expect(regularStatus.type.detail).not.toContain('1st Overtime');
+
+    const playoffFixture = structuredClone(fixture);
+    playoffFixture.scoreboard.events[0].season = { type: 3, slug: 'post-season' };
+    const playoffStatus = buildHockeyScoreboard(playoffFixture, timeline, overtimeStart.t, options)
+      .events[0].status;
+    expect(playoffStatus.type.detail).toContain(' - 1st Overtime');
+    expect(hockeyMarkers(timeline, playoffFixture.scoreboard.events[0].season).periods)
+      .toContainEqual(expect.objectContaining({ label: '1st Overtime period start' }));
   });
 
   it('has one entry per goal and one per penalty', () => {

@@ -16,7 +16,9 @@ export const HOCKEY_PREGAME_MS = 2 * 60 * 1000;
 // Regular periods run 20 minutes; the overtime shown here is 5.
 const periodSeconds = period => (period > 3 ? 300 : 1200);
 
-const periodName = (period, status) => getPeriodLabel('nhl', period, { status });
+const periodName = (period, status, seasonType) => getPeriodLabel('nhl', period, { status, seasonType });
+const isPostseason = seasonType =>
+  seasonType?.type === 3 || /playoff|post-season/.test(String(seasonType?.slug ?? '').toLowerCase());
 
 /**
  * The scoreboard clock counts down, but ESPN stamps every play with the time ELAPSED in its period
@@ -36,13 +38,13 @@ export const buildHockeyTimeline = fixture => {
 
 export const hockeyPlayedIndexAt = (timeline, ms) => lastIndexAtOrBefore(timeline.steps, ms);
 
-const statusAt = (timeline, index, fixtureStatus) => {
+const statusAt = (timeline, index, fixtureStatus, seasonType) => {
   if (index < 0) return scheduledStatus('Puck drop soon');
   if (index === timeline.steps.length - 1) return clone(fixtureStatus);
   const { play } = timeline.steps[index];
   const period = Number(play.period?.number) || 1;
 
-  if (period >= 5) {
+  if (period >= 5 && !isPostseason(seasonType)) {
     return {
       clock: 0, displayClock: '', period,
       type: {
@@ -57,7 +59,9 @@ const statusAt = (timeline, index, fixtureStatus) => {
       clock: 0, displayClock: '0:00', period,
       type: {
         id: '22', name: 'STATUS_END_PERIOD', state: 'in', completed: false,
-        description: 'End of Period', detail: `End of ${periodName(period)}`, shortDetail: `End of ${periodName(period)}`,
+        description: 'End of Period',
+        detail: `End of ${periodName(period, undefined, seasonType)}`,
+        shortDetail: `End of ${periodName(period, undefined, seasonType)}`,
       },
     };
   }
@@ -69,8 +73,8 @@ const statusAt = (timeline, index, fixtureStatus) => {
     type: {
       id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false,
       description: 'In Progress',
-      detail: `${displayClock} - ${periodName(period, fixtureStatus)}`,
-      shortDetail: `${displayClock} - ${getPeriodLabel('nhl', period, { short: true, status: fixtureStatus })}`,
+      detail: `${displayClock} - ${periodName(period, fixtureStatus, seasonType)}`,
+      shortDetail: `${displayClock} - ${getPeriodLabel('nhl', period, { short: true, status: fixtureStatus, seasonType })}`,
     },
   };
 };
@@ -93,7 +97,10 @@ export const buildHockeyScoreboard = (fixture, timeline, ms, { kickoffDate }) =>
   const event = board.events[0];
   const competition = event.competitions[0];
   const index = hockeyPlayedIndexAt(timeline, ms);
-  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status);
+  const seasonType = event.season?.type != null
+    ? { type: event.season.type, slug: event.season.slug }
+    : null;
+  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, seasonType);
   const isFinal = status.type.state === 'post';
 
   event.date = kickoffDate;
@@ -113,7 +120,12 @@ export const buildHockeyScoreboard = (fixture, timeline, ms, { kickoffDate }) =>
 export const buildHockeySummary = (fixture, timeline, ms, { kickoffDate }) => {
   const summary = clone(fixture.summary);
   const index = hockeyPlayedIndexAt(timeline, ms);
-  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status);
+  const status = statusAt(
+    timeline,
+    index,
+    fixture.scoreboard.events[0].status,
+    fixture.scoreboard.events[0].season,
+  );
 
   summary.plays = timeline.steps.slice(0, index + 1).map(step => clone(step.play));
   const competition = summary.header?.competitions?.[0];
@@ -126,28 +138,33 @@ export const buildHockeySummary = (fixture, timeline, ms, { kickoffDate }) => {
   return summary;
 };
 
-const ordinalPeriod = play => getPeriodLabel('nhl', Number(play.period?.number) || 1, {
+const ordinalPeriod = (play, seasonType) => getPeriodLabel('nhl', Number(play.period?.number) || 1, {
   status: play.type?.text ?? play.text,
+  seasonType,
 });
-const periodMarkerName = play => ordinalPeriod(play).replace(/ Period$/, '');
+const periodMarkerName = (play, seasonType) => ordinalPeriod(play, seasonType).replace(/ Period$/, '');
 
 /** Places worth jumping to: periods and intermissions, every goal and every penalty. */
-export const hockeyMarkers = timeline => {
+export const hockeyMarkers = (timeline, seasonType) => {
   const periods = [{ label: 'Pregame', ms: -HOCKEY_PREGAME_MS }];
   const goals = [];
   const penalties = [];
   for (const { play, t } of timeline.steps) {
     const type = play.type?.text;
     if (type === 'Period Start') {
+      const periodLabel = ordinalPeriod(play, seasonType);
       periods.push({
-        label: Number(play.period?.number) >= 5 ? 'Shootout start' : `${periodMarkerName(play)} period start`,
+        label: periodLabel === 'Shootout' ? 'Shootout start' : `${periodMarkerName(play, seasonType)} period start`,
         ms: t,
       });
     }
     if ((type === 'Period End' || type === 'Shootout End') && t < timeline.endMs) {
-      periods.push({ label: type === 'Shootout End' ? 'End of Shootout' : `End of ${periodMarkerName(play)}`, ms: t });
+      periods.push({
+        label: type === 'Shootout End' ? 'End of Shootout' : `End of ${periodMarkerName(play, seasonType)}`,
+        ms: t,
+      });
     }
-    const label = `${ordinalPeriod(play)} ${play.clock?.displayValue ?? ''} · ${play.text ?? ''}`;
+    const label = `${ordinalPeriod(play, seasonType)} ${play.clock?.displayValue ?? ''} · ${play.text ?? ''}`;
     if (play.scoringPlay) goals.push({ ms: t, label: trimLabel(label) });
     if (play.type?.penaltyMinutes != null) penalties.push({ ms: t, label: trimLabel(label) });
   }

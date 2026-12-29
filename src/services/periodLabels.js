@@ -21,7 +21,7 @@ const statusText = status => typeof status === 'string'
  * Return the sport-specific name for an ESPN period number.
  * `short` gives compact scoreboard/detail badges; otherwise use readable full terms.
  */
-export function getPeriodLabel(league, period, { short = false, halfInning, status } = {}) {
+export function getPeriodLabel(league, period, { short = false, halfInning, status, seasonType } = {}) {
   const number = Number(period);
   if (!Number.isInteger(number) || number < 1) return '';
 
@@ -50,8 +50,15 @@ export function getPeriodLabel(league, period, { short = false, halfInning, stat
   if (['nhl', 'del', 'del2'].includes(sport)) {
     if (number <= 3) return short ? `P${number}` : `${ordinal(number)} Period`;
     if (number >= 5 && isShootout) return short ? 'SO' : 'Shootout';
-    const overtime = ordinal(number - 3);
-    return short ? (number === 4 ? 'OT' : `${number - 3}OT`) : `${overtime} Overtime`;
+    const seasonSlug = String(seasonType?.slug ?? '').toLowerCase();
+    const isPostseason = seasonType?.type === 3 || /playoff|post-season/.test(seasonSlug);
+    if (!isPostseason && number === 4) return short ? 'OT' : 'Overtime';
+    if (!isPostseason && number === 5) return short ? 'SO' : 'Shootout';
+    const overtimeNumber = number - 3;
+    const overtime = ordinal(overtimeNumber);
+    return short
+      ? (overtimeNumber === 1 ? 'OT' : `${overtimeNumber}OT`)
+      : `${overtime} Overtime`;
   }
 
   if (['mlb', 'wbc', 'llws'].includes(sport)) {

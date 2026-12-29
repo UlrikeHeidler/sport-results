@@ -17,7 +17,7 @@ export const getBreakLabel = status => {
   return breakLabels[status.type] || 'Break';
 };
 
-const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
+const formatGameTimeWithBreakLabel = (date, status, league, breakLabel, seasonType) => {
   try {
     if (status?.resultsPending) return 'pending results';
 
@@ -35,19 +35,19 @@ const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
 
     if (isGameFinal(status)) return 'Final';
     if (isGameInBreak(status)) {
-      return breakLabel(status, league);
+      return breakLabel(status, league, seasonType);
     }
 
     // `status` is checked here, not only inside isGameOngoing, so it is known to be set below.
     if (status && isGameOngoing(status)) {
       if (status.type === 'STATUS_PENALTIES' || status.type === 'STATUS_SHOOTOUT') {
-        const label = getPeriodLabel(league, status.period, { status });
+        const label = getPeriodLabel(league, status.period, { status, seasonType });
         return label.startsWith('Period ') ? 'Penalty Shootout' : label || 'Penalty Shootout';
       }
       const clock = `${status.displayClock || ''}`.trim();
       if (!clock) return 'Live';
       const periodLabel = Number.isFinite(status.period)
-        ? getPeriodLabel(league, status.period, { status })
+        ? getPeriodLabel(league, status.period, { status, seasonType })
         : '';
       // Without a usable period, show the clock alone rather than "Period undefined".
       return periodLabel ? `${clock} - ${periodLabel}` : clock;
@@ -73,11 +73,11 @@ const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
   }
 };
 
-export const formatGameTime = (date, status = {}, league = '') =>
-  formatGameTimeWithBreakLabel(date, status, league, getLiveStateLabel);
+export const formatGameTime = (date, status = {}, league = '', seasonType) =>
+  formatGameTimeWithBreakLabel(date, status, league, getLiveStateLabel, seasonType);
 
-export const formatGameTimeForGameHelpers = (date, status = {}, league = '') =>
-  formatGameTimeWithBreakLabel(date, status, league, getBreakLabel);
+export const formatGameTimeForGameHelpers = (date, status = {}, league = '', seasonType) =>
+  formatGameTimeWithBreakLabel(date, status, league, getBreakLabel, seasonType);
 
 export const getStatusClass = status => {
   if (isGameFinal(status)) return 'final';

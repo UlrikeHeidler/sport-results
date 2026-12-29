@@ -54,6 +54,14 @@ describe('formatGameTime — in-progress', () => {
     expect(result).toContain('2nd Period');
   });
 
+  it('labels NHL regular-season and playoff overtime from the game season type', () => {
+    const status = liveStatus('4:32', 4);
+    expect(formatGameTime(new Date(), status, 'nhl', { type: 2, slug: 'regular-season' }))
+      .toBe('4:32 - Overtime');
+    expect(formatGameTime(new Date(), status, 'nhl', { type: 3, slug: 'post-season' }))
+      .toBe('4:32 - 1st Overtime');
+  });
+
   it('returns "Live" when displayClock is empty', () => {
     const s = liveStatus('', 1);
     expect(formatGameTime(new Date(), s, 'nhl')).toBe('Live');

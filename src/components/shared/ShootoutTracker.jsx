@@ -29,23 +29,36 @@ export function isShootoutInProgress(game, summaryHeader) {
   const statusType = summaryStatus?.type ?? {};
   if (gameStatus.completed || String(gameStatus.type ?? '').startsWith('STATUS_FINAL')) return false;
 
-  const isLive = statusType.state
-    ? statusType.state === 'in'
-    : gameStatus.state
-      ? gameStatus.state === 'in'
-      : statusType.name
-        ? statusType.name === 'STATUS_IN_PROGRESS'
-        : gameStatus.type === 'STATUS_IN_PROGRESS';
+  const gameDetail = [gameStatus.detail, gameStatus.shortDetail, gameStatus.altDetail]
+    .filter(Boolean).join(' ').toUpperCase();
+  const gamePeriod = Number(gameStatus.period);
+  const hasGamePeriod = Number.isInteger(gamePeriod) && gamePeriod > 0;
+  const isLive = gameStatus.state
+    ? gameStatus.state === 'in'
+    : gameStatus.type
+      ? gameStatus.type === 'STATUS_IN_PROGRESS' || gameStatus.type === 'STATUS_SHOOTOUT'
+      : statusType.state
+        ? statusType.state === 'in'
+        : statusType.name === 'STATUS_IN_PROGRESS' || statusType.name === 'STATUS_SHOOTOUT';
   if (!isLive) return false;
 
-  const detail = [
+  // The scoreboard snapshot follows replay seeks; a summary can still describe the old position
+  // until its next refresh, so it must not keep a shootout visible after seeking backwards.
+  if (hasGamePeriod) {
+    const isPlayoff = game?.seasonType?.type === 3 ||
+      /playoff|post-season/.test(String(game?.seasonType?.slug ?? '').toLowerCase());
+    return /\bSO\b|SHOOTOUT/.test(gameDetail) || (gamePeriod === 5 && !isPlayoff);
+  }
+
+  const summaryDetail = [
     statusType.detail,
     statusType.shortDetail,
     statusType.altDetail,
-    gameStatus.shortDetail,
-    gameStatus.altDetail,
   ].filter(Boolean).join(' ').toUpperCase();
-  return Number(summaryStatus?.period ?? gameStatus.period) === 5 || /\bSO\b|SHOOTOUT/.test(detail);
+  const summaryPeriod = Number(summaryStatus?.period);
+  const isPlayoff = game?.seasonType?.type === 3 ||
+    /playoff|post-season/.test(String(game?.seasonType?.slug ?? '').toLowerCase());
+  return /\bSO\b|SHOOTOUT/.test(summaryDetail) || (summaryPeriod === 5 && !isPlayoff);
 }
 
 export function ShootoutTracker({ plays = [], game, compact = false }) {
