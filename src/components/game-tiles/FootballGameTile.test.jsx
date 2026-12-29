@@ -27,10 +27,10 @@ describe('FootballGameTile', () => {
     const { container } = renderTile(game({ down: 1, possessionWhich: 'home' }, { type: 'STATUS_HALFTIME', state: 'in', completed: false }));
     expect(container.querySelector('.compact-status').textContent).toBe('Halftime');
     expect(container.querySelector('.ball-marker')).toBeNull();
-    expect(container.querySelector('.field-line')).toBeNull();
+    expect(container.querySelector('.field-line')).not.toBeNull();
   });
 
-  it('replaces invalid down and distance with kickoff context and hides the field', () => {
+  it('keeps the field and replaces invalid down and distance with kickoff context', () => {
     const { container } = renderTile(game({
       down: -1,
       distance: -1,
@@ -45,11 +45,11 @@ describe('FootballGameTile', () => {
 
     expect(container.querySelector('.compact-status').textContent).toBe('Kickoff');
     expect(container.querySelector('.down-display')).toBeNull();
-    expect(container.querySelector('.field-line')).toBeNull();
+    expect(container.querySelector('.field-line')).not.toBeNull();
     expect(container.querySelector('.ball-marker')).toBeNull();
   });
 
-  it('uses a neutral between-plays label when no specific stoppage is known', () => {
+  it('keeps the grass and shows a neutral label when no specific stoppage is known', () => {
     const { container } = renderTile(game({
       down: -1,
       distance: -1,
@@ -59,6 +59,27 @@ describe('FootballGameTile', () => {
     }));
 
     expect(container.querySelector('.compact-status').textContent).toBe('Between plays');
+    expect(container.querySelector('.field-line')).not.toBeNull();
+    expect(container.querySelector('.ball-marker')).toBeNull();
+  });
+
+  it.each([
+    ['a touchdown', { type: { text: 'Rushing Touchdown' }, text: 'Player rushes for 1 yard, TOUCHDOWN' }, 'TD'],
+    ['a made field goal', { type: { text: 'Field Goal Good' }, text: 'Kicker 26 yard field goal GOOD' }, 'FG'],
+    ['a made field goal in ESPN play text', { type: { text: 'Field Goal' }, text: 'Kicker 26 yd FG GOOD' }, 'FG'],
+  ])('labels %s above the grass without a ball', (_label, lastPlay, expected) => {
+    const { container } = renderTile(game({
+      down: -1,
+      distance: -1,
+      possessionWhich: 'home',
+      yardLine: 50,
+      fieldSide: 'own',
+      lastPlay
+    }));
+
+    expect(container.querySelector('.compact-status').textContent).toBe(expected);
+    expect(container.querySelector('.field-line')).not.toBeNull();
+    expect(container.querySelector('.ball-marker')).toBeNull();
   });
 
   it('renders no football info without situation data', () => {
@@ -91,6 +112,7 @@ describe('FootballGameTile', () => {
     const { container } = renderTile(game({ down: 1, distance: 10, possessionWhich: 'home', ...fields }));
     expect(container.querySelector('.ball-marker')).toBeNull();
     expect(container.querySelector('.compact-status')).not.toBeNull();
+    expect(container.querySelector('.field-line')).not.toBeNull();
   });
 
   it.each([

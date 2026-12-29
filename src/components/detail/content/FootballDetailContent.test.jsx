@@ -56,6 +56,7 @@ describe('football scoring and drive lists', () => {
       />
     );
 
+    fireEvent.click([...container.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === 'Scoring'));
     expect([...container.querySelectorAll('.score-play-text')].map(node => node.textContent))
       .toEqual(['Latest score', 'Second score', 'First score']);
   });

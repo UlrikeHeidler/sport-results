@@ -55,17 +55,17 @@
 }
 
 .compact-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
+  flex: 1;
   color: var(--text-secondary);
   font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
 }
 
-.compact-field { flex: 1; }
+.compact-field {
+  flex: 1;
+  margin: 0.75rem 0 0.5rem;
+}
 
 .compact-line {
   height: 8px;

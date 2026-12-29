@@ -39,9 +39,14 @@ describe('football detail tabs', () => {
     const { container } = render(<FootballDetailContent game={game} data={fullData} />);
     const selected = () => [...container.querySelectorAll('[role="tab"][aria-selected="true"]')].map(tab => tab.textContent);
 
+    expect(selected()).toEqual(['Drives']);
+    expect(container.querySelector('.drives-list')).not.toBeNull();
+    expect(container.querySelector('.team-stats')).toBeNull();
+
+    clickTab(container, 'Scoring');
     expect(selected()).toEqual(['Scoring']);
     expect(container.querySelector('.score-plays')).not.toBeNull();
-    expect(container.querySelector('.team-stats')).toBeNull();
+    expect(container.querySelector('.drives-list')).toBeNull();
 
     clickTab(container, 'Drives');
     expect(selected()).toEqual(['Drives']);

@@ -27,6 +27,8 @@ const getSituationLabel = (situation, status) => {
   const playType = String(lastPlay?.type?.text ?? '').toLowerCase();
   const playText = typeof lastPlay === 'string' ? lastPlay : String(lastPlay?.text ?? '');
   const lastPlayDescription = `${playType} ${playText}`;
+  if (/\btouchdown\b|\bfor a td\b/i.test(lastPlayDescription)) return 'TD';
+  if (/\b(?:field goal|fg)\b.*\b(?:good|made)\b/i.test(lastPlayDescription)) return 'FG';
   if (/timeout/i.test(lastPlayDescription)) return 'Timeout';
   if (/kickoff/i.test(lastPlayDescription)) return 'Kickoff';
   return 'Between plays';
@@ -64,7 +66,7 @@ const FootballGameTile = (props) => {
       : null;
     const possession = situation.possessionWhich ?? null;
 
-    const downDistanceText = hasValidSituation
+    const situationText = hasValidSituation
       ? situation.downDistanceText
         ? `${situation.downDistanceText}`
         : `${numericDown}${getDownSuffix(numericDown)} & ${numericDistance}`
@@ -72,26 +74,22 @@ const FootballGameTile = (props) => {
 
     return (
       <div className="football-info compact">
-        {hasValidSituation ? (
-          <>
-            <div className="compact-row">
-              <div className="down-display">{downDistanceText}</div>
-            </div>
-            <div className="compact-row">
-              <div className="field-display compact-field">
-                <div className="field-line compact-line">
-                  {possession && ballPercent !== null && (
-                    <div className="ball-marker compact-ball" style={{ left: `${ballPercent}%` }}>
-                      <FootballIcon possession={possession} />
-                    </div>
-                  )}
+        <div className="compact-row">
+          <div className={hasValidSituation ? 'down-display' : 'compact-status'} role={hasValidSituation ? undefined : 'status'}>
+            {situationText}
+          </div>
+        </div>
+        <div className="compact-row">
+          <div className="field-display compact-field">
+            <div className="field-line compact-line">
+              {hasValidSituation && possession && ballPercent !== null && (
+                <div className="ball-marker compact-ball" style={{ left: `${ballPercent}%` }}>
+                  <FootballIcon possession={possession} />
                 </div>
-              </div>
+              )}
             </div>
-          </>
-        ) : (
-          <div className="compact-status" role="status">{downDistanceText}</div>
-        )}
+          </div>
+        </div>
       </div>
     );
   };

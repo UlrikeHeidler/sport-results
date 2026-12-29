@@ -731,7 +731,7 @@ const FOOTBALL_TEAM_STATS_TAB = { key: 'team', label: 'Team Stats' };
 
 const FootballDetailContent = ({ data, game }) => {
   const teams = data?.boxscore?.teams;
-  const [activeTab, setActiveTab] = useState('scoring');
+  const [activeTab, setActiveTab] = useState('drives');
   const playerTabs = useMemo(() => getPlayerTabs(teams, game), [teams, game]);
   const tabs = [...FOOTBALL_TABS, ...playerTabs, FOOTBALL_TEAM_STATS_TAB];
 
