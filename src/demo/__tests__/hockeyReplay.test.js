@@ -6,6 +6,7 @@ import {
 } from '../hockeyReplay';
 import { normalizeScoreboard } from '../../services/normalizeScoreboard';
 import { normalizeGameSummary } from '../../services/normalizeGameSummary';
+import { getHockeyManpower } from '../../services/hockeyManpower';
 
 const timeline = buildHockeyTimeline(fixture);
 const options = { kickoffDate: '2026-01-01T00:00Z' };
@@ -146,6 +147,21 @@ describe('hockey replay: works with the real app code', () => {
     const normalized = normalizeGameSummary(summary);
     expect(normalized.situation.powerPlay).toBe(true);
     expect(normalized.situation.powerPlayTeamId).toBe(String(withStrength.play.team.id));
+  });
+
+  it('estimates demo power-play time and manpower from the replayed penalties', () => {
+    const withStrength = timeline.steps.find(step =>
+      step.play.strength?.text === 'Power Play' && step.play.team?.id
+    );
+    const [game] = normalizeScoreboard(scoreboardAt(withStrength.t), 'nhl');
+    const summary = buildHockeySummary(fixture, timeline, withStrength.t, options);
+
+    expect(getHockeyManpower(summary.plays, game)).toMatchObject({
+      powerPlay: true,
+      powerPlayTeamId: '26',
+      manpower: '5-on-4',
+      timeRemaining: expect.any(String),
+    });
   });
 });
 

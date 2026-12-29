@@ -26,11 +26,16 @@
 }
 
 .hockey-last-play-text {
-  display: block;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.hockey-manpower-state {
+  font-weight: 700;
 }
 
 .power-play-marker {

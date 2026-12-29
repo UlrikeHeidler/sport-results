@@ -50,6 +50,36 @@ describe('HockeyGameTile last-play marker', () => {
     }, staleShootoutHeader)).toBe(false);
   });
 
+  it('shows estimated power-play time and manpower above the last-play text', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    vi.mocked(fetchGameSummary).mockResolvedValue({
+      header: { competitions: [{ status: { period: 2, type: { state: 'in' } } }] },
+      plays: [{
+        id: 'penalty',
+        period: { number: 2 },
+        clock: { displayValue: '10:30' },
+        type: { text: 'Penalty', penaltyMinutes: '2', penaltyType: 'Minor' },
+        team: { id: 'tb' },
+      }],
+    });
+    vi.mocked(normalizeGameSummary).mockReturnValue({});
+    render(
+      <HockeyGameTile game={{
+        id: 'nhl-game',
+        league: 'NHL',
+        status: { type: 'STATUS_IN_PROGRESS', period: 2, displayClock: '8:30' },
+        homeTeam: { id: 'car', abbreviation: 'CAR' },
+        awayTeam: { id: 'tb', abbreviation: 'TB' },
+        situation: { lastPlay: 'Carolina shot on goal' },
+      }} />
+    );
+
+    const text = await screen.findByText('Carolina shot on goal');
+    const block = text.closest('.hockey-last-play-text');
+    expect(block.children[0]).toHaveTextContent('CAR PP · ~1:00 · 5-on-4');
+    expect(block.children[1]).toHaveTextContent('Carolina shot on goal');
+  });
+
   it.each([
     ['goal', '🥅'],
     ['penalty', '🚫'],

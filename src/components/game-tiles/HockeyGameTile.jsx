@@ -7,6 +7,7 @@ import { normalizeGameSummary } from '../../services/normalizeGameSummary';
 import { isGameOngoing } from '../../config/constants';
 import { isShootoutInProgress, ShootoutTracker } from '../shared/ShootoutTracker';
 import { AppError, ErrorSeverity, errorHandler } from '../../utils/errors';
+import { getHockeyManpower } from '../../services/hockeyManpower';
 
 const HockeyGameTile = (props) => {
   const { game, refreshInterval = 30 } = props;
@@ -58,7 +59,18 @@ const HockeyGameTile = (props) => {
                   onError={e => { e.target.style.display = 'none'; }}
                 />
               )}
-              {lastPlay && <span className="hockey-last-play-text">{lastPlay}</span>}
+              {(manpower || lastPlay) && (
+                <span className="hockey-last-play-text">
+                  {manpower && (
+                    <span className="hockey-manpower-state">
+                      {manpower.powerPlay
+                        ? `${manpower.powerPlayTeam} PP · ~${manpower.timeRemaining} · ${manpower.manpower}`
+                        : manpower.manpower}
+                    </span>
+                  )}
+                  {lastPlay && <span className="hockey-last-play-description">{lastPlay}</span>}
+                </span>
+              )}
             </div>
           )}
         {(shotHome != null || shotAway != null) && (
@@ -78,6 +90,7 @@ const HockeyGameTile = (props) => {
   const [loadingSummary, setLoadingSummary] = useState(false);
   const summaryRequest = useRef(null);
   const shootoutInProgress = isShootoutInProgress(game, shootoutData?.header);
+  const manpower = getHockeyManpower(shootoutData?.plays, game);
 
   const fetchSummary = useCallback(async (force = false) => {
     if ((!force && summary) || loadingSummary || summaryRequest.current) return;
@@ -230,17 +243,11 @@ const HockeyGameTile = (props) => {
     }
   }
 
-  const powerPlaySituation = summary?.situation || game.situation || {};
-  const powerPlayTeamName = String(powerPlaySituation.powerPlayTeamId ?? powerPlaySituation.powerPlayTeam ?? '').toLowerCase();
-  const powerPlayTeam = [game.awayTeam || game.teams?.away, game.homeTeam || game.teams?.home]
-    .find(team => [team?.id, team?.name, team?.displayName, team?.abbreviation]
-      .some(value => value != null && String(value).toLowerCase() === powerPlayTeamName));
-
   return (
     <div ref={containerRef}>
       <BaseGameTile
         {...props}
-        powerPlayTeamId={powerPlaySituation.powerPlay ? powerPlaySituation.powerPlayTeamId ?? powerPlayTeam?.id : null}
+        powerPlayTeamId={manpower?.powerPlay ? manpower.powerPlayTeamId : null}
         renderAdditionalInfo={renderAdditionalInfo}
         renderScore={renderScore}
       />
