@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useId, useState, useMemo } from 'react';
 import { isGameOngoing } from '../../../config/constants';
 import { getPeriodLabel } from '../../../services/periodLabels';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
@@ -154,12 +154,39 @@ function PitchDot({ text }) {
   return <span className={`pitch-dot ${cls}`} title={text} />;
 }
 
+const PITCH_LEGEND = [
+  { cls: 'pitch--ball', label: 'Ball' },
+  { cls: 'pitch--swing', label: 'Swinging strike' },
+  { cls: 'pitch--called', label: 'Called strike' },
+  { cls: 'pitch--foul', label: 'Foul ball' },
+  { cls: 'pitch--inplay', label: 'In play' },
+];
+
+function PitchLegend() {
+  return (
+    <div className="pbp-legend" role="group" aria-label="Pitch result legend">
+      {PITCH_LEGEND.map(({ cls, label }) => (
+        <span className="pbp-legend-item" key={cls}>
+          <span className={`pitch-dot ${cls}`} aria-hidden="true" />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /* ── At-bat card — single row ───────────────────────────── */
 function AtBatCard({ result, pitches, batter: currentBatter }) {
+  const tooltipId = useId();
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
   const outcome   = result ? (classifyOutcome(result.text) ?? (result.scoringPlay ? { code: 'H', cls: 'outcome--hit' } : null)) : null;
   const batter    = (result ? extractBatterName(result.text) : null) ?? currentBatter;
   const isScoring = result?.scoringPlay;
   const isLive    = !result;
+  const resultText = typeof result?.text === 'string' ? result.text.trim() : '';
+  const showTooltip = Boolean(outcome && resultText && (isHovered || isFocused || isPinned));
 
   // Drop unclassifiable events with no batter and no pitches
   if (!batter && !outcome && pitches.length === 0) return null;
@@ -173,7 +200,33 @@ function AtBatCard({ result, pitches, batter: currentBatter }) {
         </div>
       )}
       {outcome
-        ? <span className={`pbp-outcome ${outcome.cls}`}>{outcome.code}</span>
+        ? resultText
+          ? (
+            <span className="pbp-outcome-wrap">
+              <button
+                type="button"
+                className={`pbp-outcome ${outcome.cls}`}
+                aria-label={`${outcome.code}: ${resultText}`}
+                aria-describedby={showTooltip ? tooltipId : undefined}
+                aria-expanded={showTooltip}
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                onClick={() => setIsPinned(open => !open)}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') {
+                    setIsPinned(false);
+                    setIsFocused(false);
+                  }
+                }}
+              >
+                {outcome.code}
+              </button>
+              {showTooltip && <span className="pbp-result-tooltip" id={tooltipId} role="tooltip">{resultText}</span>}
+            </span>
+          )
+          : <span className={`pbp-outcome ${outcome.cls}`}>{outcome.code}</span>
         : isLive && pitches.length > 0 && <span className="pbp-outcome outcome--live">…</span>}
       {isScoring && result.awayScore != null && (
         <span className="pbp-score">{result.awayScore}–{result.homeScore}</span>
@@ -204,33 +257,57 @@ const INNING_STATE = {
   end:    { label: '✓ Final',  cls: 'inning-state--end'    },
 };
 
-function InningGroup({ inning, away, home, awayAbbr, homeAbbr, state, league }) {
+function InningGroup({ inning, away, home, awayAbbr, homeAbbr, state, league, collapsed, onToggle }) {
   const hasRuns   = [...away, ...home].some(ab => ab.result?.scoringPlay);
   const stateInfo = INNING_STATE[state] ?? INNING_STATE.top;
+  const inningLabel = getPeriodLabel(league, inning);
   return (
     <div className="pbp-inning">
-      <div className={`pbp-inning-header${hasRuns ? ' pbp-inning-header--scoring' : ''}`}>
-        <span>{getPeriodLabel(league, inning)}</span>
+      <button
+        type="button"
+        className={`pbp-inning-header${hasRuns ? ' pbp-inning-header--scoring' : ''}`}
+        aria-expanded={!collapsed}
+        aria-label={`${inningLabel}: ${collapsed ? 'expand' : 'collapse'} inning`}
+        onClick={onToggle}
+      >
+        <span>{inningLabel}</span>
         <span className={`pbp-inning-state ${stateInfo.cls}`}>{stateInfo.label}</span>
         {hasRuns && <span className="pbp-inning-dot" />}
-      </div>
-      <div className="pbp-columns">
-        <HalfColumn atBats={away} label={awayAbbr} />
-        <div className="pbp-column-divider" />
-        <HalfColumn atBats={home} label={homeAbbr} />
-      </div>
+      </button>
+      {!collapsed && (
+        <div className="pbp-columns">
+          <HalfColumn atBats={away} label={awayAbbr} />
+          <div className="pbp-column-divider" />
+          <HalfColumn atBats={home} label={homeAbbr} />
+        </div>
+      )}
     </div>
   );
 }
 
 /* ── Play-by-play view ──────────────────────────────────── */
-function PlayByPlayView({ plays, teams, league }) {
+function PlayByPlayView({ plays, teams, league, situation }) {
   const innings   = buildInnings(plays ?? []);
   const awayAbbr  = teams?.find(t => t.homeAway === 'away')?.team?.abbreviation ?? 'Away';
   const homeAbbr  = teams?.find(t => t.homeAway === 'home')?.team?.abbreviation ?? 'Home';
+  const currentInning = Number(situation?.inning);
+  const hasLiveHalf = Number.isInteger(currentInning) && currentInning > 0 &&
+    typeof situation?.isTopInning === 'boolean';
+  const collapseBefore = hasLiveHalf
+    ? currentInning - (situation.isTopInning ? 1 : 0)
+    : null;
+  const collapseKey = hasLiveHalf ? `${currentInning}:${situation.isTopInning}` : 'none';
+  const autoCollapsed = new Set(
+    collapseBefore == null ? [] : innings.filter(({ inning }) => inning < collapseBefore).map(({ inning }) => inning)
+  );
+  const [collapseState, setCollapseState] = useState({ key: collapseKey, innings: autoCollapsed });
+  const collapsedInnings = collapseState.key === collapseKey
+    ? collapseState.innings
+    : autoCollapsed;
   if (!innings.length) return <div className="detail-empty">No plays yet</div>;
   return (
     <div className="pbp-wrap">
+      <PitchLegend />
       {[...innings].reverse().map(({ inning, away, home, state }) => (
         <InningGroup
           key={inning}
@@ -241,6 +318,13 @@ function PlayByPlayView({ plays, teams, league }) {
           league={league}
           awayAbbr={awayAbbr}
           homeAbbr={homeAbbr}
+          collapsed={collapsedInnings.has(inning)}
+          onToggle={() => setCollapseState(current => {
+            const next = new Set(current.key === collapseKey ? current.innings : autoCollapsed);
+            if (next.has(inning)) next.delete(inning);
+            else next.add(inning);
+            return { key: collapseKey, innings: next };
+          })}
         />
       ))}
     </div>
@@ -269,7 +353,7 @@ function ScoringList({ plays, league }) {
 }
 
 /* ── Plays section (tabbed) ─────────────────────────────── */
-function PlaysSection({ plays, teams, activeTab, onTabChange, league }) {
+function PlaysSection({ plays, teams, activeTab, onTabChange, league, situation }) {
   const all = plays ?? [];
   if (!all.length) return null;
 
@@ -288,7 +372,7 @@ function PlaysSection({ plays, teams, activeTab, onTabChange, league }) {
       </div>
       {activeTab === 'scoring'
         ? <ScoringList plays={all} league={league} />
-        : <PlayByPlayView plays={all} teams={teams} league={league} />}
+        : <PlayByPlayView plays={all} teams={teams} league={league} situation={situation} />}
     </>
   );
 }
@@ -476,7 +560,14 @@ const BaseballDetailContent = ({ data, game }) => {
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
-      <PlaysSection plays={plays} teams={teams} activeTab={activeTab} onTabChange={handleTabChange} league={game?.league} />
+      <PlaysSection
+        plays={plays}
+        teams={teams}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        league={game?.league}
+        situation={game?.situation}
+      />
       <PitchingDecisions players={players} />
       <BoxScore
         players={players}
