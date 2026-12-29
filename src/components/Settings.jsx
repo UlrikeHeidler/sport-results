@@ -100,7 +100,15 @@ const Settings = ({
   const [localSettings, setLocalSettings] = useState(settings);
   // The full team list is only requested once the user starts a search.
   const [searchRequested, setSearchRequested] = useState(false);
-  const directory = useTeamDirectory(isOpen && searchRequested);
+  const favoriteTeams = localSettings.favoriteTeams ?? [];
+  const favoriteTeamNames = localSettings.favoriteTeamNames ?? {};
+  const hasUnresolvedSelection = [
+    ...localSettings.hiddenTeams,
+    ...favoriteTeams.filter(teamId => !favoriteTeamNames[teamId]),
+  ].some(teamId => !availableTeams.some(team =>
+    normalizeTeamKey(team.id) === normalizeTeamKey(teamId)
+  ));
+  const directory = useTeamDirectory(isOpen && (searchRequested || hasUnresolvedSelection));
   const allTeams = useMemo(
     () => mergeTeamLists(availableTeams, directory.teams),
     [availableTeams, directory.teams]
@@ -147,9 +155,6 @@ const Settings = ({
         : [...prev.hiddenTeams, teamId]
     }));
   };
-
-  const favoriteTeams = localSettings.favoriteTeams ?? [];
-  const favoriteTeamNames = localSettings.favoriteTeamNames ?? {};
 
   const sameTeam = (a, b) => normalizeTeamKey(a) === normalizeTeamKey(b);
   const findTeam = teamId => allTeams.find(team => sameTeam(team.id, teamId));

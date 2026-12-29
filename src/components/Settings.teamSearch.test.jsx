@@ -66,6 +66,22 @@ describe('team search in settings', () => {
     expect(within(favorites).queryByLabelText(/Chicago Bulls/)).toBeNull();
   });
 
+  it('resolves a saved hidden-team id as soon as settings open', async () => {
+    loadTeamDirectory.mockResolvedValue({
+      teams: [
+        ...directoryTeams,
+        { id: 'cfb194', name: 'Ohio State Buckeyes', abbreviation: 'OSU', league: 'CFB' },
+      ],
+      failedLeagues: [],
+    });
+
+    const { hidden } = open({ hiddenTeams: ['cfb194'] });
+
+    expect(await within(hidden).findByText('Ohio State Buckeyes')).toBeInTheDocument();
+    expect(loadTeamDirectory).toHaveBeenCalledTimes(1);
+    expect(within(hidden).getByRole('textbox')).toHaveValue('');
+  });
+
   it('asks only once, even when both pickers are used', async () => {
     const { favorites, hidden } = open();
     search(favorites, 'bay');
