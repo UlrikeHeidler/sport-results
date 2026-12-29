@@ -24,6 +24,11 @@ function isFirstPitchOfAtBat(text = '') {
   return /^Pitch 1\s*:/i.test(text);
 }
 
+function extractStartingBatter(text = '') {
+  const match = text.match(/^.+?\s+pitches to\s+(.+)$/i);
+  return match?.[1]?.trim() || null;
+}
+
 function classifyPitch(text = '') {
   const desc = text.includes(':') ? text.split(':').slice(1).join(':').trim() : text;
   const d = desc.toLowerCase();
@@ -70,13 +75,23 @@ function extractBatterName(text = '') {
 function groupHalf(plays) {
   const atBats = [];
   let pitches = [];
+  let batter = null;
   for (const play of plays) {
     const t = play.text ?? '';
     if (!t) continue;
+    if (/\bpitches to\b/i.test(t)) {
+      if (pitches.length > 0) {
+        atBats.push({ result: null, pitches, batter });
+        pitches = [];
+      }
+      batter = extractStartingBatter(t);
+      continue;
+    }
     if (isPitchEvent(t)) {
       if (pitches.length > 0 && isFirstPitchOfAtBat(t)) {
-        atBats.push({ result: null, pitches });
+        atBats.push({ result: null, pitches, batter });
         pitches = [];
+        batter = null;
       }
       pitches.push(play);
     } else {
@@ -86,12 +101,13 @@ function groupHalf(plays) {
       const hasOutcome = classifyOutcome(t) !== null;
       const hasBatter  = extractBatterName(t) !== null;
       if (hasOutcome || hasBatter || play.scoringPlay) {
-        atBats.push({ result: play, pitches });
+        atBats.push({ result: play, pitches, batter });
         pitches = [];
+        batter = null;
       }
     }
   }
-  if (pitches.length > 0) atBats.push({ result: null, pitches });
+  if (pitches.length > 0) atBats.push({ result: null, pitches, batter });
   return atBats.filter(ab => ab.result || ab.pitches.length > 0);
 }
 
@@ -116,8 +132,6 @@ function buildInnings(plays) {
     if (/^middle of the/i.test(t)) { ensure(n).middleSeen = true; continue; }
     if (/^bottom of the/i.test(t)) { half = 'home'; ensure(n).bottomSeen = true; continue; }
     if (/^end of the/i.test(t))    { ensure(n).endSeen    = true; continue; }
-    if (/\bpitches to\b/i.test(t)) { continue; }
-
     ensure(n)[half].push(play);
   }
 
@@ -141,9 +155,9 @@ function PitchDot({ text }) {
 }
 
 /* ── At-bat card — single row ───────────────────────────── */
-function AtBatCard({ result, pitches }) {
+function AtBatCard({ result, pitches, batter: currentBatter }) {
   const outcome   = result ? (classifyOutcome(result.text) ?? (result.scoringPlay ? { code: 'H', cls: 'outcome--hit' } : null)) : null;
-  const batter    = result ? extractBatterName(result.text) : null;
+  const batter    = (result ? extractBatterName(result.text) : null) ?? currentBatter;
   const isScoring = result?.scoringPlay;
   const isLive    = !result;
 
@@ -152,7 +166,7 @@ function AtBatCard({ result, pitches }) {
 
   return (
     <div className={`pbp-card${isScoring ? ' pbp-card--scoring' : ''}${isLive ? ' pbp-card--live' : ''}`}>
-      {batter && <span className="pbp-batter" title={result?.text ?? ''}>{batter}</span>}
+      {batter && <span className="pbp-batter" title={result?.text ?? batter}>{batter}</span>}
       {pitches.length > 0 && (
         <div className="pbp-pitches">
           {pitches.map((p, i) => <PitchDot key={i} text={p.text} />)}
@@ -175,7 +189,7 @@ function HalfColumn({ atBats, label }) {
       <div className="pbp-half-label">{label}</div>
       <div className="pbp-cards">
         {atBats.map((ab, i) => (
-          <AtBatCard key={i} result={ab.result} pitches={ab.pitches} />
+          <AtBatCard key={i} result={ab.result} pitches={ab.pitches} batter={ab.batter} />
         ))}
         {atBats.length === 0 && <div className="pbp-half-empty">—</div>}
       </div>
