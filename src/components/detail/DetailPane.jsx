@@ -118,6 +118,9 @@ const DetailPane = ({
       } : {})
     }
   };
+  const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
+  const isPregame = detailState ? detailState === 'pre' : isGameScheduled(synchronizedGame.status);
+  const seasonTeams = isPregame ? data?.boxscore?.teams : null;
 
   const reportedRef = useRef(false);
   useEffect(() => {
@@ -220,8 +223,8 @@ const DetailPane = ({
         />
       </div>
 
-      {isGameScheduled(synchronizedGame.status) && (
-        <PregameContext game={gameWithRecords} />
+      {isPregame && (
+        <PregameContext game={gameWithRecords} seasonTeams={seasonTeams} />
       )}
 
       <div className="detail-content">

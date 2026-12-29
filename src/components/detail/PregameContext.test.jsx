@@ -36,7 +36,7 @@ describe('PregameContext', () => {
 
     render(<PregameContext game={game} />);
 
-    expect(screen.getByRole('heading', { name: 'Pre-game context' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pre-game stats' })).toBeInTheDocument();
     expect(screen.getByText('Loading recent form…')).toBeInTheDocument();
     const rival = await screen.findByRole('listitem', { name: /Win at Rivals/ });
     const visitors = screen.getByRole('listitem', { name: /Loss at Visitors/ });
@@ -55,6 +55,54 @@ describe('PregameContext', () => {
       { league: 'nfl', teamId: 'away1' },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+  });
+
+  it('shows available hockey season stats in pre-game context and ignores malformed values', () => {
+    const seasonTeams = [
+      {
+        homeAway: 'away',
+        statistics: [
+          { name: 'avgGoals', displayValue: '2.74' },
+          { name: 'avgGoalsAgainst', displayValue: '3.32' },
+          { name: 'powerPlayPct', displayValue: '18.4' },
+          { name: 'penaltyKillPct', displayValue: 'invalid' },
+          { name: 'penaltyMinutes', displayValue: '316' },
+        ],
+      },
+      {
+        homeAway: 'home',
+        statistics: [{ name: 'avgGoals', displayValue: '2.88' }],
+      },
+    ];
+
+    render(<PregameContext game={{ ...game, league: 'nhl' }} seasonTeams={seasonTeams} />);
+
+    expect(screen.getAllByRole('heading', { name: 'Season stats' })).toHaveLength(2);
+    expect(screen.getAllByText('Goals / game')).toHaveLength(2);
+    expect(screen.getByText('2.74')).toBeInTheDocument();
+    expect(screen.getByText('Power play')).toBeInTheDocument();
+    expect(screen.getByText('18.4%')).toBeInTheDocument();
+    expect(screen.getByText('Penalty minutes')).toBeInTheDocument();
+    expect(screen.getByText('316')).toBeInTheDocument();
+    expect(screen.queryByText('Penalty kill')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['fbs', [{ name: 'totalPointsPerGame', displayValue: '37.2' }], 'Points / game', '37.2'],
+    ['nba', [{ name: 'avgPoints', displayValue: '112.4' }], 'Points / game', '112.4'],
+    ['mls', [{ name: 'totalGoals', displayValue: '23' }], 'Goals', '23'],
+    ['mlb', [{ name: 'batting', stats: [{ name: 'avg', displayValue: '.250' }] }], 'Batting average', '.250'],
+    ['bundesliga1', [{ name: 'goalDifference', displayValue: '-6' }], 'Goal difference', '-6'],
+  ])('shows %s seasonal data in the pre-game context', (league, statistics, label, value) => {
+    render(
+      <PregameContext
+        game={{ ...game, league }}
+        seasonTeams={[{ homeAway: 'away', statistics }]}
+      />
+    );
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText(value)).toBeInTheDocument();
   });
 
   it('states when a schedule request fails instead of presenting it as an empty result list', async () => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { isGameScheduled } from '../../../config/constants';
 import { getPeriodLabel } from '../../../services/periodLabels';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
@@ -323,6 +324,8 @@ const SoccerDetailContent = ({ data, game }) => {
   const events = Array.isArray(rawEvents) ? rawEvents : [];
   const teams  = data?.boxscore?.teams;
   const rosters = Array.isArray(data?.rosters) ? data.rosters : [];
+  const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
+  const isPreGame = detailState ? detailState === 'pre' : isGameScheduled(game?.status);
   const tabs = [
     ...(Array.isArray(data?.commentary) && data.commentary.some(item => typeof item?.text === 'string' && item.text.trim())
       ? [{ key: 'commentary', label: 'Commentary' }]
@@ -332,14 +335,13 @@ const SoccerDetailContent = ({ data, game }) => {
       label: roster.team?.abbreviation ?? roster.team?.shortDisplayName ?? roster.team?.displayName ?? `Team ${index + 1}`,
       roster,
     })),
-    ...(Array.isArray(teams) && teams.some(team =>
+    ...(!isPreGame && Array.isArray(teams) && teams.some(team =>
       ['possessionPct', 'totalShots', 'shotsOnTarget', 'foulsCommitted', 'wonCorners', 'offsides']
         .some(name => findStat(team, name) !== null)
     ) ? [{ key: 'stats', label: 'Team Stats' }] : []),
   ];
   const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0]?.key;
 
-  const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
   const isLive = detailState ? detailState === 'in' : (game?.status?.state === 'in');
   const overTime = game?.status?.type?.includes('OVERTIME') ? 'overtime' : 'regular';
 

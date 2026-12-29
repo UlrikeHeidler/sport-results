@@ -159,6 +159,33 @@ describe('Hockey team stats tab', () => {
     expect(screen.queryByRole('button', { name: 'Team Stats' })).not.toBeInTheDocument();
   });
 
+  it('does not present scheduled season totals as in-game team stats', () => {
+    render(
+      <HockeyDetailContent
+        game={{ league: 'NHL', status: { type: 'STATUS_SCHEDULED', state: 'pre' }, awayTeam, homeTeam }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'pre' } } }] },
+          boxscore: { teams: teamsOf([stat('penaltyMinutes', '316')], [stat('penaltyMinutes', '409')]), players: [] },
+        }}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Team Stats' })).not.toBeInTheDocument();
+  });
+
+  it('shows in-game team stats after puck drop', () => {
+    render(
+      <HockeyDetailContent
+        game={{ league: 'NHL', status: { type: 'STATUS_IN_PROGRESS', state: 'in' }, awayTeam, homeTeam }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'in' } } }] },
+          boxscore: { teams: teamsOf([stat('hits', '12')], [stat('hits', '15')]), players: [] },
+        }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Team Stats' }));
+    expect(screen.getByText('Hits')).toBeInTheDocument();
+  });
+
   it.each([[[]], [null], [teamsOf(null, 'junk')], [teamsOf([null, 5], [{}])]])(
     'does not throw on malformed team data %j', (teams) => {
       expect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { canShowTeamSchedule, fetchTeamSchedule } from '../../services/teamSchedule';
+import { getLeagueSport } from '../../config/constants';
 
 const formatGameDate = date => {
   if (!Number.isFinite(date)) return null;
@@ -9,6 +10,72 @@ const formatGameDate = date => {
 };
 
 const getTeamKey = team => String(team?.id ?? '');
+const SEASON_STATS_BY_SPORT = {
+  Baseball: [
+    { names: ['battingAverage', 'avg'], label: 'Batting average', group: 'batting' },
+    { names: ['OPS'], label: 'OPS', group: 'batting' },
+    { names: ['runs'], label: 'Runs', group: 'batting' },
+    { names: ['homeRuns'], label: 'Home runs', group: 'batting' },
+    { names: ['ERA', 'era', 'earnedRunAverage'], label: 'Team ERA', group: 'pitching' },
+    { names: ['WHIP', 'whip'], label: 'Team WHIP', group: 'pitching' },
+  ],
+  Basketball: [
+    { names: ['avgPoints', 'pointsPerGame'], label: 'Points / game' },
+    { names: ['avgPointsAgainst'], label: 'Points allowed / game' },
+    { names: ['avgRebounds', 'reboundsPerGame'], label: 'Rebounds / game' },
+    { names: ['avgAssists', 'assistsPerGame'], label: 'Assists / game' },
+    { names: ['fieldGoalPct'], label: 'Field goal %', percent: true },
+    { names: ['threePointFieldGoalPct'], label: '3-point %', percent: true },
+    { names: ['freeThrowPct'], label: 'Free throw %', percent: true },
+    { names: ['streak'], label: 'Current streak', text: true },
+    { names: ['Last Ten Games'], label: 'Last 10', text: true },
+  ],
+  Football: [
+    { names: ['totalPointsPerGame'], label: 'Points / game' },
+    { names: ['totalPointsPerGameAllowed'], label: 'Points allowed / game' },
+    { names: ['yardsPerGame'], label: 'Yards / game' },
+    { names: ['passingYardsPerGame'], label: 'Passing yards / game' },
+    { names: ['rushingYardsPerGame'], label: 'Rushing yards / game' },
+  ],
+  Hockey: [
+    { names: ['avgGoals'], label: 'Goals / game' },
+    { names: ['avgGoalsAgainst'], label: 'Goals against / game' },
+    { names: ['avgShots'], label: 'Shots / game' },
+    { names: ['avgShotsAgainst'], label: 'Shots against / game' },
+    { names: ['powerPlayPct'], label: 'Power play', percent: true },
+    { names: ['penaltyKillPct'], label: 'Penalty kill', percent: true },
+    { names: ['penaltyMinutes'], label: 'Penalty minutes' },
+  ],
+  Soccer: [
+    { names: ['avgGoals', 'goalsPerGame'], label: 'Goals / game' },
+    { names: ['avgGoalsAgainst', 'goalsAgainstPerGame'], label: 'Goals against / game' },
+    { names: ['totalGoals'], label: 'Goals' },
+    { names: ['goalsConceded'], label: 'Goals conceded' },
+    { names: ['goalDifference'], label: 'Goal difference' },
+    { names: ['goalAssists'], label: 'Assists' },
+  ],
+};
+
+const getSeasonStats = (team, league) => {
+  if (!Array.isArray(team?.statistics)) return [];
+  const definitions = SEASON_STATS_BY_SPORT[getLeagueSport(league)] ?? [];
+  return definitions.flatMap(({ names, label, percent, text, group }) => {
+    const stats = group
+      ? team.statistics.find(stat => stat?.name === group)?.stats
+      : team.statistics;
+    if (!Array.isArray(stats)) return [];
+    const rawValue = stats.find(stat => names.includes(stat?.name))?.displayValue;
+    if ((typeof rawValue !== 'string' && typeof rawValue !== 'number') || String(rawValue).trim() === '') return [];
+    const value = String(rawValue).trim();
+    if (text) {
+      return /^[A-Za-z0-9 -]{1,16}$/.test(value) ? [{ label, value }] : [];
+    }
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue) || Math.abs(numericValue) > 100_000) return [];
+    return [{ label, value: percent ? `${value}%` : value }];
+  });
+};
+
 const getContextKey = game =>
   `${game.league}:${game.id}:${getTeamKey(game.homeTeam)}:${getTeamKey(game.awayTeam)}`;
 
@@ -69,7 +136,7 @@ const ResultChip = ({ game }) => {
   );
 };
 
-const TeamContext = ({ team, label, recent, available, failed, loading }) => (
+const TeamContext = ({ team, label, recent, available, failed, loading, seasonStats }) => (
   <section className="pregame-team" aria-label={`${label} pre-game context`}>
     <div className="pregame-team-heading">
       {team.logo && (
@@ -95,6 +162,19 @@ const TeamContext = ({ team, label, recent, available, failed, loading }) => (
         </div>
       </div>
     </div>
+    {seasonStats.length > 0 && (
+      <div className="pregame-season-stats">
+        <h4>Season stats</h4>
+        <dl>
+          {seasonStats.map(stat => (
+            <div className="pregame-season-stat" key={stat.label}>
+              <dt>{stat.label}</dt>
+              <dd>{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
     <div className="pregame-form">
       <h4>Recent form <span>Last 5</span></h4>
       {loading ? null : !available ? (
@@ -112,7 +192,7 @@ const TeamContext = ({ team, label, recent, available, failed, loading }) => (
   </section>
 );
 
-const PregameContext = ({ game }) => {
+const PregameContext = ({ game, seasonTeams = [] }) => {
   const [snapshot, setSnapshot] = useState(null);
   const contextKey = getContextKey(game);
   const homeId = getTeamKey(game.homeTeam);
@@ -156,10 +236,12 @@ const PregameContext = ({ game }) => {
   const isLoading = !currentSnapshot || currentSnapshot.loading;
   const homeForm = currentSnapshot?.home ?? { recent: [], available: true };
   const awayForm = currentSnapshot?.away ?? { recent: [], available: true };
+  const awaySeasonTeam = Array.isArray(seasonTeams) ? seasonTeams.find(team => team?.homeAway === 'away') : null;
+  const homeSeasonTeam = Array.isArray(seasonTeams) ? seasonTeams.find(team => team?.homeAway === 'home') : null;
 
   return (
-    <section className="pregame-context" aria-label="Pre-game context" aria-busy={currentSnapshot?.loading === true}>
-      <h2>Pre-game context</h2>
+    <section className="pregame-context" aria-label="Pre-game stats" aria-busy={currentSnapshot?.loading === true}>
+      <h2>Pre-game stats</h2>
       {isLoading && <p className="pregame-context-loading" role="status">Loading recent form…</p>}
       <div className="pregame-context-teams">
         <TeamContext
@@ -169,6 +251,7 @@ const PregameContext = ({ game }) => {
           available={awayForm.available}
           failed={awayForm.failed}
           loading={isLoading}
+          seasonStats={getSeasonStats(awaySeasonTeam, game.league)}
         />
         <TeamContext
           team={game.homeTeam}
@@ -177,6 +260,7 @@ const PregameContext = ({ game }) => {
           available={homeForm.available}
           failed={homeForm.failed}
           loading={isLoading}
+          seasonStats={getSeasonStats(homeSeasonTeam, game.league)}
         />
       </div>
     </section>

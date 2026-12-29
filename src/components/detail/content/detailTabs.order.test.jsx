@@ -23,6 +23,30 @@ const tabLabels = (container) =>
   [...container.querySelectorAll('[role="tab"], button.hockey-tab')].map(tab => tab.textContent.trim());
 
 describe('detail tab order and labels', () => {
+  it.each([
+    ['football', () => <FootballDetailContent game={{ ...final, league: 'nfl', status: { type: 'STATUS_SCHEDULED', state: 'pre' } }} data={{
+      header: { competitions: [{ status: { type: { state: 'pre' } } }] },
+      boxscore: { teams: [
+        { homeAway: 'away', team: away, statistics: [{ name: 'totalYards', displayValue: '400' }] },
+        { homeAway: 'home', team: home, statistics: [{ name: 'totalYards', displayValue: '390' }] },
+      ] },
+    }} />],
+    ['basketball', () => <BasketballDetailContent game={{ ...final, league: 'nba', status: { type: 'STATUS_SCHEDULED', state: 'pre' } }} data={{
+      header: { competitions: [{ status: { type: { state: 'pre' } } }] },
+      boxscore: { teams: boxTeams },
+    }} />],
+    ['soccer', () => <SoccerDetailContent game={{ ...final, league: 'mls', status: { type: 'STATUS_SCHEDULED', state: 'pre' } }} data={{
+      header: { competitions: [{ status: { type: { state: 'pre' } } }] },
+      boxscore: { teams: [
+        { homeAway: 'away', team: away, statistics: [{ name: 'totalShots', displayValue: '8' }] },
+        { homeAway: 'home', team: home, statistics: [{ name: 'totalShots', displayValue: '5' }] },
+      ] },
+    }} />],
+  ])('does not show %s season stats under the in-game Team Stats tab before kickoff', (_sport, createView) => {
+    const { container } = render(createView());
+    expect(tabLabels(container)).not.toContain('Team Stats');
+  });
+
   it('football: Scoring, Drives, AWY, HOM, Team Stats', () => {
     const { container } = render(
       <FootballDetailContent game={final} data={{

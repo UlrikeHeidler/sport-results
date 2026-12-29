@@ -43,7 +43,7 @@ Supported leagues: NFL, FBS, FCS (College Football), NHL, DEL, DEL2, MLB, WBC (W
 
 Favorite teams can be selected in Settings. Use the favorite-only view option there on smaller screens, or the Favorites switch in the compact header on larger screens, to filter the current games to those teams.
 
-The detail view shows pre-game context for scheduled games, including available team records, rankings, and recent results. Recent form is omitted for leagues without a supported team schedule.
+The detail view shows pre-game context for scheduled games, including available team records, rankings, recent results, and supported season statistics. Team Stats tabs are reserved for in-game statistics and stay hidden before play begins. Recent form is omitted for leagues without a supported team schedule.
 
 Contributing
 - Pull requests are welcome if you want to help harden pieces of this project.

@@ -1,5 +1,5 @@
 import React, { useId, useState, useMemo } from 'react';
-import { isGameOngoing } from '../../../config/constants';
+import { isGameOngoing, isGameScheduled } from '../../../config/constants';
 import { getPeriodLabel } from '../../../services/periodLabels';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import './DetailContent.css';
@@ -553,6 +553,8 @@ const BaseballDetailContent = ({ data, game }) => {
   const currentBatterId  = game?.situation?.currentBatter?.id ?? null;
   const currentPitcherId = game?.situation?.currentPitcher?.id ?? null;
   const isLive           = isGameOngoing(game?.status);
+  const detailState      = data?.header?.competitions?.[0]?.status?.type?.state;
+  const isPreGame        = detailState ? detailState === 'pre' : isGameScheduled(game?.status);
 
   const [tabState, setTabState] = useState({ gameId: game?.id, tab: 'scoring' });
   const activeTab = tabState.gameId === game?.id ? tabState.tab : 'scoring';
@@ -578,12 +580,14 @@ const BaseballDetailContent = ({ data, game }) => {
         situation={game?.situation}
       />
       <PitchingDecisions players={players} />
-      <BoxScore
-        players={players}
-        teams={teams}
-        currentBatterId={currentBatterId}
-        currentPitcherId={currentPitcherId}
-      />
+      {!isPreGame && (
+        <BoxScore
+          players={players}
+          teams={teams}
+          currentBatterId={currentBatterId}
+          currentPitcherId={currentPitcherId}
+        />
+      )}
     </>
   );
 };

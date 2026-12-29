@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { isGameOngoing, isGameFinal, STATUS_TYPES } from '../../../config/constants';
+import { isGameOngoing, isGameFinal, isGameScheduled, STATUS_TYPES } from '../../../config/constants';
 import { HockeyRink, PlayList, classifyPlay, MARKER_CFG, PERIOD_LABEL, getPlayTeamLogo, TeamLogo } from './HockeyRink';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
@@ -217,6 +217,11 @@ function PlayerStats({ statistics }) {
 
 const HockeyDetailContent = ({ data, game }) => {
   const plays = data?.plays ?? data?.gamepackageJSON?.plays ?? [];
+  const detailComp = data?.header?.competitions?.[0];
+  const detailState = detailComp?.status?.type?.state;
+  const isPreGame = detailState
+    ? detailState === 'pre'
+    : isGameScheduled(game?.status);
   const playerGroups = data?.boxscore?.players ?? [];
   const teamEntries = [...(data?.boxscore?.teams ?? [])].sort((a, b) =>
     (a.homeAway === 'away' ? 0 : 1) - (b.homeAway === 'away' ? 0 : 1)
@@ -236,7 +241,7 @@ const HockeyDetailContent = ({ data, game }) => {
     };
   }).filter(tab => {
     const groups = tab.playerGroup?.statistics ?? [];
-    return groups.some(group => group?.athletes?.length > 0);
+    return !isPreGame && groups.some(group => group?.athletes?.length > 0);
   });
 
   const hasPlayByPlay = plays.some(play =>
@@ -247,7 +252,7 @@ const HockeyDetailContent = ({ data, game }) => {
   const hasGoals = scoringPlays.some(play => play?.scoringPlay);
   const hasTeamStats = teamEntries.length === 2 && HOCKEY_TEAM_STATS.some(({ names }) =>
     teamEntries.some(entry => findStat(entry, ...names) !== null)
-  );
+  ) && !isPreGame;
   const tabs = [
     ...(hasPlayByPlay ? [{ key: 'plays', label: 'Play by Play' }] : []),
     ...(hasGoals ? [{ key: 'goals', label: 'Goals' }] : []),
@@ -267,8 +272,6 @@ const HockeyDetailContent = ({ data, game }) => {
   // Use status from the fetched detail data when available — it's fresher than the tile's game.status
   // Prefer state ('pre'/'in'/'post') over name ('STATUS_IN_PROGRESS', 'STATUS_INTERMISSION', etc.)
   // because name varies and can miss live states like intermissions and end-of-period.
-  const detailComp = data?.header?.competitions?.[0];
-  const detailState = detailComp?.status?.type?.state;
   const detailStatusName = detailComp?.status?.type?.name;
   const isLive = detailState
     ? detailState === 'in'

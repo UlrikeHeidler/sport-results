@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { isGameScheduled } from '../../../config/constants';
 import { getPeriodLabel } from '../../../services/periodLabels';
 import { getDownSuffix } from '../../../utils/gameHelpers';
 import { getFootballFieldPosition } from '../../../utils/footballFieldPosition';
@@ -749,10 +750,12 @@ const hasPlayerStats = (players, team) => {
 
 const FootballDetailContent = ({ data, game }) => {
   const teams = data?.boxscore?.teams;
+  const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
+  const isPreGame = detailState ? detailState === 'pre' : isGameScheduled(game?.status);
   const [activeTab, setActiveTab] = useState('drives');
   const playerTabs = useMemo(
-    () => getPlayerTabs(teams, game).filter(tab => hasPlayerStats(data?.boxscore?.players, tab.team)),
-    [teams, game, data?.boxscore?.players],
+    () => isPreGame ? [] : getPlayerTabs(teams, game).filter(tab => hasPlayerStats(data?.boxscore?.players, tab.team)),
+    [teams, game, data?.boxscore?.players, isPreGame],
   );
   const scoringTabs = Array.isArray(data?.scoringPlays) &&
     data.scoringPlays.some(play => play?.text || play?.scoringPlay)
@@ -766,11 +769,10 @@ const FootballDetailContent = ({ data, game }) => {
     (Array.isArray(drives?.previous) && drives.previous.some(hasDriveData)))
     ? [FOOTBALL_TABS[1]]
     : [];
-  const teamStatsTabs = hasTeamStats(teams) ? [FOOTBALL_TEAM_STATS_TAB] : [];
+  const teamStatsTabs = !isPreGame && hasTeamStats(teams) ? [FOOTBALL_TEAM_STATS_TAB] : [];
   const tabs = [...scoringTabs, ...driveTabs, ...playerTabs, ...teamStatsTabs];
   const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0]?.key;
 
-  const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
   const isLive = detailState ? detailState === 'in' : (game?.status?.state === 'in');
 
   const lastPlay = useMemo(() => getFootballLastPlay(data), [data]);

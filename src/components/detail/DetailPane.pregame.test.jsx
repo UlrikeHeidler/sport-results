@@ -36,7 +36,7 @@ describe('DetailPane pre-game context', () => {
   it('shows pre-game context for a scheduled game', async () => {
     renderPane(makeGame('STATUS_SCHEDULED'));
 
-    expect(screen.getByRole('heading', { name: 'Pre-game context' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pre-game stats' })).toBeInTheDocument();
     await waitFor(() => expect(fetchTeamSchedule).toHaveBeenCalledTimes(2));
   });
 
@@ -45,7 +45,7 @@ describe('DetailPane pre-game context', () => {
     status => {
       renderPane(makeGame(status));
 
-      expect(screen.queryByRole('heading', { name: 'Pre-game context' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Pre-game stats' })).not.toBeInTheDocument();
       expect(fetchTeamSchedule).not.toHaveBeenCalled();
     }
   );

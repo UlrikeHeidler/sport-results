@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { isGameOngoing, isGameFinal, STATUS_TYPES } from '../../../config/constants';
+import { isGameOngoing, isGameFinal, isGameScheduled, STATUS_TYPES } from '../../../config/constants';
 import {
   BasketballCourt, PlayList, ScoringList,
   PERIOD_LABEL, getPlayTeamLogo, TeamLogo,
@@ -270,6 +270,7 @@ const BasketballDetailContent = ({ data, game }) => {
     ? `${PERIOD_LABEL(lastPlay.period?.number ?? 1, game?.league)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
     : null;
 
+  const isPreGame = detailState ? detailState === 'pre' : isGameScheduled(game?.status);
   const tabs = [
     ...(plays.some(play => typeof play?.text === 'string' && play.text.trim())
       ? [{ key: 'plays', label: 'Play by Play' }]
@@ -277,13 +278,13 @@ const BasketballDetailContent = ({ data, game }) => {
     ...(plays.some(play => play?.scoringPlay && play.scoreValue > 0)
       ? [{ key: 'scoring', label: 'Scoring' }]
       : []),
-    ...(hasPlayerTable(playerGroups, teams, 'away')
+    ...(!isPreGame && hasPlayerTable(playerGroups, teams, 'away')
       ? [{ key: 'box-away', label: game?.awayTeam?.abbreviation ?? 'Away' }]
       : []),
-    ...(hasPlayerTable(playerGroups, teams, 'home')
+    ...(!isPreGame && hasPlayerTable(playerGroups, teams, 'home')
       ? [{ key: 'box-home', label: game?.homeTeam?.abbreviation ?? 'Home' }]
       : []),
-    ...(Array.isArray(teams) && TEAM_STAT_KEYS.some(({ names }) =>
+    ...(!isPreGame && Array.isArray(teams) && TEAM_STAT_KEYS.some(({ names }) =>
       teams.some(team => names.some(name => findStat(team, name) !== null))
     ) ? [{ key: 'teamstats', label: 'Team Stats' }] : []),
   ];
