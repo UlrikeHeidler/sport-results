@@ -17,42 +17,41 @@ const schedStatus  = () => status('STATUS_SCHEDULED');
 // ─── penalty shootout ─────────────────────────────────────────────────────────
 
 describe('formatGameTime — penalty shootout', () => {
-  it('returns "Penalty Shootout" for STATUS_PENALTIES regardless of period', () => {
+  it('returns the sport-specific shootout label for STATUS_PENALTIES', () => {
     const s = liveStatus('90:00', 5, 'STATUS_PENALTIES');
     expect(formatGameTime(new Date(), s, 'bundesliga1')).toBe('Penalty Shootout');
   });
 
-  it('returns "Penalty Shootout" for STATUS_SHOOTOUT', () => {
+  it('uses hockey terminology for a hockey shootout', () => {
     const s = liveStatus('', 5, 'STATUS_SHOOTOUT');
-    expect(formatGameTime(new Date(), s, 'mls')).toBe('Penalty Shootout');
+    expect(formatGameTime(new Date(), s, 'nhl')).toBe('Shootout');
   });
 });
 
 // ─── extra time ───────────────────────────────────────────────────────────────
 
 describe('formatGameTime — extra time', () => {
-  it('shows "ET" instead of period number during STATUS_EXTRA_TIME', () => {
+  it('names the current extra-time half during STATUS_EXTRA_TIME', () => {
     const s = liveStatus('105:00', 3, 'STATUS_EXTRA_TIME');
     const result = formatGameTime(new Date(), s, 'bundesliga1');
-    expect(result).toContain('ET');
-    expect(result).not.toMatch(/Period \d/);
+    expect(result).toContain('1st Extra Time');
   });
 
-  it('shows "ET" during STATUS_OVERTIME', () => {
+  it('uses the sport-specific overtime label during STATUS_OVERTIME', () => {
     const s = liveStatus('95:00', 3, 'STATUS_OVERTIME');
     const result = formatGameTime(new Date(), s, 'mls');
-    expect(result).toContain('ET');
+    expect(result).toContain('1st Extra Time');
   });
 });
 
 // ─── normal in-progress ───────────────────────────────────────────────────────
 
 describe('formatGameTime — in-progress', () => {
-  it('shows clock and period during regular play', () => {
+  it('shows clock and hockey period during regular play', () => {
     const s = liveStatus('32:15', 2);
     const result = formatGameTime(new Date(), s, 'nhl');
     expect(result).toContain('32:15');
-    expect(result).toContain('Period 2');
+    expect(result).toContain('2nd Period');
   });
 
   it('returns "Live" when displayClock is empty', () => {
@@ -101,9 +100,9 @@ describe('formatGameTime — scheduled', () => {
 });
 
 describe('formatGameTime — break labels', () => {
-  it('preserves the ESPN live-state label for period breaks', () => {
+  it('uses the sport-specific period label for hockey breaks', () => {
     const result = formatGameTime(new Date(), status('STATUS_END_PERIOD', { period: 2 }), 'nhl');
-    expect(result).toBe('End of period (2)');
+    expect(result).toBe('End of 2nd Period');
   });
 });
 
@@ -137,9 +136,9 @@ describe('formatGameTime — missing or malformed status', () => {
     },
   );
 
-  it('still shows the period when it is a real number', () => {
+  it('shows the sport-specific period when it is a real number', () => {
     expect(formatGameTime(when, { type: 'STATUS_IN_PROGRESS', displayClock: '5:00', period: 3 }, 'nba'))
-      .toBe('5:00 - Period 3');
+      .toBe('5:00 - 3rd Quarter');
   });
 
   it('shows "Live" for a live game without a clock', () => {

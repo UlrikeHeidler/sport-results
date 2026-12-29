@@ -4,6 +4,7 @@ import courtSvg from '../../../../public/basketball-court.svg';
 import nbaCourtSvg from '../../../../public/nba-light.svg';
 import ncaamCourtSvg from '../../../../public/ncaam-light.svg';
 import ncaawCourtSvg from '../../../../public/ncaaw-light.svg';
+import { getPeriodLabel } from '../../../services/periodLabels';
 import './BasketballCourt.css';
 
 // ESPN's play coordinates (NBA and college) are relative to the basket being attacked:
@@ -88,8 +89,8 @@ function getSide(play, game) {
   return null;
 }
 
-export const PERIOD_LABEL = (p) =>
-  p > 4 ? (p === 5 ? 'OT' : `OT${p - 4}`) : `Q${p}`;
+export const PERIOD_LABEL = (p, league = 'nba') =>
+  getPeriodLabel(league, p, { short: true });
 
 export function classifyPlay(play) {
   const t = (play.type?.text || '').toLowerCase();
@@ -148,8 +149,8 @@ export function TeamLogo({ logo, size = 16 }) {
 // ── Shot markers ──────────────────────────────────────────────────────────────
 
 /** Text a screen reader announces for a marker; also what the tooltip shows. */
-function describePlay(play) {
-  const time = [PERIOD_LABEL(play.period?.number ?? 1), play.clock?.displayValue].filter(Boolean).join(' ');
+function describePlay(play, game) {
+  const time = [PERIOD_LABEL(play.period?.number ?? 1, game?.league), play.clock?.displayValue].filter(Boolean).join(' ');
   return [time, formatPlayType(play), play.text].filter(Boolean).join(', ');
 }
 
@@ -254,7 +255,7 @@ function CourtTooltip({ tooltip, game }) {
   const { play, anchorX, anchorY } = tooltip;
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
-  const time = [PERIOD_LABEL(play.period?.number ?? 1), play.clock?.displayValue].filter(Boolean).join(' ');
+  const time = [PERIOD_LABEL(play.period?.number ?? 1, game?.league), play.clock?.displayValue].filter(Boolean).join(' ');
   const logo = getPlayTeamLogo(play, game);
 
   // Measure before paint, then place beside the marker and keep it inside the viewport.
@@ -440,7 +441,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <MissedMarker
               key={play.id ?? `miss-${i}`}
               sx={sx} sy={sy} opacity={alpha} isBlocked={kind === 'blocked'}
-              label={describePlay(play)}
+              label={describePlay(play, game)}
               onActivate={() => handleActivate(sx, sy, play)}
               onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
@@ -450,7 +451,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <TurnoverMarker
               key={play.id ?? `turnover-${i}`}
               sx={sx} sy={sy} opacity={alpha}
-              label={describePlay(play)}
+              label={describePlay(play, game)}
               onActivate={() => handleActivate(sx, sy, play)}
               onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
@@ -460,7 +461,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <FoulMarker
               key={play.id ?? `foul-${i}`}
               sx={sx} sy={sy} opacity={alpha}
-              label={describePlay(play)}
+              label={describePlay(play, game)}
               onActivate={() => handleActivate(sx, sy, play)}
               onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
@@ -471,7 +472,7 @@ export function BasketballCourt({ plays = [], isLive, game }) {
             <MadeMarker
               key={play.id ?? `made-${i}`}
               sx={sx} sy={sy} opacity={alpha}
-              label={describePlay(play)}
+              label={describePlay(play, game)}
               onActivate={() => handleActivate(sx, sy, play)}
               onFocusActivate={() => handleFocusActivate(sx, sy, play)}
               onDeactivate={handleDeactivate}
@@ -551,7 +552,7 @@ export function PlayList({ plays, game }) {
           <li key={play.id ?? i} className={`bball-play${isScoring ? ' is-score' : ''}`}>
             <span className="bball-play-dot" style={{ background: color }} />
             <span className="bball-play-time">
-              {PERIOD_LABEL(play.period?.number ?? 1)}
+              {PERIOD_LABEL(play.period?.number ?? 1, game?.league)}
               {play.clock?.displayValue ? ` ${play.clock.displayValue}` : ''}
             </span>
             <TeamLogo logo={logo} size={14} />
@@ -584,7 +585,7 @@ export function ScoringList({ plays, game }) {
         const kind = classifyPlay(play);
         const color = PLAY_COLORS[kind] ?? PLAY_COLORS.two;
         const logo = getPlayTeamLogo(play, game);
-        const time = [PERIOD_LABEL(play.period?.number ?? 1), play.clock?.displayValue].filter(Boolean).join(' ');
+        const time = [PERIOD_LABEL(play.period?.number ?? 1, game?.league), play.clock?.displayValue].filter(Boolean).join(' ');
         return (
           <li key={play.id ?? i} className="bball-play is-score">
             <span className="bball-play-dot" style={{ background: color }} />

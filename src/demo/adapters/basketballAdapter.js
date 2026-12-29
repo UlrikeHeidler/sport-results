@@ -2,6 +2,7 @@ import {
   BASKETBALL_PREGAME_MS, basketballMarkers, basketballPlayedIndexAt, buildBasketballScoreboard,
   buildBasketballSummary, buildBasketballTimeline,
 } from '../basketballReplay';
+import { getPeriodLabel } from '../../services/periodLabels';
 
 const ESPN_SPORT_PATH = '/apis/site/v2/sports/basketball';
 
@@ -10,7 +11,7 @@ export const createBasketballAdapter = fixture => {
   const timeline = buildBasketballTimeline(fixture);
   const event = fixture.scoreboard.events[0];
   const league = String(fixture.league ?? 'nba').toLowerCase();
-  const markers = basketballMarkers(timeline);
+  const markers = basketballMarkers(timeline, league);
 
   return {
     id: league,
@@ -31,11 +32,13 @@ export const createBasketballAdapter = fixture => {
       if (index === timeline.steps.length - 1) return 'Final';
       const { play } = timeline.steps[index];
       const period = Number(play.period?.number) || 1;
-      if (play.type?.text === 'End Period') return period === 2 ? 'Halftime' : `End of Q${period}`;
-      return `${period > 4 ? 'OT' : `Q${period}`} ${play.clock?.displayValue ?? ''} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
+      if (play.type?.text === 'End Period') {
+        return period === 2 ? 'Halftime' : `End of ${getPeriodLabel(league, period, { short: true })}`;
+      }
+      return `${getPeriodLabel(league, period, { short: true })} ${play.clock?.displayValue ?? ''} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
     },
     markers: {
-      periodLabel: 'Quarter',
+      periodLabel: league === 'ncaam' ? 'Half' : 'Quarter',
       periods: markers.periods,
       groups: [
         { key: 'scores', label: 'Score', listLabel: 'Scoring play', items: markers.scores },

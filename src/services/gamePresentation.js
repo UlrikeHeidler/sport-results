@@ -1,5 +1,6 @@
 import { isGameFinal, isGameInBreak, isGameOngoing, isGameScheduled } from '../config/constants';
 import { getLiveStateLabel } from './normalizeStatus';
+import { getPeriodLabel } from './periodLabels';
 
 export const getBreakLabel = status => {
   if (!status || !status.type) return 'Break';
@@ -33,18 +34,21 @@ const formatGameTimeWithBreakLabel = (date, status, league, breakLabel) => {
     }
 
     if (isGameFinal(status)) return 'Final';
-    if (isGameInBreak(status)) return breakLabel(status);
+    if (isGameInBreak(status)) {
+      return breakLabel(status, league);
+    }
 
     // `status` is checked here, not only inside isGameOngoing, so it is known to be set below.
     if (status && isGameOngoing(status)) {
       if (status.type === 'STATUS_PENALTIES' || status.type === 'STATUS_SHOOTOUT') {
-        return 'Penalty Shootout';
+        const label = getPeriodLabel(league, status.period, { status });
+        return label.startsWith('Period ') ? 'Penalty Shootout' : label || 'Penalty Shootout';
       }
       const clock = `${status.displayClock || ''}`.trim();
       if (!clock) return 'Live';
-      const periodLabel = status.type === 'STATUS_EXTRA_TIME' || status.type === 'STATUS_OVERTIME'
-        ? 'ET'
-        : Number.isFinite(status.period) ? `Period ${status.period}` : '';
+      const periodLabel = Number.isFinite(status.period)
+        ? getPeriodLabel(league, status.period, { status })
+        : '';
       // Without a usable period, show the clock alone rather than "Period undefined".
       return periodLabel ? `${clock} - ${periodLabel}` : clock;
     }

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getPeriodLabel } from '../../../services/periodLabels';
 import { getDownSuffix } from '../../../utils/gameHelpers';
 import { getFootballFieldPosition } from '../../../utils/footballFieldPosition';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
@@ -12,7 +13,7 @@ const statVal = (stats, name) =>
 const statLabel = (stats, name) =>
   stats?.find(s => s.name === name)?.label ?? null;
 
-function LineScore({ scoring, teams }) {
+function LineScore({ scoring, teams, game }) {
   if (!scoring?.length) return null;
 
   const periods = scoring.map(s => s.period?.number).filter(Boolean);
@@ -42,7 +43,7 @@ function LineScore({ scoring, teams }) {
         <thead>
           <tr>
             <th></th>
-            {cols.map(p => <th key={p}>{p > 4 ? 'OT' : `Q${p}`}</th>)}
+            {cols.map(p => <th key={p}>{getPeriodLabel(game?.league, p, { short: true })}</th>)}
             <th className="total-col">T</th>
           </tr>
         </thead>
@@ -63,14 +64,14 @@ function LineScore({ scoring, teams }) {
   );
 }
 
-function ScoringPlays({ plays }) {
+function ScoringPlays({ plays, game }) {
   if (!plays?.length) return <div className="detail-empty">No scoring plays yet</div>;
   return (
     <ul className="score-plays">
       {[...plays].reverse().map((play, i) => (
         <li key={i} className="score-play">
           <span className="score-play-badge">
-            {play.period?.number > 4 ? 'OT' : `Q${play.period?.number ?? '?'}`}
+            {getPeriodLabel(game?.league, play.period?.number, { short: true }) || '?'}
           </span>
           <span className="score-play-text">{play.text ?? play.type?.text ?? '—'}</span>
           <span className="score-play-score">
@@ -92,14 +93,14 @@ function driveResultMeta(result = '') {
   return { cls: 'drive-result--other', label: result || '—' };
 }
 
-function DriveRow({ drive, teamInfo }) {
+function DriveRow({ drive, teamInfo, game }) {
   const [open, setOpen] = useState(false);
   const plays   = drive.plays ?? [];
   const logo    = teamInfo?.logo;
   const abbr    = teamInfo?.abbreviation ?? drive.team?.abbreviation ?? '?';
   const color   = teamInfo?.color ? `#${teamInfo.color}` : null;
   const period  = drive.start?.period?.number ?? drive.quarter?.number;
-  const periodLabel = period > 4 ? 'OT' : period ? `Q${period}` : '';
+  const periodLabel = getPeriodLabel(game?.league, period, { short: true });
   const startText   = drive.start?.text ?? '';
   const yards   = drive.yards ?? drive.yardGained ?? 0;
   const numPlays = drive.offensivePlays ?? plays.length;
@@ -444,7 +445,7 @@ function CurrentDriveVisual({ data, teams, game }) {
   );
 }
 
-function DrivesList({ drives, teams }) {
+function DrivesList({ drives, teams, game }) {
   const currentDrive = drives?.current;
   const previousDrives = (drives?.previous ?? []).filter(drive =>
     drive !== currentDrive &&
@@ -467,6 +468,7 @@ function DrivesList({ drives, teams }) {
           key={drive.id ?? i}
           drive={drive}
           teamInfo={teamById[drive.team?.id] ?? null}
+          game={game}
         />
       ))}
     </div>
@@ -740,15 +742,14 @@ const FootballDetailContent = ({ data, game }) => {
 
   const lastPlay = useMemo(() => getFootballLastPlay(data), [data]);
   const lastPlayLogo = resolveTeamLogo(lastPlay, game);
-  const periodLabel = (p) => p > 4 ? 'OT' : `Q${p}`;
   const lastPlayTime = lastPlay
-    ? `${periodLabel(lastPlay.period?.number ?? 1)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
+    ? `${getPeriodLabel(game?.league, lastPlay.period?.number ?? 1, { short: true })} ${lastPlay.clock?.displayValue ?? ''}`.trim()
     : null;
 
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
-      <LineScore scoring={data?.scoring} teams={teams} />
+      <LineScore scoring={data?.scoring} teams={teams} game={game} />
       <CurrentDriveVisual data={data} teams={teams} game={game} />
       <div className="detail-tabs" role="tablist" aria-label="Football game details">
         {tabs.map(({ key, label }) => (
@@ -762,8 +763,8 @@ const FootballDetailContent = ({ data, game }) => {
           >{label}</button>
         ))}
       </div>
-      {activeTab === 'scoring' && <ScoringPlays plays={data?.scoringPlays} />}
-      {activeTab === 'drives'  && <DrivesList drives={data?.drives} teams={teams} />}
+      {activeTab === 'scoring' && <ScoringPlays plays={data?.scoringPlays} game={game} />}
+      {activeTab === 'drives'  && <DrivesList drives={data?.drives} teams={teams} game={game} />}
       {activeTab === 'team'    && <TeamStats teams={teams} game={game} gameInfo={data?.gameInfo} />}
       {playerTabs.map(({ key, team }) => activeTab === key && (
         <PlayerStats key={key} players={data?.boxscore?.players} team={team} />

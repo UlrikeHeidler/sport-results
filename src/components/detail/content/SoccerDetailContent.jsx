@@ -1,4 +1,5 @@
 import React from 'react';
+import { getPeriodLabel } from '../../../services/periodLabels';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
 import { SoccerTimeline } from '../../shared/SoccerTimeline';
@@ -341,7 +342,13 @@ const SoccerDetailContent = ({ data, game }) => {
   const latestCommentary = [...(data?.commentary ?? [])].filter(item => item.text).at(-1);
   const lastPlay = latestCommentary ?? lastEvent;
   const lastPlayLogo = resolveTeamLogo(lastPlay, game) ?? resolveTeamLogo(lastEvent, game);
-  const lastPlayTime = lastPlay?.time?.displayValue ?? lastPlay?.clock?.displayValue ?? null;
+  const lastPlayClock = lastPlay?.time?.displayValue ?? lastPlay?.clock?.displayValue ?? null;
+  const lastPlayPeriod = getPeriodLabel(
+    game?.league,
+    lastPlay?.period?.number,
+    { short: true, status: game?.status },
+  );
+  const lastPlayTime = [lastPlayPeriod, lastPlayClock].filter(Boolean).join(' ') || null;
   const lastPlayText = lastPlay?.text ?? lastPlay?.shortText ?? null;
 
   const timeline = toTimelineEvents(data?.keyEvents);

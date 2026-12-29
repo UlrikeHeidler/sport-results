@@ -11,7 +11,7 @@ import './BasketballCourt.css';
 
 // ── Line score ────────────────────────────────────────────────────────────────
 
-function LineScore({ scoring, teams }) {
+function LineScore({ scoring, teams, game }) {
   if (!scoring?.length) return null;
 
   const periods = [...new Set(scoring.map(s => s.period?.number).filter(Boolean))];
@@ -41,7 +41,7 @@ function LineScore({ scoring, teams }) {
         <thead>
           <tr>
             <th></th>
-            {cols.map(p => <th key={p}>{PERIOD_LABEL(p)}</th>)}
+            {cols.map(p => <th key={p}>{PERIOD_LABEL(p, game?.league)}</th>)}
             <th className="total-col">T</th>
           </tr>
         </thead>
@@ -252,14 +252,14 @@ const BasketballDetailContent = ({ data, game }) => {
   [plays]);
   const lastPlayLogo = resolveTeamLogo(lastPlay, game);
   const lastPlayTime = lastPlay
-    ? `${PERIOD_LABEL(lastPlay.period?.number ?? 1)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
+    ? `${PERIOD_LABEL(lastPlay.period?.number ?? 1, game?.league)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
     : null;
 
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
 
-      <LineScore scoring={data?.scoring} teams={data?.boxscore?.teams} />
+      <LineScore scoring={data?.scoring} teams={data?.boxscore?.teams} game={game} />
 
       <BasketballCourt plays={plays} isLive={isLive} game={game} />
 

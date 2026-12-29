@@ -6,7 +6,7 @@ import TeamStatBars, { buildStatRow, findStat } from './TeamStatBars';
 import './DetailContent.css';
 import './HockeyTabs.css';
 
-function LineScore({ scoring, teams }) {
+function LineScore({ scoring, teams, game }) {
   if (!scoring?.length) return null;
 
   const periods = [...new Set(scoring.map(s => s.period?.number).filter(Boolean))];
@@ -32,7 +32,7 @@ function LineScore({ scoring, teams }) {
         <thead>
           <tr>
             <th></th>
-            {cols.map(p => <th key={p}>{PERIOD_LABEL(p)}</th>)}
+            {cols.map(p => <th key={p}>{PERIOD_LABEL(p, game?.status)}</th>)}
             <th className="total-col">T</th>
           </tr>
         </thead>
@@ -64,7 +64,7 @@ function GoalsList({ plays, game }) {
         const { color } = MARKER_CFG[kind] ?? MARKER_CFG.goal;
         const logo = getPlayTeamLogo(g, game);
         const time = [
-          PERIOD_LABEL(g.period?.number ?? 1),
+          PERIOD_LABEL(g.period?.number ?? 1, game?.status),
           g.clock?.displayValue,
         ].filter(Boolean).join(' ');
         return (
@@ -241,7 +241,7 @@ const HockeyDetailContent = ({ data, game }) => {
   [plays]);
   const lastPlayLogo = resolveTeamLogo(lastPlay, game);
   const lastPlayTime = lastPlay
-    ? `${PERIOD_LABEL(lastPlay.period?.number ?? 1)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
+    ? `${PERIOD_LABEL(lastPlay.period?.number ?? 1, game?.status)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
     : null;
 
 
@@ -283,7 +283,7 @@ const HockeyDetailContent = ({ data, game }) => {
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
       <HockeyRink plays={plays} isLive={isLive} game={game} />
-      <LineScore scoring={data?.scoringPlays} teams={data?.boxscore?.teams} />
+      <LineScore scoring={data?.scoringPlays} teams={data?.boxscore?.teams} game={game} />
 
       {/* Tabs */}
       <div className="hockey-tabs">

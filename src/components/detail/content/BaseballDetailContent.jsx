@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { isGameOngoing } from '../../../config/constants';
+import { getPeriodLabel } from '../../../services/periodLabels';
 import { LastPlay, resolveTeamLogo } from './LastPlay';
 import './DetailContent.css';
 
@@ -64,9 +65,6 @@ function extractBatterName(text = '') {
   const m = text.match(/^(.+?)\s+(struck|lined|grounded|walked|doubled|singled|tripled|homered|flied|popped|reached|reaches|safe|hit\b|hits|hit by|sacrificed|fouled|flew|bunted|was intentionally|intentionally walked|scored|out\s)/i);
   return m ? m[1] : null;
 }
-
-const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'];
-function ordinal(n) { return ORDINAL[n] ?? `${n}th`; }
 
 /* ── Group plays → innings → away/home at-bat columns ──── */
 function groupHalf(plays) {
@@ -192,13 +190,13 @@ const INNING_STATE = {
   end:    { label: '✓ Final',  cls: 'inning-state--end'    },
 };
 
-function InningGroup({ inning, away, home, awayAbbr, homeAbbr, state }) {
+function InningGroup({ inning, away, home, awayAbbr, homeAbbr, state, league }) {
   const hasRuns   = [...away, ...home].some(ab => ab.result?.scoringPlay);
   const stateInfo = INNING_STATE[state] ?? INNING_STATE.top;
   return (
     <div className="pbp-inning">
       <div className={`pbp-inning-header${hasRuns ? ' pbp-inning-header--scoring' : ''}`}>
-        <span>{ordinal(inning)} Inning</span>
+        <span>{getPeriodLabel(league, inning)}</span>
         <span className={`pbp-inning-state ${stateInfo.cls}`}>{stateInfo.label}</span>
         {hasRuns && <span className="pbp-inning-dot" />}
       </div>
@@ -212,7 +210,7 @@ function InningGroup({ inning, away, home, awayAbbr, homeAbbr, state }) {
 }
 
 /* ── Play-by-play view ──────────────────────────────────── */
-function PlayByPlayView({ plays, teams }) {
+function PlayByPlayView({ plays, teams, league }) {
   const innings   = buildInnings(plays ?? []);
   const awayAbbr  = teams?.find(t => t.homeAway === 'away')?.team?.abbreviation ?? 'Away';
   const homeAbbr  = teams?.find(t => t.homeAway === 'home')?.team?.abbreviation ?? 'Home';
@@ -226,6 +224,7 @@ function PlayByPlayView({ plays, teams }) {
           away={away}
           home={home}
           state={state}
+          league={league}
           awayAbbr={awayAbbr}
           homeAbbr={homeAbbr}
         />
@@ -235,14 +234,16 @@ function PlayByPlayView({ plays, teams }) {
 }
 
 /* ── Scoring list (simple) ──────────────────────────────── */
-function ScoringList({ plays }) {
+function ScoringList({ plays, league }) {
   const scoring = plays.filter(p => p.scoringPlay);
   if (!scoring.length) return <div className="detail-empty">No scoring plays yet</div>;
   return (
     <ul className="score-plays">
       {scoring.map((p, i) => (
         <li key={i} className="score-play">
-          <span className="score-play-badge">{p.period?.number ?? '?'}</span>
+          <span className="score-play-badge">
+            {getPeriodLabel(league, p.period?.number, { short: true }) || '?'}
+          </span>
           <span className="score-play-text">{p.text ?? '—'}</span>
           <span className="score-play-score">
             {p.awayScore != null ? `${p.awayScore}–${p.homeScore ?? ''}` : ''}
@@ -254,7 +255,7 @@ function ScoringList({ plays }) {
 }
 
 /* ── Plays section (tabbed) ─────────────────────────────── */
-function PlaysSection({ plays, teams, activeTab, onTabChange }) {
+function PlaysSection({ plays, teams, activeTab, onTabChange, league }) {
   const all = plays ?? [];
   if (!all.length) return null;
 
@@ -272,8 +273,8 @@ function PlaysSection({ plays, teams, activeTab, onTabChange }) {
         ))}
       </div>
       {activeTab === 'scoring'
-        ? <ScoringList plays={all} />
-        : <PlayByPlayView plays={all} teams={teams} />}
+        ? <ScoringList plays={all} league={league} />
+        : <PlayByPlayView plays={all} teams={teams} league={league} />}
     </>
   );
 }
@@ -455,13 +456,13 @@ const BaseballDetailContent = ({ data, game }) => {
   [plays]);
   const lastPlayLogo = resolveTeamLogo(lastPlay, game);
   const lastPlayTime = lastPlay?.period?.number != null
-    ? `${ordinal(lastPlay.period.number)} Inning`
+    ? getPeriodLabel(game?.league, lastPlay.period.number)
     : null;
 
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
-      <PlaysSection plays={plays} teams={teams} activeTab={activeTab} onTabChange={handleTabChange} />
+      <PlaysSection plays={plays} teams={teams} activeTab={activeTab} onTabChange={handleTabChange} league={game?.league} />
       <PitchingDecisions players={players} />
       <BoxScore
         players={players}

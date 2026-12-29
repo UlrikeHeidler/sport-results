@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import rinkSvg from '../../../../public/bg-rink.svg';
 import { ShootoutTracker } from '../../shared/ShootoutTracker';
+import { getPeriodLabel } from '../../../services/periodLabels';
 import './HockeyRink.css';
 
 // ESPN hockey coordinates: x = -100..100 (left goal → right goal), y = -42.5..42.5 (bottom boards → top boards)
@@ -15,7 +16,8 @@ function toSvg(x, y) {
   };
 }
 
-const PERIOD_LABEL = p => p === 4 ? 'OT' : p === 5 ? 'SO' : `P${p}`;
+const PERIOD_LABEL = (p, status) =>
+  getPeriodLabel('nhl', p, { short: true, status });
 
 function classifyPlay(play) {
   const type = play.type ?? {};
@@ -181,7 +183,7 @@ function TeamLogo({ logo, size = 16 }) {
 function RinkTooltip({ tooltip, game }) {
   const { play, pctX, pctY } = tooltip;
   const time = [
-    PERIOD_LABEL(play.period?.number ?? 1),
+    PERIOD_LABEL(play.period?.number ?? 1, game?.status),
     play.clock?.displayValue,
   ].filter(Boolean).join(' ');
   const logo = getPlayTeamLogo(play, game);
@@ -240,7 +242,7 @@ export function PlayList({ plays, game }) {
             <li key={play.id ?? i} className={`hockey-play${play.scoringPlay ? ' is-goal' : ''}`}>
               <span className="hockey-play-dot" style={{ background: color }} />
               <span className="hockey-play-time">
-                {PERIOD_LABEL(play.period?.number ?? 1)}
+                {PERIOD_LABEL(play.period?.number ?? 1, game?.status)}
                 {play.clock?.displayValue ? ` ${play.clock.displayValue}` : ''}
               </span>
               <TeamLogo logo={logo} size={14} />

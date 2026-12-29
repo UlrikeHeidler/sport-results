@@ -11,12 +11,12 @@ import {
   applyHeaderStatus, applyRunningScores, clockSeconds, clone, lastIndexAtOrBefore, scheduledStatus, stepsFromPlays,
   stripFinalOnlyFields, stripRecap, trimLabel,
 } from './replayCommon';
+import { getPeriodLabel } from '../services/periodLabels';
 
 export const BASKETBALL_PREGAME_MS = 2 * 60 * 1000;
-const QUARTER_NAMES = { 1: '1st Quarter', 2: '2nd Quarter', 3: '3rd Quarter', 4: '4th Quarter' };
 
-const periodName = period => QUARTER_NAMES[period] ?? `${period - 4}OT`;
-const periodShort = period => (period > 4 ? `OT${period > 5 ? period - 4 : ''}` : `Q${period}`);
+const periodName = (league, period) => getPeriodLabel(league, period);
+const periodShort = (league, period) => getPeriodLabel(league, period, { short: true });
 
 export const buildBasketballTimeline = fixture => {
   const plays = fixture?.summary?.plays;
@@ -27,7 +27,7 @@ export const buildBasketballTimeline = fixture => {
 
 export const basketballPlayedIndexAt = (timeline, ms) => lastIndexAtOrBefore(timeline.steps, ms);
 
-const statusAt = (timeline, index, fixtureStatus) => {
+const statusAt = (timeline, index, fixtureStatus, league = 'nba') => {
   if (index < 0) return scheduledStatus('Tip-off soon');
   if (index === timeline.steps.length - 1) return clone(fixtureStatus);
   const { play } = timeline.steps[index];
@@ -35,7 +35,7 @@ const statusAt = (timeline, index, fixtureStatus) => {
 
   if (play.type?.text === 'End Period') {
     const halftime = period === 2;
-    const detail = halftime ? 'Halftime' : `End of ${periodName(period)}`;
+    const detail = halftime ? 'Halftime' : `End of ${periodName(league, period)}`;
     return {
       clock: 0, displayClock: '0.0', period,
       type: {
@@ -52,8 +52,8 @@ const statusAt = (timeline, index, fixtureStatus) => {
     type: {
       id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false,
       description: 'In Progress',
-      detail: `${displayClock} - ${periodName(period)}`,
-      shortDetail: `${displayClock} - ${periodShort(period)}`,
+      detail: `${displayClock} - ${periodName(league, period)}`,
+      shortDetail: `${displayClock} - ${periodShort(league, period)}`,
     },
   };
 };
@@ -88,7 +88,7 @@ export const buildBasketballScoreboard = (fixture, timeline, ms, { kickoffDate }
   const event = board.events[0];
   const competition = event.competitions[0];
   const index = basketballPlayedIndexAt(timeline, ms);
-  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status);
+  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, fixture.league);
   const isFinal = status.type.state === 'post';
 
   event.date = kickoffDate;
@@ -108,7 +108,7 @@ export const buildBasketballScoreboard = (fixture, timeline, ms, { kickoffDate }
 export const buildBasketballSummary = (fixture, timeline, ms, { kickoffDate }) => {
   const summary = clone(fixture.summary);
   const index = basketballPlayedIndexAt(timeline, ms);
-  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status);
+  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, fixture.league);
   const played = timeline.steps.slice(0, index + 1);
   const playedIds = new Set(played.map(step => String(step.play.id)));
 
@@ -125,12 +125,12 @@ export const buildBasketballSummary = (fixture, timeline, ms, { kickoffDate }) =
   return summary;
 };
 
-const labelFor = play =>
-  trimLabel(`${periodShort(Number(play.period?.number) || 1)} ${play.clock?.displayValue ?? ''} · ${play.text ?? ''}`
+const labelFor = (play, league) =>
+  trimLabel(`${periodShort(league, Number(play.period?.number) || 1)} ${play.clock?.displayValue ?? ''} · ${play.text ?? ''}`
     + ` (${play.awayScore ?? 0}–${play.homeScore ?? 0})`);
 
 /** Places worth jumping to: quarters, halftime, every basket and free throw, and every timeout. */
-export const basketballMarkers = timeline => {
+export const basketballMarkers = (timeline, league = 'nba') => {
   const periods = [{ label: 'Pregame', ms: -BASKETBALL_PREGAME_MS }];
   const scores = [];
   const timeouts = [];
@@ -139,13 +139,13 @@ export const basketballMarkers = timeline => {
     const period = Number(play.period?.number) || 1;
     if (!seen.has(period)) {
       seen.add(period);
-      periods.push({ label: `${periodShort(period)} start`, ms: t });
+      periods.push({ label: `${periodShort(league, period)} start`, ms: t });
     }
     if (play.type?.text === 'End Period' && t < timeline.endMs) {
-      periods.push({ label: period === 2 ? 'Halftime' : `End of ${periodShort(period)}`, ms: t });
+      periods.push({ label: period === 2 ? 'Halftime' : `End of ${periodShort(league, period)}`, ms: t });
     }
-    if (play.scoringPlay) scores.push({ ms: t, label: labelFor(play) });
-    if (/timeout/i.test(play.type?.text ?? '')) timeouts.push({ ms: t, label: labelFor(play) });
+    if (play.scoringPlay) scores.push({ ms: t, label: labelFor(play, league) });
+    if (/timeout/i.test(play.type?.text ?? '')) timeouts.push({ ms: t, label: labelFor(play, league) });
   }
   periods.push({ label: 'Final', ms: timeline.endMs });
   return { periods, scores, timeouts };
