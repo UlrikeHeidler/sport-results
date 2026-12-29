@@ -88,7 +88,8 @@ describe('football scoring and drive lists', () => {
       />
     );
 
-    fireEvent.click(container.querySelectorAll('.detail-tab')[1]);
+    fireEvent.click([...container.querySelectorAll('.detail-tab')]
+      .find(tab => tab.textContent === 'Drives'));
 
     expect(container.querySelectorAll('.drive-row')).toHaveLength(2);
     expect([...container.querySelectorAll('.drive-start')].map(node => node.textContent))

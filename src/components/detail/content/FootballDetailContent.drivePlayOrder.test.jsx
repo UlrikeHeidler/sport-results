@@ -19,13 +19,16 @@ const renderDrives = (plays) => {
   const view = render(
     <FootballDetailContent game={game} data={{ drives: { previous: [drive], current: null } }} />
   );
-  fireEvent.click(view.container.querySelectorAll('.detail-tab')[1]);
+  clickDrivesTab(view.container);
   fireEvent.click(view.container.querySelector('.drive-header'));
   return view;
 };
 
 const playTexts = (container) =>
   [...container.querySelectorAll('.drive-play-text')].map(node => node.textContent);
+
+const clickDrivesTab = container =>
+  fireEvent.click([...container.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === 'Drives'));
 
 describe('plays inside an expanded drive', () => {
   it('shows a valid ESPN drive duration next to plays and yards', () => {
@@ -43,7 +46,7 @@ describe('plays inside an expanded drive', () => {
         }], current: null } }}
       />
     );
-    fireEvent.click(container.querySelectorAll('.detail-tab')[1]);
+    clickDrivesTab(container);
 
     expect(container.querySelector('.drive-stat-num').textContent.trim()).toBe('5 pl · 42 yds · 2:11');
   });
@@ -65,7 +68,7 @@ describe('plays inside an expanded drive', () => {
           }], current: null } }}
         />
       );
-      fireEvent.click(container.querySelectorAll('.detail-tab')[1]);
+      clickDrivesTab(container);
 
       expect(container.querySelector('.drive-stat-num').textContent.trim()).toBe('5 pl · 42 yds');
     }

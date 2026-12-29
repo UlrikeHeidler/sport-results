@@ -12,8 +12,12 @@ const home = { id: 'home-id', abbreviation: 'HOM', displayName: 'Home Team', sho
 const final = { league: 'X', status: { type: 'STATUS_FINAL', state: 'post' }, awayTeam: away, homeTeam: home };
 const header = { competitions: [{ status: { type: { state: 'post' } } }] };
 const boxTeams = [
-  { homeAway: 'away', team: away, statistics: [] },
-  { homeAway: 'home', team: home, statistics: [] },
+  { homeAway: 'away', team: away, statistics: [{ name: 'totalRebounds', displayValue: '5' }] },
+  { homeAway: 'home', team: home, statistics: [{ name: 'totalRebounds', displayValue: '6' }] },
+];
+const players = [
+  { team: away, statistics: [{ name: 'passing', keys: ['points'], athletes: [{ athlete: { id: 'a', shortName: 'A' }, stats: ['1'] }] }] },
+  { team: home, statistics: [{ name: 'passing', keys: ['points'], athletes: [{ athlete: { id: 'h', shortName: 'H' }, stats: ['2'] }] }] },
 ];
 const tabLabels = (container) =>
   [...container.querySelectorAll('[role="tab"], button.hockey-tab')].map(tab => tab.textContent.trim());
@@ -23,10 +27,9 @@ describe('detail tab order and labels', () => {
     const { container } = render(
       <FootballDetailContent game={final} data={{
         header,
-        boxscore: { teams: boxTeams, players: [
-          { team: away, statistics: [{ name: 'passing', labels: ['YDS'], athletes: [{ athlete: { shortName: 'A' }, stats: ['1'] }] }] },
-          { team: home, statistics: [{ name: 'passing', labels: ['YDS'], athletes: [{ athlete: { shortName: 'B' }, stats: ['2'] }] }] },
-        ] },
+        scoringPlays: [{ text: 'Touchdown' }],
+        drives: { previous: [{ id: 'drive-1', plays: [{ text: 'Rush for 5 yards' }] }] },
+        boxscore: { teams: boxTeams, players },
       }} />
     );
     expect(tabLabels(container)).toEqual(['Scoring', 'Drives', 'AWY', 'HOM', 'Team Stats']);
@@ -36,8 +39,12 @@ describe('detail tab order and labels', () => {
     const skaters = { name: 'forwards', keys: ['goals'], athletes: [{ athlete: { id: 'x', displayName: 'X' }, stats: ['1'] }] };
     const { container } = render(
       <HockeyDetailContent game={final} data={{
-        header, plays: [],
-        boxscore: { teams: boxTeams, players: [
+        header,
+        plays: [{ id: 'goal-1', text: 'Goal', scoringPlay: true, coordinate: { x: 10, y: 5 } }],
+        boxscore: { teams: [
+          { homeAway: 'away', team: away, statistics: [{ name: 'hits', displayValue: '10' }] },
+          { homeAway: 'home', team: home, statistics: [{ name: 'hits', displayValue: '12' }] },
+        ], players: [
           { team: away, statistics: [skaters] },
           { team: home, statistics: [skaters] },
         ] },
@@ -48,7 +55,14 @@ describe('detail tab order and labels', () => {
 
   it('basketball: Play by Play, Scoring, AWY, HOM, Team Stats', () => {
     const { container } = render(
-      <BasketballDetailContent game={final} data={{ header, plays: [], boxscore: { teams: boxTeams } }} />
+      <BasketballDetailContent game={final} data={{
+        header,
+        plays: [{ id: 'shot-1', text: 'Made shot', scoringPlay: true, scoreValue: 2, coordinate: { x: 10, y: 20 } }],
+        boxscore: { teams: boxTeams, players: [
+          { team: away, statistics: [{ keys: ['points'], athletes: [{ athlete: { id: 'a' }, stats: ['1'] }] }] },
+          { team: home, statistics: [{ keys: ['points'], athletes: [{ athlete: { id: 'h' }, stats: ['2'] }] }] },
+        ] },
+      }} />
     );
     expect(tabLabels(container)).toEqual(['Play by Play', 'Scoring', 'AWY', 'HOM', 'Team Stats']);
   });
@@ -57,8 +71,12 @@ describe('detail tab order and labels', () => {
     const { container } = render(
       <SoccerDetailContent game={final} data={{
         header,
-        boxscore: { teams: boxTeams },
-        rosters: [{ team: away, roster: [] }, { team: home, roster: [] }],
+        commentary: [{ text: 'Kickoff' }],
+        boxscore: { teams: [
+          { homeAway: 'away', team: away, statistics: [{ name: 'totalShots', displayValue: '4' }] },
+          { homeAway: 'home', team: home, statistics: [{ name: 'totalShots', displayValue: '5' }] },
+        ] },
+        rosters: [{ team: away, roster: [{ athlete: { displayName: 'Away Player' }, starter: true }] }, { team: home, roster: [{ athlete: { displayName: 'Home Player' }, starter: true }] }],
       }} />
     );
     expect(tabLabels(container)).toEqual(['Commentary', 'AWY', 'HOM', 'Team Stats']);
@@ -75,7 +93,10 @@ describe('detail tab order and labels', () => {
   it('shows a hostile team abbreviation as plain text in the tab', () => {
     const evil = { ...away, abbreviation: '<img src=x onerror=alert(1)>' };
     const { container } = render(
-      <BasketballDetailContent game={{ ...final, awayTeam: evil }} data={{ header, plays: [], boxscore: { teams: boxTeams } }} />
+      <BasketballDetailContent game={{ ...final, awayTeam: evil }} data={{ header, plays: [], boxscore: { teams: boxTeams, players: [
+        { team: evil, statistics: [{ keys: ['points'], athletes: [{ athlete: { id: 'a' }, stats: ['1'] }] }] },
+        { team: home, statistics: [{ keys: ['points'], athletes: [{ athlete: { id: 'h' }, stats: ['2'] }] }] },
+      ] } }} />
     );
     expect(container.querySelector('img[src="x"], img[onerror]')).toBeNull();
     expect(tabLabels(container)).toContain('<img src=x onerror=alert(1)>');

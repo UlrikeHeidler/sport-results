@@ -355,12 +355,17 @@ function ScoringList({ plays, league }) {
 /* ── Plays section (tabbed) ─────────────────────────────── */
 function PlaysSection({ plays, teams, activeTab, onTabChange, league, situation }) {
   const all = plays ?? [];
-  if (!all.length) return null;
+  const tabs = [
+    ...(all.some(play => play.scoringPlay) ? [['scoring', 'Scoring']] : []),
+    ...(all.some(play => typeof play.text === 'string' && play.text.trim()) ? [['pbp', 'Play-by-Play']] : []),
+  ];
+  const selectedTab = tabs.some(([key]) => key === activeTab) ? activeTab : tabs[0]?.[0];
+  if (!tabs.length) return null;
 
   return (
     <>
       <div className="detail-tabs">
-        {[['scoring', 'Scoring'], ['pbp', 'Play-by-Play']].map(([key, label]) => (
+        {tabs.map(([key, label]) => (
           <button
             key={key}
             className={`detail-tab${activeTab === key ? ' detail-tab--active' : ''}`}
@@ -370,7 +375,7 @@ function PlaysSection({ plays, teams, activeTab, onTabChange, league, situation 
           </button>
         ))}
       </div>
-      {activeTab === 'scoring'
+      {selectedTab === 'scoring'
         ? <ScoringList plays={all} league={league} />
         : <PlayByPlayView plays={all} teams={teams} league={league} situation={situation} />}
     </>
@@ -506,7 +511,11 @@ function BoxScore({ players, teams, currentBatterId, currentPitcherId }) {
   const tabs = [
     { key: 'away', label: awayAbbr, entry: away },
     { key: 'home', label: homeAbbr, entry: home },
-  ].filter(t => t.entry);
+  ].filter(t => t.entry?.statistics?.some(stat =>
+    ['batting', 'pitching'].includes(stat.type ?? stat.name) && stat.athletes?.length > 0
+  ));
+  if (!tabs.length) return null;
+  const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0].key;
 
   return (
     <>
@@ -515,7 +524,7 @@ function BoxScore({ players, teams, currentBatterId, currentPitcherId }) {
         {tabs.map(t => (
           <button
             key={t.key}
-            className={`detail-tab${activeTab === t.key ? ' detail-tab--active' : ''}`}
+            className={`detail-tab${selectedTab === t.key ? ' detail-tab--active' : ''}`}
             onClick={() => setActiveTab(t.key)}
           >
             {t.label}
@@ -523,7 +532,7 @@ function BoxScore({ players, teams, currentBatterId, currentPitcherId }) {
         ))}
       </div>
       <TeamBoxScore
-        playerEntry={tabs.find(t => t.key === activeTab)?.entry}
+        playerEntry={tabs.find(t => t.key === selectedTab)?.entry}
         currentBatterId={currentBatterId}
         currentPitcherId={currentPitcherId}
       />

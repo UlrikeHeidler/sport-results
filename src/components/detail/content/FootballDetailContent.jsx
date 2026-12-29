@@ -731,11 +731,44 @@ const FOOTBALL_TABS = [
 // Same order in every sport: away team, home team (box scores), then Team Stats.
 const FOOTBALL_TEAM_STATS_TAB = { key: 'team', label: 'Team Stats' };
 
+const hasTeamStats = teams => Array.isArray(teams) && teams.some(team =>
+  Array.isArray(team?.statistics) && team.statistics.some(stat =>
+    stat?.displayValue !== null && stat?.displayValue !== undefined && stat.displayValue !== ''
+  )
+);
+
+const hasPlayerStats = (players, team) => {
+  const teamData = Array.isArray(players) && team?.id != null
+    ? players.find(player => player?.team?.id != null && String(player.team.id) === String(team.id))
+    : null;
+  return PS_GROUPS.some(({ key }) =>
+    Array.isArray(teamData?.statistics) &&
+    teamData.statistics.some(stat => stat?.name === key && stat.athletes?.length > 0)
+  );
+};
+
 const FootballDetailContent = ({ data, game }) => {
   const teams = data?.boxscore?.teams;
   const [activeTab, setActiveTab] = useState('drives');
-  const playerTabs = useMemo(() => getPlayerTabs(teams, game), [teams, game]);
-  const tabs = [...FOOTBALL_TABS, ...playerTabs, FOOTBALL_TEAM_STATS_TAB];
+  const playerTabs = useMemo(
+    () => getPlayerTabs(teams, game).filter(tab => hasPlayerStats(data?.boxscore?.players, tab.team)),
+    [teams, game, data?.boxscore?.players],
+  );
+  const scoringTabs = Array.isArray(data?.scoringPlays) &&
+    data.scoringPlays.some(play => play?.text || play?.scoringPlay)
+    ? [FOOTBALL_TABS[0]]
+    : [];
+  const drives = data?.drives;
+  const hasDriveData = drive =>
+    (Array.isArray(drive?.plays) && drive.plays.length > 0) ||
+    (typeof drive?.start?.text === 'string' && drive.start.text.trim().length > 0);
+  const driveTabs = (hasDriveData(drives?.current) ||
+    (Array.isArray(drives?.previous) && drives.previous.some(hasDriveData)))
+    ? [FOOTBALL_TABS[1]]
+    : [];
+  const teamStatsTabs = hasTeamStats(teams) ? [FOOTBALL_TEAM_STATS_TAB] : [];
+  const tabs = [...scoringTabs, ...driveTabs, ...playerTabs, ...teamStatsTabs];
+  const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0]?.key;
 
   const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
   const isLive = detailState ? detailState === 'in' : (game?.status?.state === 'in');
@@ -751,22 +784,24 @@ const FootballDetailContent = ({ data, game }) => {
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
       <LineScore scoring={data?.scoring} teams={teams} game={game} />
       <CurrentDriveVisual data={data} teams={teams} game={game} />
-      <div className="detail-tabs" role="tablist" aria-label="Football game details">
-        {tabs.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === key}
-            className={`detail-tab${activeTab === key ? ' detail-tab--active' : ''}`}
-            onClick={() => setActiveTab(key)}
-          >{label}</button>
-        ))}
-      </div>
-      {activeTab === 'scoring' && <ScoringPlays plays={data?.scoringPlays} game={game} />}
-      {activeTab === 'drives'  && <DrivesList drives={data?.drives} teams={teams} game={game} />}
-      {activeTab === 'team'    && <TeamStats teams={teams} game={game} gameInfo={data?.gameInfo} />}
-      {playerTabs.map(({ key, team }) => activeTab === key && (
+      {tabs.length > 0 && (
+        <div className="detail-tabs" role="tablist" aria-label="Football game details">
+          {tabs.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={selectedTab === key}
+              className={`detail-tab${selectedTab === key ? ' detail-tab--active' : ''}`}
+              onClick={() => setActiveTab(key)}
+            >{label}</button>
+          ))}
+        </div>
+      )}
+      {selectedTab === 'scoring' && <ScoringPlays plays={data?.scoringPlays} game={game} />}
+      {selectedTab === 'drives'  && <DrivesList drives={data?.drives} teams={teams} game={game} />}
+      {selectedTab === 'team'    && <TeamStats teams={teams} game={game} gameInfo={data?.gameInfo} />}
+      {playerTabs.map(({ key, team }) => selectedTab === key && (
         <PlayerStats key={key} players={data?.boxscore?.players} team={team} />
       ))}
     </>

@@ -129,8 +129,8 @@ describe('Basketball team stats tab', () => {
     'does not throw on malformed team data %j', (teams) => {
       expect(() => {
         render4(teams);
-        fireEvent.click(screen.getByRole('button', { name: 'Team Stats' }));
       }).not.toThrow();
+      expect(screen.queryByRole('button', { name: 'Team Stats' })).not.toBeInTheDocument();
     });
 });
 
@@ -154,17 +154,16 @@ describe('Hockey team stats tab', () => {
     expect(container.querySelectorAll('.stat-bar-wrap')).toHaveLength(3);
   });
 
-  it('shows an empty message instead of failing when there are no stats', () => {
+  it('hides the Team Stats tab when there are no stats', () => {
     renderHockey(teamsOf([], []));
-    fireEvent.click(screen.getByRole('button', { name: 'Team Stats' }));
-    expect(screen.getByText('No team stats available')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Team Stats' })).not.toBeInTheDocument();
   });
 
   it.each([[[]], [null], [teamsOf(null, 'junk')], [teamsOf([null, 5], [{}])]])(
     'does not throw on malformed team data %j', (teams) => {
       expect(() => {
         renderHockey(teams);
-        fireEvent.click(screen.getByRole('button', { name: 'Team Stats' }));
       }).not.toThrow();
+      expect(screen.queryByRole('button', { name: 'Team Stats' })).not.toBeInTheDocument();
     });
 });

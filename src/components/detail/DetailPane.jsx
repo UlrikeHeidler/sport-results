@@ -3,6 +3,7 @@ import GameTile from '../game-tiles/GameTileFactory';
 import { useGameDetail } from '../../hooks/useGameDetail';
 import {
   isGameOngoing,
+  isGameScheduled,
   ESPN_STANDINGS_LEAGUES,
   DETAIL_CONTENT_LEAGUES,
 } from '../../config/constants';
@@ -16,6 +17,7 @@ import BaseballDetailContent from './content/BaseballDetailContent';
 import HockeyDetailContent from './content/HockeyDetailContent';
 import BasketballDetailContent from './content/BasketballDetailContent';
 import SoccerDetailContent from './content/SoccerDetailContent';
+import PregameContext from './PregameContext';
 import { getFootballTimeoutTotal, getFootballTimeoutsRemaining } from '../../utils/footballTimeouts';
 import { getBasketballTimeoutCounts } from '../../utils/basketballTimeouts';
 import { getGameHeaderConditions } from '../../utils/gameConditions';
@@ -217,6 +219,10 @@ const DetailPane = ({
           onTeamClick={scheduleSupported ? setScheduleTeam : undefined}
         />
       </div>
+
+      {isGameScheduled(synchronizedGame.status) && (
+        <PregameContext game={gameWithRecords} />
+      )}
 
       <div className="detail-content">
         <DetailContent game={synchronizedGame} data={data} loading={loading} error={error} />

@@ -234,7 +234,26 @@ const HockeyDetailContent = ({ data, game }) => {
       teamName: team.displayName ?? team.name ?? team.abbreviation ?? 'Team',
       playerGroup,
     };
+  }).filter(tab => {
+    const groups = tab.playerGroup?.statistics ?? [];
+    return groups.some(group => group?.athletes?.length > 0);
   });
+
+  const hasPlayByPlay = plays.some(play =>
+    typeof play?.text === 'string' && play.text.trim() &&
+    !/period|game start|game end|end game|end of game/i.test(play.type?.text ?? '')
+  );
+  const scoringPlays = plays.length ? plays : (data?.scoringPlays ?? []);
+  const hasGoals = scoringPlays.some(play => play?.scoringPlay);
+  const hasTeamStats = teamEntries.length === 2 && HOCKEY_TEAM_STATS.some(({ names }) =>
+    teamEntries.some(entry => findStat(entry, ...names) !== null)
+  );
+  const tabs = [
+    ...(hasPlayByPlay ? [{ key: 'plays', label: 'Play by Play' }] : []),
+    ...(hasGoals ? [{ key: 'goals', label: 'Goals' }] : []),
+    ...playerTabs,
+    ...(hasTeamStats ? [{ key: 'teamstats', label: 'Team Stats' }] : []),
+  ];
 
   const lastPlay = useMemo(() =>
     [...plays].reverse().find(p => p.text) ?? null,
@@ -264,6 +283,7 @@ const HockeyDetailContent = ({ data, game }) => {
 
   // Default: play-by-play during live games, goals once finished
   const [activeTab, setActiveTab] = useState(() => isLive ? 'plays' : 'goals');
+  const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0]?.key;
   // Track whether user has manually changed the tab so auto-switch doesn't override it
   const userSwitchedTab = useRef(false);
 
@@ -282,51 +302,37 @@ const HockeyDetailContent = ({ data, game }) => {
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
-      <HockeyRink plays={plays} isLive={isLive} game={game} />
+      {plays.length > 0 && <HockeyRink plays={plays} isLive={isLive} game={game} />}
       <LineScore scoring={data?.scoringPlays} teams={data?.boxscore?.teams} game={game} />
 
       {/* Tabs */}
-      <div className="hockey-tabs">
-        <button
-          className={`hockey-tab${activeTab === 'plays' ? ' active' : ''}`}
-          onClick={() => handleTabChange('plays')}
-        >
-          Play by Play
-        </button>
-        <button
-          className={`hockey-tab${activeTab === 'goals' ? ' active' : ''}`}
-          onClick={() => handleTabChange('goals')}
-        >
-          Goals
-        </button>
-        {playerTabs.map(tab => (
-          <button
-            className={`hockey-tab${activeTab === tab.key ? ' active' : ''}`}
-            key={tab.key}
-            title={`${tab.teamName} player stats`}
-            onClick={() => handleTabChange(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-        <button
-          className={`hockey-tab${activeTab === 'teamstats' ? ' active' : ''}`}
-          onClick={() => handleTabChange('teamstats')}
-        >
-          Team Stats
-        </button>
-      </div>
+      {tabs.length > 0 && (
+        <>
+          <div className="hockey-tabs">
+            {tabs.map(tab => (
+              <button
+                className={`hockey-tab${selectedTab === tab.key ? ' active' : ''}`}
+                key={tab.key}
+                title={tab.teamName ? `${tab.teamName} player stats` : undefined}
+                onClick={() => handleTabChange(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-      <div className="hockey-tab-content">
-        {activeTab === 'plays'
-          ? <PlayList plays={plays} game={game} />
-          : activeTab === 'goals'
-            ? <GoalsList plays={plays.length ? plays : data?.scoringPlays} game={game} />
-            : activeTab === 'teamstats'
-              ? <TeamStats teams={data?.boxscore?.teams} />
-              : <PlayerStats statistics={playerTabs.find(tab => tab.key === activeTab)?.playerGroup?.statistics} />
-        }
-      </div>
+          <div className="hockey-tab-content">
+            {selectedTab === 'plays'
+              ? <PlayList plays={plays} game={game} />
+              : selectedTab === 'goals'
+                ? <GoalsList plays={scoringPlays} game={game} />
+                : selectedTab === 'teamstats'
+                  ? <TeamStats teams={data?.boxscore?.teams} />
+                  : <PlayerStats statistics={playerTabs.find(tab => tab.key === selectedTab)?.playerGroup?.statistics} />
+            }
+          </div>
+        </>
+      )}
     </>
   );
 };

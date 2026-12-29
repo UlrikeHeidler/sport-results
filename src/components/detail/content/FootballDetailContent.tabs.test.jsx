@@ -32,7 +32,20 @@ describe('football detail tabs', () => {
     const { container } = render(<FootballDetailContent game={game} data={fullData} />);
     expect(container.querySelectorAll('.detail-tabs')).toHaveLength(1);
     expect(container.querySelector('.stats-tab-toggle')).toBeNull();
-    expect(tabNames(container)).toEqual(['Scoring', 'Drives', 'AWY', 'HOM', 'Team Stats']);
+    expect(tabNames(container)).toEqual(['Scoring', 'Drives', 'AWY', 'Team Stats']);
+  });
+
+  it('hides empty scoring and drives tabs while retaining available team stats', () => {
+    const data = {
+      ...fullData,
+      scoringPlays: [],
+      drives: { previous: [], current: null },
+    };
+    const { container } = render(<FootballDetailContent game={game} data={data} />);
+
+    expect(tabNames(container)).toEqual(['AWY', 'Team Stats']);
+    clickTab(container, 'Team Stats');
+    expect(container.querySelector('.team-stats')).not.toBeNull();
   });
 
   it('shows one panel at a time and marks the selected tab', () => {
@@ -232,26 +245,29 @@ describe('football detail tabs', () => {
     expect(passingTable.querySelector('.football-player-name-column')).not.toBeNull();
     expect(passingTable.querySelectorAll('col')).toHaveLength(10);
 
-    clickTab(container, 'HOM');
-    expect([...container.querySelectorAll('.football-player-stat-title')].map(title => title.textContent))
-      .toEqual([]);
-    expect(container.querySelector('.detail-empty').textContent).toBe('No player stats available');
+    expect(container.querySelector('[role="tab"]')?.textContent).not.toBe('HOM');
   });
 
   it('labels the team tabs from the boxscore, falling back to the game, then to Away and Home', () => {
     const fromBoxscore = render(<FootballDetailContent game={game} data={{ boxscore: { teams: [
       { homeAway: 'home', team: { id: 'h', abbreviation: 'TLSA' } },
       { homeAway: 'away', team: { id: 'a', abbreviation: 'KENN' } },
+    ], players: [
+      { team: { id: 'a' }, statistics: [{ name: 'passing', athletes: [{}] }] },
+      { team: { id: 'h' }, statistics: [{ name: 'passing', athletes: [{}] }] },
     ] } }} />);
-    expect(tabNames(fromBoxscore.container).slice(2, 4)).toEqual(['KENN', 'TLSA']);
+    expect(tabNames(fromBoxscore.container).slice(0, 2)).toEqual(['KENN', 'TLSA']);
     fromBoxscore.unmount();
 
-    const fromGame = render(<FootballDetailContent game={game} data={{}} />);
-    expect(tabNames(fromGame.container).slice(2, 4)).toEqual(['AWY', 'HOM']);
+    const fromGame = render(<FootballDetailContent game={game} data={{ boxscore: { players: [
+      { team: { id: away.id }, statistics: [{ name: 'passing', athletes: [{}] }] },
+      { team: { id: home.id }, statistics: [{ name: 'passing', athletes: [{}] }] },
+    ] } }} />);
+    expect(tabNames(fromGame.container).slice(0, 2)).toEqual(['AWY', 'HOM']);
     fromGame.unmount();
 
     const bare = render(<FootballDetailContent game={{ league: 'FBS' }} data={null} />);
-    expect(tabNames(bare.container).slice(2, 4)).toEqual(['Away', 'Home']);
+    expect(tabNames(bare.container)).toEqual([]);
   });
 
   it('renders a hostile or over-long abbreviation as short plain text', () => {
@@ -259,8 +275,11 @@ describe('football detail tabs', () => {
     const { container } = render(<FootballDetailContent game={game} data={{ boxscore: { teams: [
       { homeAway: 'away', team: { id: 'a', abbreviation: hostile } },
       { homeAway: 'home', team: { id: 'h', abbreviation: 42 } },
+    ], players: [
+      { team: { id: 'a' }, statistics: [{ name: 'passing', athletes: [{}] }] },
+      { team: { id: 'h' }, statistics: [{ name: 'passing', athletes: [{}] }] },
     ] } }} />);
-    const [awayLabel, homeLabel] = tabNames(container).slice(2, 4);
+    const [awayLabel, homeLabel] = tabNames(container).slice(0, 2);
     expect(awayLabel.length).toBeLessThanOrEqual(8);
     expect(homeLabel).toBe('HOM'); // a non-string abbreviation is ignored in favour of the game's
     expect(container.querySelector('img[src="x"]')).toBeNull();
@@ -326,16 +345,11 @@ describe('football detail tabs', () => {
       .toBe('Weather: 67°F, Cloudy.');
   });
 
-  it.each([
-    ['Team Stats', 'No team stats available'],
-    ['AWY', 'No player stats available'],
-    ['HOM', 'No player stats available'],
-  ])('shows an empty message on the %s tab when ESPN sends no data', (tab, message) => {
+  it.each(['Team Stats', 'AWY', 'HOM'])('hides the %s tab when ESPN sends no data', tab => {
     for (const data of [{}, { boxscore: null }, { boxscore: { teams: 'x', players: {} } },
       { boxscore: { teams: [null, { homeAway: 'away' }], players: [] } }, null, undefined]) {
       const { container, unmount } = render(<FootballDetailContent game={game} data={data} />);
-      clickTab(container, tab);
-      expect(container.querySelector('.detail-empty').textContent).toBe(message);
+      expect(tabNames(container)).not.toContain(tab);
       unmount();
     }
   });

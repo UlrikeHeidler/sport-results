@@ -54,7 +54,7 @@ describe('HockeyDetailContent player stat tabs', () => {
     );
 
     expect(screen.getByRole('button', { name: 'AWY' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'HOM' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'HOM' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'AWY' }));
 
     expect(screen.getByText('Goalies')).toBeInTheDocument();
@@ -66,8 +66,7 @@ describe('HockeyDetailContent player stat tabs', () => {
     expect(screen.getAllByRole('columnheader', { name: 'TOI' })).toHaveLength(3);
     expect(screen.getByText('93.3%')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'HOM' }));
-    expect(screen.getByText('Player statistics unavailable.')).toBeInTheDocument();
+    expect(screen.queryByText('Player statistics unavailable.')).not.toBeInTheDocument();
   });
 });
 

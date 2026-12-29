@@ -319,20 +319,25 @@ function TeamLineup({ roster }) {
 
 const SoccerDetailContent = ({ data, game }) => {
   const [activeTab, setActiveTab] = React.useState('commentary');
-  const events = getEvents(data);
+  const rawEvents = getEvents(data);
+  const events = Array.isArray(rawEvents) ? rawEvents : [];
   const teams  = data?.boxscore?.teams;
-  const rosters = data?.rosters ?? [];
+  const rosters = Array.isArray(data?.rosters) ? data.rosters : [];
   const tabs = [
-    { key: 'commentary', label: 'Commentary' },
-    ...rosters.map((roster, index) => ({
+    ...(Array.isArray(data?.commentary) && data.commentary.some(item => typeof item?.text === 'string' && item.text.trim())
+      ? [{ key: 'commentary', label: 'Commentary' }]
+      : []),
+    ...rosters.filter(roster => Array.isArray(roster?.roster) && roster.roster.length > 0).map((roster, index) => ({
       key: `team-${roster.team?.id ?? index}`,
       label: roster.team?.abbreviation ?? roster.team?.shortDisplayName ?? roster.team?.displayName ?? `Team ${index + 1}`,
       roster,
     })),
-    // Same order in every sport: away team, home team, then Team Stats.
-    { key: 'stats', label: 'Team Stats' },
+    ...(Array.isArray(teams) && teams.some(team =>
+      ['possessionPct', 'totalShots', 'shotsOnTarget', 'foulsCommitted', 'wonCorners', 'offsides']
+        .some(name => findStat(team, name) !== null)
+    ) ? [{ key: 'stats', label: 'Team Stats' }] : []),
   ];
-  const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : 'commentary';
+  const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0]?.key;
 
   const detailState = data?.header?.competitions?.[0]?.status?.type?.state;
   const isLive = detailState ? detailState === 'in' : (game?.status?.state === 'in');
@@ -357,30 +362,34 @@ const SoccerDetailContent = ({ data, game }) => {
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlayText} />}
       {!isLive && (
-        <SoccerTimeline
-          timeline={timeline}
-          homeTeam={game?.homeTeam}
-          awayTeam={game?.awayTeam}
-          overTime={overTime}
-        />
+        timeline.length > 0 && (
+          <SoccerTimeline
+            timeline={timeline}
+            homeTeam={game?.homeTeam}
+            awayTeam={game?.awayTeam}
+            overTime={overTime}
+          />
+        )
       )}
       <KeyEvents events={events} teams={teams} />
-      <div className="detail-tabs" role="tablist" aria-label="Soccer match details">
-        {tabs.map(tab => (
-          <button
-            className={`detail-tab${selectedTab === tab.key ? ' detail-tab--active' : ''}`}
-            id={`soccer-tab-${tab.key}`}
-            type="button"
-            role="tab"
-            aria-selected={selectedTab === tab.key}
-            aria-controls={`soccer-panel-${tab.key}`}
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {tabs.length > 0 && (
+        <div className="detail-tabs" role="tablist" aria-label="Soccer match details">
+          {tabs.map(tab => (
+            <button
+              className={`detail-tab${selectedTab === tab.key ? ' detail-tab--active' : ''}`}
+              id={`soccer-tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={selectedTab === tab.key}
+              aria-controls={`soccer-panel-${tab.key}`}
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
       {selectedTab === 'commentary' && (
         <div role="tabpanel" id="soccer-panel-commentary" aria-labelledby="soccer-tab-commentary">
           <MatchEvents commentary={data?.commentary} />
@@ -395,7 +404,7 @@ const SoccerDetailContent = ({ data, game }) => {
           <MatchStats teams={teams} />
         </div>
       )}
-      {selectedTab.startsWith('team-') && (
+      {selectedTab?.startsWith('team-') && (
         <div
           role="tabpanel"
           id={`soccer-panel-${selectedTab}`}

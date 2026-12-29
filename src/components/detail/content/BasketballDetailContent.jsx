@@ -214,8 +214,23 @@ function PlayerBoxScore({ playerGroups, teams, side }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
+function hasPlayerTable(playerGroups, teams, side) {
+  if (!Array.isArray(playerGroups)) return false;
+  const sideTeam = teams?.find(team => team.homeAway === side)?.team;
+  const group = (sideTeam?.id != null
+    ? playerGroups.find(item => String(item.team?.id) === String(sideTeam.id))
+    : null) ?? playerGroups[side === 'away' ? 0 : 1];
+  const stats = group?.statistics?.[0];
+  return Boolean(
+    stats?.athletes?.length &&
+    PLAYER_COLS.some(column => stats.keys?.includes(column.key))
+  );
+}
+
 const BasketballDetailContent = ({ data, game }) => {
   const plays = data?.plays ?? [];
+  const teams = data?.boxscore?.teams;
+  const playerGroups = data?.boxscore?.players;
 
   const detailComp     = data?.header?.competitions?.[0];
   const detailState    = detailComp?.status?.type?.state;
@@ -255,34 +270,60 @@ const BasketballDetailContent = ({ data, game }) => {
     ? `${PERIOD_LABEL(lastPlay.period?.number ?? 1, game?.league)} ${lastPlay.clock?.displayValue ?? ''}`.trim()
     : null;
 
+  const tabs = [
+    ...(plays.some(play => typeof play?.text === 'string' && play.text.trim())
+      ? [{ key: 'plays', label: 'Play by Play' }]
+      : []),
+    ...(plays.some(play => play?.scoringPlay && play.scoreValue > 0)
+      ? [{ key: 'scoring', label: 'Scoring' }]
+      : []),
+    ...(hasPlayerTable(playerGroups, teams, 'away')
+      ? [{ key: 'box-away', label: game?.awayTeam?.abbreviation ?? 'Away' }]
+      : []),
+    ...(hasPlayerTable(playerGroups, teams, 'home')
+      ? [{ key: 'box-home', label: game?.homeTeam?.abbreviation ?? 'Home' }]
+      : []),
+    ...(Array.isArray(teams) && TEAM_STAT_KEYS.some(({ names }) =>
+      teams.some(team => names.some(name => findStat(team, name) !== null))
+    ) ? [{ key: 'teamstats', label: 'Team Stats' }] : []),
+  ];
+  const selectedTab = tabs.some(tab => tab.key === activeTab) ? activeTab : tabs[0]?.key;
+  const hasCourtData = plays.some(play =>
+    Number.isFinite(Number(play?.coordinate?.x)) && Number.isFinite(Number(play?.coordinate?.y))
+  );
+
   return (
     <>
       {isLive && <LastPlay logo={lastPlayLogo} time={lastPlayTime} text={lastPlay?.text} />}
 
       <LineScore scoring={data?.scoring} teams={data?.boxscore?.teams} game={game} />
 
-      <BasketballCourt plays={plays} isLive={isLive} game={game} />
+      {hasCourtData && <BasketballCourt plays={plays} isLive={isLive} game={game} />}
 
       {/* Tabs */}
-      <div className="hockey-tabs">
-        <button className={`hockey-tab${activeTab === 'plays'     ? ' active' : ''}`} onClick={() => handleTab('plays')}>Play by Play</button>
-        <button className={`hockey-tab${activeTab === 'scoring'   ? ' active' : ''}`} onClick={() => handleTab('scoring')}>Scoring</button>
-        <button className={`hockey-tab${activeTab === 'box-away'  ? ' active' : ''}`} onClick={() => handleTab('box-away')}>
-          {game?.awayTeam?.abbreviation ?? 'Away'}
-        </button>
-        <button className={`hockey-tab${activeTab === 'box-home'  ? ' active' : ''}`} onClick={() => handleTab('box-home')}>
-          {game?.homeTeam?.abbreviation ?? 'Home'}
-        </button>
-        <button className={`hockey-tab${activeTab === 'teamstats' ? ' active' : ''}`} onClick={() => handleTab('teamstats')}>Team Stats</button>
-      </div>
+      {tabs.length > 0 && (
+        <>
+          <div className="hockey-tabs">
+            {tabs.map(tab => (
+              <button
+                key={tab.key}
+                className={`hockey-tab${selectedTab === tab.key ? ' active' : ''}`}
+                onClick={() => handleTab(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-      <div className="hockey-tab-content">
-        {activeTab === 'plays'     && <PlayList plays={plays} game={game} />}
-        {activeTab === 'scoring'   && <ScoringList plays={plays} game={game} />}
-        {activeTab === 'box-away'  && <PlayerBoxScore playerGroups={data?.boxscore?.players} teams={data?.boxscore?.teams} side="away" />}
-        {activeTab === 'box-home'  && <PlayerBoxScore playerGroups={data?.boxscore?.players} teams={data?.boxscore?.teams} side="home" />}
-        {activeTab === 'teamstats' && <TeamStats teams={data?.boxscore?.teams} />}
-      </div>
+          <div className="hockey-tab-content">
+            {selectedTab === 'plays' && <PlayList plays={plays} game={game} />}
+            {selectedTab === 'scoring' && <ScoringList plays={plays} game={game} />}
+            {selectedTab === 'box-away' && <PlayerBoxScore playerGroups={playerGroups} teams={teams} side="away" />}
+            {selectedTab === 'box-home' && <PlayerBoxScore playerGroups={playerGroups} teams={teams} side="home" />}
+            {selectedTab === 'teamstats' && <TeamStats teams={teams} />}
+          </div>
+        </>
+      )}
     </>
   );
 };
