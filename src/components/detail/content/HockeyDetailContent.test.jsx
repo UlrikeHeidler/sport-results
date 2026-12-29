@@ -127,3 +127,32 @@ describe.each([
     expect(container.querySelector('.shootout-tracker')).toHaveStyle({ flexWrap: 'nowrap' });
   });
 });
+
+describe('HockeyDetailContent goals tab', () => {
+  it('shows the latest goal first and the opening goal last', () => {
+    const awayTeam = { id: 'away-id', abbreviation: 'AWY', displayName: 'Away Team' };
+    const homeTeam = { id: 'home-id', abbreviation: 'HOM', displayName: 'Home Team' };
+    const { container } = render(
+      <HockeyDetailContent
+        game={{
+          league: 'NHL',
+          status: { type: 'STATUS_FINAL', state: 'post' },
+          awayTeam,
+          homeTeam,
+        }}
+        data={{
+          header: { competitions: [{ status: { type: { state: 'post' } } }] },
+          plays: [
+            { id: 'goal-1', scoringPlay: true, type: { text: 'Goal' }, text: 'Opening goal', period: { number: 1 } },
+            { id: 'goal-2', scoringPlay: true, type: { text: 'Goal' }, text: 'Second goal', period: { number: 2 } },
+            { id: 'goal-3', scoringPlay: true, type: { text: 'Goal' }, text: 'Latest goal', period: { number: 3 } },
+          ],
+          boxscore: { teams: [], players: [] },
+        }}
+      />
+    );
+
+    expect([...container.querySelectorAll('.hockey-play-desc')].map(node => node.textContent))
+      .toEqual(['Latest goal', 'Second goal', 'Opening goal']);
+  });
+});

@@ -54,7 +54,7 @@ function LineScore({ scoring, teams }) {
 }
 
 function GoalsList({ plays, game }) {
-  const goals = plays?.filter(p => p.scoringPlay) ?? [];
+  const goals = [...(plays?.filter(p => p.scoringPlay) ?? [])].reverse();
   if (!goals.length) return <div className="hockey-empty-tab">No goals recorded yet.</div>;
 
   return (
