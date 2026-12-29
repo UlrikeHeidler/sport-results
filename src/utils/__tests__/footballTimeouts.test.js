@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getFootballTimeoutsRemaining } from '../footballTimeouts';
+import { getFootballTimeoutTotal, getFootballTimeoutsRemaining } from '../footballTimeouts';
 
 const game = {
   league: 'nfl',
@@ -66,6 +66,79 @@ describe('getFootballTimeoutsRemaining', () => {
     };
 
     expect(getFootballTimeoutsRemaining(summary, overtimeGame)).toEqual({ home: 1, away: 2 });
+  });
+
+  it('counts only timeouts from the current overtime period', () => {
+    const secondOvertimeGame = { ...game, status: { period: 6 } };
+    const summary = {
+      header: { competitions: [{ status: { period: 6, type: { state: 'in' } } }] },
+      plays: [
+        timeout(5, 'home'),
+        timeout(5, 'home'),
+        timeout(6, 'home'),
+        timeout(6, 'away')
+      ]
+    };
+
+    expect(getFootballTimeoutsRemaining(summary, secondOvertimeGame)).toEqual({ home: 1, away: 1 });
+  });
+
+  it('counts a timeout charged for an unsuccessful challenge', () => {
+    const challengePlay = {
+      period: { number: 1 },
+      type: { text: 'Pass Reception' },
+      text: 'C.Beck pass deep left to T.McBride ran out at NO 41 for 16 yards. New Orleans challenged the pass completion ruling, and the play was Upheld. The ruling on the field stands. (Timeout #1.)',
+      teamParticipants: [{ id: 'away' }, { id: 'home' }]
+    };
+    const summary = {
+      header: {
+        competitions: [{
+          status: { period: 1, type: { state: 'in' } },
+          competitors: [
+            { homeAway: 'home', id: 'home', team: { location: 'Arizona', name: 'Cardinals' } },
+            { homeAway: 'away', id: 'away', team: { location: 'New Orleans', name: 'Saints' } }
+          ]
+        }]
+      },
+      plays: [challengePlay]
+    };
+
+    expect(getFootballTimeoutsRemaining(summary, game)).toEqual({ home: 3, away: 2 });
+  });
+
+  it('does not count a successful challenge without a charged-timeout marker', () => {
+    const summary = {
+      header: {
+        competitions: [{
+          status: { period: 4, type: { state: 'in' } },
+          competitors: [
+            { homeAway: 'home', id: 'home', team: { location: 'Arizona', name: 'Cardinals' } },
+            { homeAway: 'away', id: 'away', team: { location: 'New Orleans', name: 'Saints' } }
+          ]
+        }]
+      },
+      plays: [{
+        period: { number: 4 },
+        type: { text: 'Pass Reception' },
+        text: 'New Orleans challenged the pass completion ruling, and the play was Reversed.',
+        teamParticipants: [{ id: 'away' }, { id: 'home' }]
+      }]
+    };
+
+    expect(getFootballTimeoutsRemaining(summary, game)).toEqual({ home: 3, away: 3 });
+  });
+});
+
+describe('getFootballTimeoutTotal', () => {
+  it.each([
+    ['nfl', 4, 3],
+    ['nfl', 5, 2],
+    ['nfl', 6, 2],
+    ['fbs', 4, 3],
+    ['fbs', 5, 1],
+    ['fbs', 6, 1],
+  ])('%s period %i has an allowance of %i timeouts', (league, period, total) => {
+    expect(getFootballTimeoutTotal(league, period)).toBe(total);
   });
 });
 

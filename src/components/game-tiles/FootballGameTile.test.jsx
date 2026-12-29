@@ -25,8 +25,40 @@ describe('FootballGameTile', () => {
 
   it('shows Halftime and no ball marker at halftime', () => {
     const { container } = renderTile(game({ down: 1, possessionWhich: 'home' }, { type: 'STATUS_HALFTIME', state: 'in', completed: false }));
-    expect(container.querySelector('.down-display').textContent).toBe('Halftime');
+    expect(container.querySelector('.compact-status').textContent).toBe('Halftime');
     expect(container.querySelector('.ball-marker')).toBeNull();
+    expect(container.querySelector('.field-line')).toBeNull();
+  });
+
+  it('replaces invalid down and distance with kickoff context and hides the field', () => {
+    const { container } = renderTile(game({
+      down: -1,
+      distance: -1,
+      possessionWhich: 'home',
+      yardLine: 50,
+      fieldSide: 'own',
+      lastPlay: {
+        type: { text: 'Kickoff' },
+        text: 'Kickoff returned for a touchback.'
+      }
+    }));
+
+    expect(container.querySelector('.compact-status').textContent).toBe('Kickoff');
+    expect(container.querySelector('.down-display')).toBeNull();
+    expect(container.querySelector('.field-line')).toBeNull();
+    expect(container.querySelector('.ball-marker')).toBeNull();
+  });
+
+  it('uses a neutral between-plays label when no specific stoppage is known', () => {
+    const { container } = renderTile(game({
+      down: -1,
+      distance: -1,
+      possessionWhich: 'home',
+      yardLine: 50,
+      fieldSide: 'own'
+    }));
+
+    expect(container.querySelector('.compact-status').textContent).toBe('Between plays');
   });
 
   it('renders no football info without situation data', () => {
@@ -36,7 +68,14 @@ describe('FootballGameTile', () => {
 
   it('renders ESPN text as plain text, never as markup', () => {
     const hostile = '<img src=x onerror=alert(1)>"><script>alert(1)</script>';
-    const { container } = renderTile(game({ downDistanceText: hostile, possessionWhich: 'away', yardLine: 30 }));
+    const { container } = renderTile(game({
+      down: 1,
+      distance: 10,
+      downDistanceText: hostile,
+      possessionWhich: 'away',
+      yardLine: 30,
+      fieldSide: 'own'
+    }));
     expect(container.querySelector('.down-display').textContent).toBe(hostile);
     expect(container.querySelector('img[src="x"]')).toBeNull();
     expect(container.querySelector('script')).toBeNull();
@@ -48,14 +87,10 @@ describe('FootballGameTile', () => {
     ['a negative yard line', { yardLine: '-40' }],
     ['an object as yard line', { yardLine: { a: 1 } }],
     ['an unknown field side', { yardLine: 20, fieldSide: '<script>' }],
-  ])('keeps the ball marker on the field with %s', (_label, fields) => {
+  ])('hides the ball marker with %s', (_label, fields) => {
     const { container } = renderTile(game({ down: 1, distance: 10, possessionWhich: 'home', ...fields }));
-    const left = container.querySelector('.ball-marker')?.style.left ?? '';
-    const percent = Number.parseFloat(left);
-    expect(left).toMatch(/%$/);
-    expect(Number.isFinite(percent)).toBe(true);
-    expect(percent).toBeGreaterThanOrEqual(0);
-    expect(percent).toBeLessThanOrEqual(100);
+    expect(container.querySelector('.ball-marker')).toBeNull();
+    expect(container.querySelector('.compact-status')).not.toBeNull();
   });
 
   it.each([

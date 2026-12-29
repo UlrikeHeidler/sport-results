@@ -150,6 +150,40 @@ describe('BaseGameTile power-play marker', () => {
     expect(awayTimeouts.parentElement).toHaveClass('team-logo-timeout-stack');
   });
 
+  it('uses the supplied overtime timeout allowance for football', () => {
+    const game = {
+      id: 'football-overtime',
+      league: 'NFL',
+      date: '2026-10-10T20:00:00Z',
+      status: { type: 'STATUS_OVERTIME', state: 'in', completed: false, period: 5 },
+      awayTeam: {
+        id: 'away-id',
+        name: 'Away Team',
+        abbreviation: 'AWY',
+        score: 1,
+        logo: '/away.png',
+        timeoutsRemaining: 1,
+        timeoutTotal: 2,
+      },
+      homeTeam: {
+        id: 'home-id',
+        name: 'Home Team',
+        abbreviation: 'HOM',
+        score: 2,
+        logo: '/home.png',
+        timeoutsRemaining: 0,
+        timeoutTotal: 2,
+      },
+    };
+
+    render(<BaseGameTile game={game} colorCoding={false} isInDetailMode />);
+
+    expect(screen.getByRole('img', { name: 'AWY has 1 of 2 timeouts remaining' })
+      .querySelectorAll('.timeout-circle')).toHaveLength(2);
+    expect(screen.getByRole('img', { name: 'HOM has 0 of 2 timeouts remaining' })
+      .querySelectorAll('.timeout-circle')).toHaveLength(2);
+  });
+
   it('hides additional info only for hockey tiles in detail mode', () => {
     const game = {
       id: 'hockey-game',

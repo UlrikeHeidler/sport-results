@@ -12,7 +12,7 @@ import BaseballDetailContent from './content/BaseballDetailContent';
 import HockeyDetailContent from './content/HockeyDetailContent';
 import BasketballDetailContent from './content/BasketballDetailContent';
 import SoccerDetailContent from './content/SoccerDetailContent';
-import { getFootballTimeoutsRemaining } from '../../utils/footballTimeouts';
+import { getFootballTimeoutTotal, getFootballTimeoutsRemaining } from '../../utils/footballTimeouts';
 import { getBasketballTimeoutCounts } from '../../utils/basketballTimeouts';
 import { getGameHeaderConditions } from '../../utils/gameConditions';
 import './DetailPane.css';
@@ -87,10 +87,14 @@ const DetailPane = ({
   const footballTimeouts = FOOTBALL_LEAGUES.has(league)
     ? getFootballTimeoutsRemaining(data, synchronizedGame)
     : null;
+  const footballTimeoutTotal = getFootballTimeoutTotal(
+    league,
+    data?.header?.competitions?.[0]?.status?.period ?? synchronizedGame.status?.period ?? 0,
+  );
   const timeoutCounts = FOOTBALL_LEAGUES.has(league)
     ? footballTimeouts && {
-        home: { remaining: footballTimeouts.home, total: 3 },
-        away: { remaining: footballTimeouts.away, total: 3 },
+        home: { remaining: footballTimeouts.home, total: footballTimeoutTotal },
+        away: { remaining: footballTimeouts.away, total: footballTimeoutTotal },
       }
     : BASKETBALL_LEAGUES.has(league)
       ? getBasketballTimeoutCounts(data, synchronizedGame)

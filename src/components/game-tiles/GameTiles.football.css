@@ -54,6 +54,17 @@
   text-align: left;
 }
 
+.compact-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 .compact-field { flex: 1; }
 
 .compact-line {

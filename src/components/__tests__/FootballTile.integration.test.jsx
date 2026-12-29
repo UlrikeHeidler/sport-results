@@ -18,7 +18,8 @@ describe('FootballGameTile integration', () => {
         distance: 10,
         yardLine: '35',
         fieldSide: 'opponent',
-        possession: 'Home'
+        possession: 'Home',
+        possessionWhich: 'home'
       }
     };
 
@@ -35,7 +36,8 @@ describe('FootballGameTile integration', () => {
         distance: 4,
         yardLine: '20',
         fieldSide: 'opponent',
-        possession: 'Away'
+        possession: 'Away',
+        possessionWhich: 'away'
       }
     };
 
@@ -78,6 +80,7 @@ describe('FootballGameTile integration', () => {
         down: 1,
         distance: 10,
         yardLine: 74,
+        fieldSide: 'opponent',
         possessionWhich: 'away',
         possessionText: 'NYJ 26'
       }
@@ -98,6 +101,7 @@ describe('FootballGameTile integration', () => {
         down: 2,
         distance: 9,
         yardLine: 24,
+        fieldSide: 'own',
         possessionWhich: 'home',
         possessionText: 'MIA 24'
       }

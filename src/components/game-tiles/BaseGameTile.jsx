@@ -59,7 +59,7 @@ const BaseGameTile = ({
       Number.isInteger(team.timeoutsRemaining);
     if (!showTimeouts) return <TeamLogo team={team} league={game.league} />;
 
-    const timeoutTotal = isFootball ? 3 : team.timeoutTotal;
+    const timeoutTotal = isFootball ? (team.timeoutTotal ?? 3) : team.timeoutTotal;
     return (
       <div className="team-logo-timeout-stack">
         <TeamLogo team={team} league={game.league} />
