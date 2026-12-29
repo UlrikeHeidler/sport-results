@@ -2,6 +2,7 @@ import {
   HOCKEY_PREGAME_MS, buildHockeyScoreboard, buildHockeySummary, buildHockeyTimeline, hockeyMarkers,
   hockeyPlayedIndexAt, remainingClock,
 } from '../hockeyReplay';
+import { getPeriodLabel } from '../../services/periodLabels';
 
 const ESPN_SPORT_PATH = '/apis/site/v2/sports/hockey';
 
@@ -10,12 +11,13 @@ export const createHockeyAdapter = fixture => {
   const timeline = buildHockeyTimeline(fixture);
   const event = fixture.scoreboard.events[0];
   const league = String(fixture.league ?? 'nhl').toLowerCase();
+  const isShootoutExample = fixture.sport === 'hockey-shootout';
   const markers = hockeyMarkers(timeline);
 
   return {
-    id: league,
+    id: isShootoutExample ? 'nhlshootout' : league,
     league,
-    label: league.toUpperCase(),
+    label: isShootoutExample ? 'NHL Shootout' : league.toUpperCase(),
     name: String(event.shortName ?? ''),
     recordedAt: fixture.recordedAt,
     eventId: String(event.id),
@@ -31,8 +33,10 @@ export const createHockeyAdapter = fixture => {
       if (index === timeline.steps.length - 1) return 'Final';
       const { play } = timeline.steps[index];
       const period = Number(play.period?.number) || 1;
-      if (play.type?.text === 'Period End') return `End of period ${period}`;
-      return `P${period > 3 ? 'OT' : period} ${remainingClock(play)} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
+      const periodStatus = { type: play.type?.text ?? play.text };
+      if (play.type?.text === 'Period End') return `End of ${getPeriodLabel(league, period, { status: periodStatus })}`;
+      if (period >= 5) return getPeriodLabel(league, period, { status: periodStatus });
+      return `${getPeriodLabel(league, period, { short: true, status: periodStatus })} ${remainingClock(play)} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
     },
     markers: {
       periodLabel: 'Period',

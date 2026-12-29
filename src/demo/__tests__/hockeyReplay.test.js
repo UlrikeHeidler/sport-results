@@ -156,7 +156,7 @@ describe('hockey replay: playback markers', () => {
     const labels = markers.periods.map(item => item.label);
     expect(labels[0]).toBe('Pregame');
     expect(labels.at(-1)).toBe('Final');
-    expect(labels).toEqual(expect.arrayContaining(['1st period start', 'End of 1st', '3rd period start', 'OT period start']));
+    expect(labels).toEqual(expect.arrayContaining(['1st period start', 'End of 1st', '3rd period start', '1st Overtime period start']));
     const times = markers.periods.map(item => item.ms);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
   });

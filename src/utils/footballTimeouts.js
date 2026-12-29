@@ -74,9 +74,15 @@ export function getFootballTimeoutsRemaining(summary, game) {
   const awayId = game?.awayTeam?.id ?? game?.teams?.away?.id;
   const teamDetails = getTeamDetails(summary, game, homeId, awayId);
   const used = { home: 0, away: 0 };
+  const seenPlayIds = new Set();
 
   for (const play of plays) {
     if (!play) continue;
+    if (play.id != null) {
+      const playId = String(play.id);
+      if (seenPlayIds.has(playId)) continue;
+      seenPlayIds.add(playId);
+    }
 
     const playPeriod = Number(play.period?.number ?? 0);
     if (isOvertime ? playPeriod !== period : playPeriod < firstPeriod || playPeriod > period) continue;

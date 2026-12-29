@@ -82,6 +82,12 @@ describe('useGameFiltering — league filtering', () => {
     expect(filteredGames).toHaveLength(0);
   });
 
+  it('does not duplicate games when selected leagues contain repeated entries', () => {
+    const games = { MLB: [liveGame('m'), liveGame('m')] };
+    const { filteredGames } = render(games, ['MLB', 'MLB', 'MLB']);
+    expect(filteredGames.map(game => game.id)).toEqual(['m']);
+  });
+
   it('does not hide games from the selected date as yesterday results', () => {
     const yesterday = finalGame('selected-final');
     yesterday.date = new Date(Date.now() - 24 * 60 * 60 * 1000);

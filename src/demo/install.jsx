@@ -10,10 +10,9 @@ const SETTINGS_KEY = 'sportsAppSettings';
  */
 const installMemoryStorage = () => {
   const store = new Map([
-    // One league per demo game, so the app only asks for leagues that have a recording. 5s is the
-    // shortest refresh the app allows.
+    // A league can have multiple demo games; select each league only once.
     [SETTINGS_KEY, JSON.stringify({
-      selectedLeagues: ENABLED_ADAPTERS.map(adapter => adapter.league),
+      selectedLeagues: [...new Set(ENABLED_ADAPTERS.map(adapter => adapter.league))],
       refreshInterval: 5,
     })],
   ]);

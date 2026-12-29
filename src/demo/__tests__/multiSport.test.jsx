@@ -70,6 +70,29 @@ describe('parallel games of different sports', () => {
     await expect(server.handleRequest(`${BASE}/hockey/nhl/summary?event=${soccer.eventId}`)).rejects.toMatchObject({ status: 404 });
   });
 
+  it('serves multiple games through one league endpoint with independent clocks', async () => {
+    const hockey = fakeAdapter('hockey');
+    const shootout = fakeAdapter('hockey', {
+      id: 'nhlshootout',
+      eventId: 'nhl-shootout-event',
+      label: 'NHL Shootout',
+      buildScoreboard: ms => ({ events: [{ id: 'nhl-shootout-event', atMs: ms, sport: 'shootout' }] }),
+      buildSummary: ms => ({ atMs: ms, sport: 'shootout' }),
+    });
+    const server = createDemoServer({ adapters: [hockey, shootout], now: () => 1_000_000 });
+    server.pause();
+    server.getClock('nhl').seek(2_000_000);
+    server.getClock('nhlshootout').seek(4_000_000);
+
+    const board = await server.handleRequest(`${BASE}/hockey/nhl/scoreboard?dates=${todayKey()}`);
+    expect(board.events).toEqual([
+      { id: hockey.eventId, atMs: 2_000_000, sport: 'hockey' },
+      { id: 'nhl-shootout-event', atMs: 4_000_000, sport: 'shootout' },
+    ]);
+    await expect(server.handleRequest(`${BASE}/hockey/nhl/summary?event=nhl-shootout-event`))
+      .resolves.toEqual({ atMs: 4_000_000, sport: 'shootout' });
+  });
+
   it('moves every game together on shared speed and pause, without changing their positions', () => {
     const server = makeServer();
     server.getClock('nhl').seek(2_000_000);
@@ -125,7 +148,7 @@ describe('adapter contract', () => {
     ['a negative pregame', () => validateAdapter(fakeAdapter('hockey', { pregameMs: -1 }))],
     ['missing markers', () => validateAdapter(fakeAdapter('hockey', { markers: undefined }))],
     ['duplicate ids', () => createDemoServer({ adapters: [fakeAdapter('hockey'), fakeAdapter('hockey')] })],
-    ['two games on one path', () => createDemoServer({
+    ['different leagues on one path', () => createDemoServer({
       adapters: [fakeAdapter('hockey'), fakeAdapter('soccer', { scoreboardPath: fakeAdapter('hockey').scoreboardPath })],
     })],
   ])('rejects %s at startup', (_name, run) => {

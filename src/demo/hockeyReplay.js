@@ -10,13 +10,13 @@ import {
   applyHeaderStatus, applyRunningScores, clockSeconds, clone, lastIndexAtOrBefore, scheduledStatus, stepsFromPlays,
   stripFinalOnlyFields, stripRecap, trimLabel,
 } from './replayCommon';
+import { getPeriodLabel } from '../services/periodLabels';
 
 export const HOCKEY_PREGAME_MS = 2 * 60 * 1000;
-const PERIOD_NAMES = { 1: '1st', 2: '2nd', 3: '3rd' };
 // Regular periods run 20 minutes; the overtime shown here is 5.
 const periodSeconds = period => (period > 3 ? 300 : 1200);
 
-const periodName = period => PERIOD_NAMES[period] ?? 'OT';
+const periodName = (period, status) => getPeriodLabel('nhl', period, { status });
 
 /**
  * The scoreboard clock counts down, but ESPN stamps every play with the time ELAPSED in its period
@@ -42,6 +42,16 @@ const statusAt = (timeline, index, fixtureStatus) => {
   const { play } = timeline.steps[index];
   const period = Number(play.period?.number) || 1;
 
+  if (period >= 5) {
+    return {
+      clock: 0, displayClock: '', period,
+      type: {
+        id: '25', name: 'STATUS_SHOOTOUT', state: 'in', completed: false,
+        description: 'Shootout', detail: 'Shootout', shortDetail: 'SO', altDetail: 'SO',
+      },
+    };
+  }
+
   if (play.type?.text === 'Period End') {
     return {
       clock: 0, displayClock: '0:00', period,
@@ -59,8 +69,8 @@ const statusAt = (timeline, index, fixtureStatus) => {
     type: {
       id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false,
       description: 'In Progress',
-      detail: `${displayClock} - ${periodName(period)} Period`,
-      shortDetail: `${displayClock} - ${periodName(period)}`,
+      detail: `${displayClock} - ${periodName(period, fixtureStatus)}`,
+      shortDetail: `${displayClock} - ${getPeriodLabel('nhl', period, { short: true, status: fixtureStatus })}`,
     },
   };
 };
@@ -116,7 +126,10 @@ export const buildHockeySummary = (fixture, timeline, ms, { kickoffDate }) => {
   return summary;
 };
 
-const ordinalPeriod = play => `${periodName(Number(play.period?.number) || 1)}`;
+const ordinalPeriod = play => getPeriodLabel('nhl', Number(play.period?.number) || 1, {
+  status: play.type?.text ?? play.text,
+});
+const periodMarkerName = play => ordinalPeriod(play).replace(/ Period$/, '');
 
 /** Places worth jumping to: periods and intermissions, every goal and every penalty. */
 export const hockeyMarkers = timeline => {
@@ -125,8 +138,15 @@ export const hockeyMarkers = timeline => {
   const penalties = [];
   for (const { play, t } of timeline.steps) {
     const type = play.type?.text;
-    if (type === 'Period Start') periods.push({ label: `${ordinalPeriod(play)} period start`, ms: t });
-    if (type === 'Period End' && t < timeline.endMs) periods.push({ label: `End of ${ordinalPeriod(play)}`, ms: t });
+    if (type === 'Period Start') {
+      periods.push({
+        label: Number(play.period?.number) >= 5 ? 'Shootout start' : `${periodMarkerName(play)} period start`,
+        ms: t,
+      });
+    }
+    if ((type === 'Period End' || type === 'Shootout End') && t < timeline.endMs) {
+      periods.push({ label: type === 'Shootout End' ? 'End of Shootout' : `End of ${periodMarkerName(play)}`, ms: t });
+    }
     const label = `${ordinalPeriod(play)} ${play.clock?.displayValue ?? ''} · ${play.text ?? ''}`;
     if (play.scoringPlay) goals.push({ ms: t, label: trimLabel(label) });
     if (play.type?.penaltyMinutes != null) penalties.push({ ms: t, label: trimLabel(label) });

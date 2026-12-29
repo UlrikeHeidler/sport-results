@@ -1,8 +1,10 @@
 import {
   PREGAME_MS, buildScoreboard, buildSummary, buildTimeline, playbackMarkers, playedIndexAt,
 } from '../footballReplay';
+import { getPeriodLabel } from '../../services/periodLabels';
 
 const ESPN_SPORT_PATH = '/apis/site/v2/sports/football';
+const apiSport = league => league === 'fbs' || league === 'fcs' ? 'college-football' : league;
 
 /**
  * Demo adapter for an ESPN football game recorded by scripts/record-demo-fixture.mjs.
@@ -15,6 +17,7 @@ export const createFootballAdapter = fixture => {
   const timeline = buildTimeline(fixture);
   const event = fixture.scoreboard.events[0];
   const league = String(fixture.league ?? 'nfl').toLowerCase();
+  const pathLeague = apiSport(league);
   const markers = playbackMarkers(fixture, timeline);
 
   return {
@@ -24,8 +27,8 @@ export const createFootballAdapter = fixture => {
     name: String(event.shortName ?? ''),
     recordedAt: fixture.recordedAt,
     eventId: String(event.id),
-    scoreboardPath: `${ESPN_SPORT_PATH}/${league}/scoreboard`,
-    summaryPath: `${ESPN_SPORT_PATH}/${league}/summary`,
+    scoreboardPath: `${ESPN_SPORT_PATH}/${pathLeague}/scoreboard`,
+    summaryPath: `${ESPN_SPORT_PATH}/${pathLeague}/summary`,
     pregameMs: PREGAME_MS,
     endMs: timeline.endMs,
     buildScoreboard: (ms, context) => buildScoreboard(fixture, timeline, ms, context),
@@ -35,7 +38,7 @@ export const createFootballAdapter = fixture => {
       if (index < 0) return 'Pregame';
       if (index === timeline.steps.length - 1) return 'Final';
       const { play, driveIndex } = timeline.steps[index];
-      return `Q${play.period?.number ?? '?'} ${play.clock?.displayValue ?? ''} · drive ${driveIndex + 1}/${timeline.driveCount}`;
+      return `${getPeriodLabel(league, play.period?.number, { short: true }) || '?'} ${play.clock?.displayValue ?? ''} · drive ${driveIndex + 1}/${timeline.driveCount}`;
     },
     markers: {
       periodLabel: 'Quarter',

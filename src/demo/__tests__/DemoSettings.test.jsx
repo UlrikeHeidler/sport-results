@@ -89,7 +89,7 @@ describe('DemoSettings popup', () => {
     const shown = new URL(screen.getByLabelText('Demo URL').value);
     expect(shown.searchParams.get('demo')).toBe('true');
     expect(shown.searchParams.get('speed')).toBe('60');
-    expect(shown.searchParams.get('games')).toBe('nfl,nhl,mls,nba,mlb');
+    expect(shown.searchParams.get('games')).toBe(demoServer.adapters.map(item => item.id).join(','));
     expect(shown.searchParams.get('keep')).toBe('1');
 
     fireEvent.click(screen.getByText('Exit demo mode'));

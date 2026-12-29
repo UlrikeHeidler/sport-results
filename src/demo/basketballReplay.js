@@ -34,7 +34,7 @@ const statusAt = (timeline, index, fixtureStatus, league = 'nba') => {
   const period = Number(play.period?.number) || 1;
 
   if (play.type?.text === 'End Period') {
-    const halftime = period === 2;
+    const halftime = period === 2 && league !== 'ncaaw';
     const detail = halftime ? 'Halftime' : `End of ${periodName(league, period)}`;
     return {
       clock: 0, displayClock: '0.0', period,
@@ -142,7 +142,10 @@ export const basketballMarkers = (timeline, league = 'nba') => {
       periods.push({ label: `${periodShort(league, period)} start`, ms: t });
     }
     if (play.type?.text === 'End Period' && t < timeline.endMs) {
-      periods.push({ label: period === 2 ? 'Halftime' : `End of ${periodShort(league, period)}`, ms: t });
+      periods.push({
+        label: period === 2 && league !== 'ncaaw' ? 'Halftime' : `End of ${periodShort(league, period)}`,
+        ms: t,
+      });
     }
     if (play.scoringPlay) scores.push({ ms: t, label: labelFor(play, league) });
     if (/timeout/i.test(play.type?.text ?? '')) timeouts.push({ ms: t, label: labelFor(play, league) });

@@ -50,10 +50,14 @@ export const useGameFiltering = ({
     const isHistoricalDate = selectedDate && selectedDate !== todayDate;
 
     // Combine all games from selected leagues
-    selectedLeagues.forEach(league => {
-      if (games[league]) {
-        allGames.push(...games[league]);
-      }
+    const seenGameKeys = new Set();
+    new Set(selectedLeagues).forEach(league => {
+      (games[league] ?? []).forEach(game => {
+        const key = `${league}:${game.id}`;
+        if (seenGameKeys.has(key)) return;
+        seenGameKeys.add(key);
+        allGames.push(game);
+      });
     });
 
     // Filter out hidden teams and optionally yesterday's results

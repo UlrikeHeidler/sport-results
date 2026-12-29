@@ -12,14 +12,13 @@ import {
   applyHeaderStatus, applyRunningScores, clockSeconds, clone, lastIndexAtOrBefore, relativeTimes, scheduledStatus,
   stripFinalOnlyFields, stripRecap, trimLabel,
 } from './replayCommon';
+import { getPeriodLabel } from '../services/periodLabels';
 
 export const PREGAME_MS = 2 * 60 * 1000;
 // Plays that are not snaps; they do not count toward a drive's offensive plays.
 const NON_SCRIMMAGE = new Set([
   'Kickoff', 'Timeout', 'Official Timeout', 'End Period', 'Two-minute warning', 'End of Half', 'End of Game',
 ]);
-
-const ordinal = n => ({ 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' })[n] ?? `OT${n > 4 ? n - 4 : ''}`;
 
 /**
  * Flattens the recorded drives into one chronological list. Each step's `t` is milliseconds since
@@ -59,20 +58,21 @@ export const jumpTargets = timeline => {
   return { driveStarts, scores };
 };
 
-const periodLabel = period => (period > 4 ? 'OT' : `Q${period}`);
+const periodLabel = (league, period, short = true) => getPeriodLabel(league, period, { short });
 
 /**
  * Places worth jumping to, for the demo settings popup: quarters (with halftime), every drive and
  * every scoring play. Labels come from the recording, so they are cut to a sane length.
  */
 export const playbackMarkers = (fixture, timeline) => {
+  const league = String(fixture?.league ?? 'nfl').toLowerCase();
   const quarters = [{ label: 'Pregame', ms: -PREGAME_MS }];
   const seenPeriods = new Set();
   for (const { play, t } of timeline.steps) {
     const period = Number(play.period?.number);
     if (Number.isInteger(period) && period > 0 && !seenPeriods.has(period)) {
       seenPeriods.add(period);
-      quarters.push({ label: `${periodLabel(period)} start`, ms: t });
+      quarters.push({ label: `${periodLabel(league, period)} start`, ms: t });
     }
     if (play.type?.text === 'End of Half') quarters.push({ label: 'Halftime', ms: t });
   }
@@ -88,21 +88,21 @@ export const playbackMarkers = (fixture, timeline) => {
       const drive = recordedDrives[driveIndex] ?? {};
       drives.push({
         ms: t,
-        label: trimLabel(`${driveIndex + 1}. ${drive.team?.abbreviation ?? '?'} · ${periodLabel(Number(play.period?.number) || 1)} `
+        label: trimLabel(`${driveIndex + 1}. ${drive.team?.abbreviation ?? '?'} · ${periodLabel(league, Number(play.period?.number) || 1)} `
           + `${play.clock?.displayValue ?? ''} · ${drive.displayResult ?? 'Drive'}`),
       });
     }
     if (play.scoringPlay) {
       scores.push({
         ms: t,
-        label: trimLabel(`${periodLabel(Number(play.period?.number) || 1)} ${play.clock?.displayValue ?? ''} · ${play.text ?? 'Score'}`),
+        label: trimLabel(`${periodLabel(league, Number(play.period?.number) || 1)} ${play.clock?.displayValue ?? ''} · ${play.text ?? 'Score'}`),
       });
     }
   }
   return { quarters, drives, scores };
 };
 
-const statusAt = (timeline, index, fixtureStatus) => {
+const statusAt = (timeline, index, fixtureStatus, league = 'nfl') => {
   if (index < 0) return scheduledStatus('Kickoff soon');
   const { play } = timeline.steps[index];
   if (index === timeline.steps.length - 1) return clone(fixtureStatus);
@@ -125,8 +125,8 @@ const statusAt = (timeline, index, fixtureStatus) => {
     type: {
       id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false,
       description: 'In Progress',
-      detail: `${displayClock} - ${ordinal(period)} Quarter`,
-      shortDetail: `${displayClock} - ${ordinal(period)}`,
+      detail: `${displayClock} - ${periodLabel(league, period, false)}`,
+      shortDetail: `${displayClock} - ${periodLabel(league, period)}`,
     },
   };
 };
@@ -175,7 +175,7 @@ export const buildScoreboard = (fixture, timeline, ms, { kickoffDate }) => {
   const event = board.events[0];
   const competition = event.competitions[0];
   const index = playedIndexAt(timeline, ms);
-  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status);
+  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, fixture.league);
   const isFinal = status.type.state === 'post';
 
   event.date = kickoffDate;
@@ -198,7 +198,7 @@ const driveIsScrimmage = play => !NON_SCRIMMAGE.has(play?.type?.text);
 export const buildSummary = (fixture, timeline, ms, { kickoffDate }) => {
   const summary = clone(fixture.summary);
   const index = playedIndexAt(timeline, ms);
-  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status);
+  const status = statusAt(timeline, index, fixture.scoreboard.events[0].status, fixture.league);
   const played = timeline.steps.slice(0, index + 1);
   const playedIds = new Set(played.map(step => String(step.play.id)));
 

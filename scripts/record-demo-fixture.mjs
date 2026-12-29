@@ -2,8 +2,9 @@
  * Records a finished ESPN game as a demo-mode fixture (dev only, see src/demo/).
  *
  *   npm run demo:record                              # all sports: the newest finished game of each
- *   npm run demo:record -- --sport hockey            # one sport (football | hockey | soccer | basketball | baseball)
+ *   npm run demo:record -- --sport hockey            # one sport (football | ncaaf | hockey | hockey-shootout | soccer | basketball | ncaam | ncaaw | baseball)
  *   npm run demo:record -- --sport soccer --event 401937455
+ *   npm run demo:record -- --sport ncaam --event 401920910
  *   npm run demo:record -- --sport soccer --days 90  # look further back (MLS has an offseason)
  *
  * Writes src/demo/fixtures/<sport>.json: the scoreboard event plus the summary (plays, drives,
@@ -41,6 +42,44 @@ const SPORTS = {
     keys: ['boxscore', 'plays', 'winprobability', 'header', 'gameInfo', 'format'],
     check: summary => ((summary.plays?.length ?? 0) >= 100 ? null : 'needs at least 100 plays'),
   },
+  ncaaf: {
+    league: 'fbs',
+    path: 'football/college-football',
+    scoreboardQuery: '&groups=80',
+    defaultDays: 45,
+    keys: ['boxscore', 'drives', 'scoringPlays', 'winprobability', 'header', 'gameInfo', 'format', 'leaders'],
+    check: summary => ((summary.drives?.previous?.length ?? 0) >= 10 ? null : 'needs at least 10 drives'),
+  },
+  ncaam: {
+    league: 'ncaam',
+    path: 'basketball/mens-college-basketball',
+    scoreboardQuery: '&groups=50',
+    defaultDays: 14,
+    keys: ['boxscore', 'plays', 'winprobability', 'header', 'gameInfo', 'format'],
+    check: summary => ((summary.plays?.length ?? 0) >= 100 ? null : 'needs at least 100 plays'),
+  },
+  ncaaw: {
+    league: 'ncaaw',
+    path: 'basketball/womens-college-basketball',
+    scoreboardQuery: '&groups=50',
+    defaultDays: 14,
+    keys: ['boxscore', 'plays', 'winprobability', 'header', 'gameInfo', 'format'],
+    check: summary => ((summary.plays?.length ?? 0) >= 100 ? null : 'needs at least 100 plays'),
+  },
+  'hockey-shootout': {
+    league: 'nhl',
+    path: 'hockey/nhl',
+    defaultDays: 10,
+    keys: ['boxscore', 'plays', 'header', 'gameInfo', 'format'],
+    check: summary => {
+      if ((summary.plays?.length ?? 0) < 100) return 'needs at least 100 plays';
+      if (!/\/SO\b/i.test(summary.header?.competitions?.[0]?.status?.type?.detail ?? '')) {
+        return 'game must finish in a shootout';
+      }
+      return summary.plays.some(play => Number(play.period?.number) >= 5 && /shootout/i.test(play.text ?? ''))
+        ? null : 'needs shootout play data';
+    },
+  },
   baseball: {
     league: 'mlb',
     path: 'baseball/mlb',
@@ -77,7 +116,7 @@ const dateKey = date => date.toISOString().slice(0, 10).replaceAll('-', '');
 const findFinishedEvent = async (sport, days) => {
   for (let offset = 1; offset <= days; offset += 1) {
     const day = new Date(Date.now() - offset * 86_400_000);
-    const board = await getJson(`${SITE_API}/${sport.path}/scoreboard?dates=${dateKey(day)}`);
+    const board = await getJson(`${SITE_API}/${sport.path}/scoreboard?dates=${dateKey(day)}${sport.scoreboardQuery ?? ''}`);
     for (const event of board.events ?? []) {
       if (!event.status?.type?.completed) continue;
       // The first finished game may be thin (no play-by-play); keep looking until one passes.
@@ -96,7 +135,7 @@ const findEventById = async (sport, id) => {
   // ESPN files an evening game under the US date, which can be the day before its UTC date.
   for (const offset of [0, -1, 1]) {
     const day = new Date(new Date(date).getTime() + offset * 86_400_000);
-    const board = await getJson(`${SITE_API}/${sport.path}/scoreboard?dates=${dateKey(day)}`);
+    const board = await getJson(`${SITE_API}/${sport.path}/scoreboard?dates=${dateKey(day)}${sport.scoreboardQuery ?? ''}`);
     const event = (board.events ?? []).find(item => item.id === id);
     if (event) return { event, board, summary };
   }

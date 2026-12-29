@@ -3,6 +3,7 @@ import { ALL_ADAPTERS } from '../adapters';
 import { createDemoServer, validateAdapter } from '../createDemoServer';
 import { normalizeScoreboard } from '../../services/normalizeScoreboard';
 import { normalizeGameSummary } from '../../services/normalizeGameSummary';
+import { getPeriodLabel } from '../../services/periodLabels';
 
 const ESPN = 'https://site.api.espn.com';
 const todayKey = () => {
@@ -18,10 +19,54 @@ const newServer = () => {
 const scoreboard = (server, adapter) => server.handleRequest(`${ESPN}${adapter.scoreboardPath}?dates=${todayKey()}`);
 const summary = (server, adapter) => server.handleRequest(`${ESPN}${adapter.summaryPath}?event=${adapter.eventId}`);
 
-describe('the five recorded games', () => {
-  it('are NFL, NHL, MLS, NBA and MLB, each a complete adapter', () => {
-    expect(ALL_ADAPTERS.map(adapter => adapter.league)).toEqual(['nfl', 'nhl', 'mls', 'nba', 'mlb']);
+describe('the recorded games', () => {
+  it('includes the NCAA overtime games and NHL shootout alongside the original samples', () => {
+    expect(ALL_ADAPTERS.map(adapter => adapter.id)).toEqual([
+      'nfl', 'fbs', 'nhl', 'nhlshootout', 'mls', 'nba', 'ncaam', 'ncaaw', 'mlb',
+    ]);
     for (const adapter of ALL_ADAPTERS) expect(() => validateAdapter(adapter)).not.toThrow();
+  });
+
+  it('identifies the selected overtime periods and NHL shootout in their jump markers', () => {
+    const ncaaf = ALL_ADAPTERS.find(adapter => adapter.id === 'fbs');
+    const ncaam = ALL_ADAPTERS.find(adapter => adapter.id === 'ncaam');
+    const ncaaw = ALL_ADAPTERS.find(adapter => adapter.id === 'ncaaw');
+    const shootout = ALL_ADAPTERS.find(adapter => adapter.id === 'nhlshootout');
+
+    expect(ncaaf.name).toBe('TTU @ MIA');
+    expect(ncaaf.markers.periods).toContainEqual(expect.objectContaining({ label: '2OT start' }));
+    expect(ncaam.name).toBe('DEL @ BRY');
+    expect(ncaam.markers.periods).toContainEqual(expect.objectContaining({ label: '2OT start' }));
+    expect(ncaaw.name).toBe('BTLR @ CREI');
+    expect(ncaaw.markers.periods).toContainEqual(expect.objectContaining({ label: 'OT start' }));
+    expect(shootout.name).toBe('VGK @ SJ');
+    expect(shootout.markers.periods).toContainEqual(expect.objectContaining({ label: 'Shootout start' }));
+  });
+
+  it('replays FBS, NCAAM, NCAAW, and NHL shootout states at the right periods', async () => {
+    const server = newServer();
+    const examples = [
+      ['fbs', '2OT start', 6, '2nd Overtime'],
+      ['ncaam', '2OT start', 4, '2nd Overtime'],
+      ['ncaaw', 'OT start', 5, '1st Overtime'],
+    ];
+
+    for (const [id, markerLabel, expectedPeriod, expectedLabel] of examples) {
+      const adapter = ALL_ADAPTERS.find(item => item.id === id);
+      const marker = adapter.markers.periods.find(item => item.label === markerLabel);
+      server.getClock(id).seek(marker.ms);
+      const [game] = normalizeScoreboard(await scoreboard(server, adapter), adapter.league);
+      expect(game.status.period).toBe(expectedPeriod);
+      expect(getPeriodLabel(adapter.league, game.status.period)).toBe(expectedLabel);
+    }
+
+    const shootout = ALL_ADAPTERS.find(item => item.id === 'nhlshootout');
+    const shootoutMarker = shootout.markers.periods.find(item => item.label === 'Shootout start');
+    server.getClock(shootout.id).seek(shootoutMarker.ms);
+    const hockeyGames = normalizeScoreboard(await scoreboard(server, shootout), 'nhl');
+    const liveGame = hockeyGames.find(game => game.id === shootout.eventId);
+    expect(liveGame.status).toMatchObject({ type: 'STATUS_SHOOTOUT', period: 5 });
+    expect(getPeriodLabel('nhl', liveGame.status.period, { status: liveGame.status })).toBe('Shootout');
   });
 
   it('every jump target lies inside its game, in order, with a readable label', () => {
@@ -50,12 +95,21 @@ describe('the five recorded games', () => {
   });
 });
 
-describe('all five sports side by side', () => {
+describe('all demo games side by side', () => {
   it('each answer their own scoreboard at their own moment, through the real normalizer', async () => {
     const server = newServer();
-    const [football, hockey, soccer, basketball, baseball] = ALL_ADAPTERS;
+    const football = ALL_ADAPTERS.find(adapter => adapter.id === 'nfl');
+    const hockey = ALL_ADAPTERS.find(adapter => adapter.id === 'nhl');
+    const soccer = ALL_ADAPTERS.find(adapter => adapter.id === 'mls');
+    const basketball = ALL_ADAPTERS.find(adapter => adapter.id === 'nba');
+    const baseball = ALL_ADAPTERS.find(adapter => adapter.id === 'mlb');
+    const ncaaf = ALL_ADAPTERS.find(adapter => adapter.id === 'fbs');
+    const ncaam = ALL_ADAPTERS.find(adapter => adapter.id === 'ncaam');
+    const ncaaw = ALL_ADAPTERS.find(adapter => adapter.id === 'ncaaw');
+    const hockeyShootout = ALL_ADAPTERS.find(adapter => adapter.id === 'nhlshootout');
     server.getClock('nfl').seek(football.endMs * 0.5);
     server.getClock('nhl').seek(hockey.endMs * 0.3);
+    server.getClock('nhlshootout').seek(hockeyShootout.endMs * 0.7);
     server.getClock('mls').seek(soccer.endMs * 0.8);
     server.getClock('nba').seek(basketball.endMs * 0.6);
     server.getClock('mlb').seek(baseball.endMs * 0.25);
@@ -74,12 +128,18 @@ describe('all five sports side by side', () => {
     expect(games.nba.situation.time).toEqual(expect.any(Number));
     expect(games.mlb.homeTeam.abbreviation).toBe('TB');
     expect(games.mlb.situation).toMatchObject({ outs: expect.any(Number), balls: expect.any(Number) });
+    expect(normalizeScoreboard(await scoreboard(server, ncaaf), 'fbs')[0].league).toBe('FBS');
+    expect(normalizeScoreboard(await scoreboard(server, ncaam), 'ncaam')[0].league).toBe('NCAAM');
+    expect(normalizeScoreboard(await scoreboard(server, ncaaw), 'ncaaw')[0].league).toBe('NCAAW');
+    expect(normalizeScoreboard(await scoreboard(server, hockeyShootout), 'nhl')).toHaveLength(2);
     for (const game of Object.values(games)) expect(game.status.type).toBeDefined();
   });
 
   it('moving one game does not move the others', async () => {
     const server = newServer();
-    const [football, hockey, soccer] = ALL_ADAPTERS;
+    const football = ALL_ADAPTERS.find(adapter => adapter.id === 'nfl');
+    const hockey = ALL_ADAPTERS.find(adapter => adapter.id === 'nhl');
+    const soccer = ALL_ADAPTERS.find(adapter => adapter.id === 'mls');
     const before = JSON.stringify(await summary(server, hockey)) + JSON.stringify(await summary(server, soccer));
     server.getClock('nfl').seek(football.endMs);
     expect(await scoreboard(server, football)).toMatchObject({ events: [{ status: { type: { completed: true } } }] });
@@ -88,7 +148,11 @@ describe('all five sports side by side', () => {
 
   it('answer each summary only on their own path and event id', async () => {
     const server = newServer();
-    const [football, hockey, soccer] = ALL_ADAPTERS;
+    const football = ALL_ADAPTERS.find(adapter => adapter.id === 'nfl');
+    const hockey = ALL_ADAPTERS.find(adapter => adapter.id === 'nhl');
+    const hockeyShootout = ALL_ADAPTERS.find(adapter => adapter.id === 'nhlshootout');
+    const soccer = ALL_ADAPTERS.find(adapter => adapter.id === 'mls');
+    await expect(summary(server, hockeyShootout)).resolves.toBeDefined();
     for (const [adapter, other] of [[football, hockey], [hockey, soccer], [soccer, football]]) {
       await expect(summary(server, adapter)).resolves.toBeDefined();
       await expect(server.handleRequest(`${ESPN}${adapter.summaryPath}?event=${other.eventId}`))
@@ -106,7 +170,9 @@ describe('all five sports side by side', () => {
 
   it('keep every summary free of the finished game while it is still being played', async () => {
     const server = newServer();
-    const [football, hockey, soccer] = ALL_ADAPTERS;
+    const football = ALL_ADAPTERS.find(adapter => adapter.id === 'nfl');
+    const hockey = ALL_ADAPTERS.find(adapter => adapter.id === 'nhl');
+    const soccer = ALL_ADAPTERS.find(adapter => adapter.id === 'mls');
     server.getClock('nfl').seek(football.endMs * 0.4);
     server.getClock('nhl').seek(hockey.endMs * 0.4);
     server.getClock('mls').seek(soccer.endMs * 0.4);
@@ -128,7 +194,7 @@ describe('all five sports side by side', () => {
       for (let fraction = -0.02; fraction <= 1.0001; fraction += 0.05) {
         clock.seek(fraction < 0 ? -adapter.pregameMs : adapter.endMs * Math.min(1, fraction));
         const board = normalizeScoreboard(await scoreboard(server, adapter), adapter.league);
-        expect(board).toHaveLength(1);
+        expect(board).toHaveLength(adapter.league === 'nhl' ? 2 : 1);
         await expect(summary(server, adapter)).resolves.toBeDefined();
       }
     }

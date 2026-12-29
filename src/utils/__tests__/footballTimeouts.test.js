@@ -106,6 +106,33 @@ describe('getFootballTimeoutsRemaining', () => {
     expect(getFootballTimeoutsRemaining(summary, game)).toEqual({ home: 3, away: 2 });
   });
 
+  it('counts a challenge timeout once when ESPN repeats its play across drives', () => {
+    const challengePlay = {
+      id: '401873155204',
+      period: { number: 1 },
+      type: { text: 'Pass Reception' },
+      text: 'J.Goff pass short left to J.Williams. New York Giants challenged the pass completion ruling, and the play was Upheld. The ruling on the field stands. (Timeout #1.)',
+      teamParticipants: [{ id: 'home' }, { id: 'away' }]
+    };
+    const summary = {
+      header: {
+        competitions: [{
+          status: { period: 1, type: { state: 'in' } },
+          competitors: [
+            { homeAway: 'home', id: 'home', team: { displayName: 'Detroit Lions' } },
+            { homeAway: 'away', id: 'away', team: { displayName: 'New York Giants' } }
+          ]
+        }]
+      },
+      drives: {
+        previous: [{ plays: [challengePlay] }],
+        current: { plays: [challengePlay] }
+      }
+    };
+
+    expect(getFootballTimeoutsRemaining(summary, game)).toEqual({ home: 3, away: 2 });
+  });
+
   it('does not count a successful challenge without a charged-timeout marker', () => {
     const summary = {
       header: {

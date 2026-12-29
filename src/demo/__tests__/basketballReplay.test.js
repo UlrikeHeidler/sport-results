@@ -104,11 +104,16 @@ describe('basketball replay: game states', () => {
   it('keeps NCAAW periods as quarters and starts overtime after the fourth quarter', () => {
     const ncaawFixture = { ...structuredClone(fixture), league: 'ncaaw' };
     const ncaawTimeline = buildBasketballTimeline(ncaawFixture);
+    const secondQuarterEnd = ncaawTimeline.steps.find(step =>
+      step.play.period?.number === 2 && step.play.type?.text === 'End Period');
     const thirdQuarter = ncaawTimeline.steps.find(step =>
       step.play.period?.number === 3 && step.play.type?.text !== 'End Period');
+    const breakStatus = buildBasketballScoreboard(ncaawFixture, ncaawTimeline, secondQuarterEnd.t, options)
+      .events[0].status;
     const status = buildBasketballScoreboard(ncaawFixture, ncaawTimeline, thirdQuarter.t, options)
       .events[0].status;
 
+    expect(breakStatus.type.name).toBe('STATUS_END_PERIOD');
     expect(status.type.detail).toContain('3rd Quarter');
     expect(status.type.shortDetail).toContain('Q3');
     expect(basketballMarkers(ncaawTimeline, 'ncaaw').periods.map(item => item.label))

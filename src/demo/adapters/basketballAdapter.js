@@ -5,12 +5,17 @@ import {
 import { getPeriodLabel } from '../../services/periodLabels';
 
 const ESPN_SPORT_PATH = '/apis/site/v2/sports/basketball';
+const apiSport = league => ({
+  ncaam: 'mens-college-basketball',
+  ncaaw: 'womens-college-basketball',
+}[league] ?? league);
 
 /** Demo adapter for an ESPN basketball game recorded by scripts/record-demo-fixture.mjs. */
 export const createBasketballAdapter = fixture => {
   const timeline = buildBasketballTimeline(fixture);
   const event = fixture.scoreboard.events[0];
   const league = String(fixture.league ?? 'nba').toLowerCase();
+  const pathLeague = apiSport(league);
   const markers = basketballMarkers(timeline, league);
 
   return {
@@ -20,8 +25,8 @@ export const createBasketballAdapter = fixture => {
     name: String(event.shortName ?? ''),
     recordedAt: fixture.recordedAt,
     eventId: String(event.id),
-    scoreboardPath: `${ESPN_SPORT_PATH}/${league}/scoreboard`,
-    summaryPath: `${ESPN_SPORT_PATH}/${league}/summary`,
+    scoreboardPath: `${ESPN_SPORT_PATH}/${pathLeague}/scoreboard`,
+    summaryPath: `${ESPN_SPORT_PATH}/${pathLeague}/summary`,
     pregameMs: BASKETBALL_PREGAME_MS,
     endMs: timeline.endMs,
     buildScoreboard: (ms, context) => buildBasketballScoreboard(fixture, timeline, ms, context),
@@ -33,7 +38,9 @@ export const createBasketballAdapter = fixture => {
       const { play } = timeline.steps[index];
       const period = Number(play.period?.number) || 1;
       if (play.type?.text === 'End Period') {
-        return period === 2 ? 'Halftime' : `End of ${getPeriodLabel(league, period, { short: true })}`;
+        return period === 2 && league !== 'ncaaw'
+          ? 'Halftime'
+          : `End of ${getPeriodLabel(league, period, { short: true })}`;
       }
       return `${getPeriodLabel(league, period, { short: true })} ${play.clock?.displayValue ?? ''} · ${play.awayScore ?? 0}–${play.homeScore ?? 0}`;
     },
