@@ -330,10 +330,14 @@ const fetchGameSummaryUncached = async (league, eventId, options = {}) => {
       throw new ApiError(`Unsupported league: ${league}`);
     }
 
-    // Replace /scoreboard with /summary and append event id param
-    summaryEndpoint = baseEndpoint.includes('/scoreboard')
-      ? baseEndpoint.replace('/scoreboard', `/summary?event=${encodeURIComponent(eventId)}`)
-      : `${baseEndpoint}/summary?event=${encodeURIComponent(eventId)}`;
+    // Scoreboard filters (e.g. groups=80 for FBS) do not belong on summary requests.
+    const endpointUrl = new URL(baseEndpoint);
+    endpointUrl.pathname = endpointUrl.pathname.includes('/scoreboard')
+      ? endpointUrl.pathname.replace('/scoreboard', '/summary')
+      : `${endpointUrl.pathname}/summary`;
+    endpointUrl.search = '';
+    endpointUrl.searchParams.set('event', eventId);
+    summaryEndpoint = endpointUrl.toString();
 
     const data = await requestJson(summaryEndpoint, options);
     if (!data || typeof data !== 'object' || Array.isArray(data)) {

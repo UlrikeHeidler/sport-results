@@ -353,6 +353,20 @@ describe('sportsApi.fetchGameSummary', () => {
     expect(cached).toBe(summary);
   });
 
+  it('drops scoreboard filters when building the FBS summary URL', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ plays: [] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.fetchGameSummary('fbs', '401874298');
+
+    const requestedUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect(requestedUrl.pathname).toBe('/apis/site/v2/sports/football/college-football/summary');
+    expect([...requestedUrl.searchParams]).toEqual([['event', '401874298']]);
+  });
+
   it('keeps a shared summary request alive while any caller remains active', async () => {
     const controller = new AbortController();
     const summary = { plays: [{ id: 'shared-play' }] };
